@@ -104,6 +104,11 @@ M = {
     "guard": mat("Guard_Mesh_SeeThrough", srgb("#ff6a13"), 0.4, 0.3, 0, 0.28),
     "dirt": mat("Dirt_Slope", srgb("#7d6a4c"), 0.95),
     "weed": mat("Dry_Weeds", srgb("#9c8a55"), 0.95),
+    "recycle": mat("Stream_Recycle_Blue", srgb("#3b82f6"), 0.4),
+    "organic": mat("Stream_Organics_Green", srgb("#4f9d3a"), 0.45),
+    "landfill": mat("Stream_Landfill_Gray", srgb("#6b7280"), 0.45),
+    "laser": mat("Light_Curtain_Red", srgb("#ff2a2a"), 0.3, 0, 4.0, 0.6),
+    "sortlight": mat("Sort_Light_Bar", srgb("#e8f4ff"), 0.2, 0, 3.0),
 }
 
 # ---------------------------------------------------------------- primitives
@@ -319,8 +324,7 @@ for side, yy in (("R", CY0 - 0.04), ("L", CY1 + 0.04)):
     obox("Tail_Wall_" + side, (FOOT.x, yy, FOOT.z + 0.3), (SLEW_X + 0.02, yy, QZ + 0.3), 0.03, 0.5, M["guard"], SWING)
     obox("Tail_Wall_Rail_" + side, (FOOT.x, yy, FOOT.z + 0.55), (SLEW_X + 0.02, yy, QZ + 0.55), 0.05, 0.05, M["orange"], SWING)
 box("OverBody_Wall_L", HEND_A, TOPI.x + 0.05, CY1 + 0.01, CY1 + 0.07, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], CONV)
-box("OverBody_Wall_R_Front", -3.55, TOPI.x + 0.05, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], CONV)
-box("OverBody_Lip_R", HEND_A, -3.55, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], CONV)
+box("OverBody_Lip_R", HEND_A, TOPI.x + 0.05, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], CONV)
 # 300 mm rubber flights with steel cores at 0.9 m pitch: a washer always sits in one pocket
 FLIGHT_H, PITCH = 0.3, 0.9
 n = int(L_inc / PITCH)
@@ -347,6 +351,25 @@ for k, sst in enumerate((1.4, 4.6, 6.3)):
         beam("Holddown_Arm", tuple(at(sst - 0.55, 1.15, yy)), tuple(at(sst, 0.42, yy)), 0.03, M["steel"], par)
     rc = at(sst, 0.42, CCY)
     cyl("Holddown_Roller", 0.12, CY1 - CY0 - 0.08, tuple(rc), M["rubber_flap"], rot=(math.pi / 2, 0, 0), parent=par, verts=20)
+    # gas strut per side: preloads the roller to 650-850 N down-force instead of relying on its own weight
+    for yy in (CY0 - 0.05, CY1 + 0.05):
+        beam("Holddown_Gas_Strut", tuple(at(sst - 0.55, 0.75, yy)), tuple(at(sst - 0.25, 0.78, yy)), 0.028, M["teal"], par, verts=10)
+# lay-down bar: a sprung cross bar 0.7 m over the belt just past the foot. An upright tall item hits it at the top
+# while its base keeps moving, so it tips onto its long side before it reaches the incline gates.
+def at0(sv, hn, yy):
+    q = FOOT + DIRV * sv + NRM * (BELT_T / 2 + hn)
+    return Vector((q.x, yy, q.z))
+LD_S, OH_S = 1.0, 1.2
+for yy in (CY0 - 0.16, CY1 + 0.16):
+    beam("Laydown_Bar_Post", tuple(at0(LD_S, -0.05, yy)), tuple(at0(LD_S, 0.95, yy)), 0.04, M["steel"], SWING)
+beam("Laydown_Bar", tuple(at0(LD_S, 0.7, CY0 - 0.2)), tuple(at0(LD_S, 0.7, CY1 + 0.2)), 0.06, M["poly"], SWING, verts=16)
+cyl("Laydown_Bar_Sleeve", 0.09, CY1 - CY0 - 0.2, tuple(at0(LD_S, 0.7, CCY)), M["poly"], rot=(math.pi / 2, 0, 0), parent=SWING, verts=18)
+for yy in (CY0 - 0.16, CY1 + 0.16):
+    beam("Laydown_Bar_Spring", tuple(at0(LD_S, 0.95, yy)), tuple(at0(LD_S + 0.4, 0.95, yy)), 0.025, M["teal"], SWING, verts=8)
+# overheight light curtain: anything still standing taller than 1.0 m after the bar pauses the belt
+for yy in (CY0 - 0.24, CY1 + 0.24):
+    beam("Overheight_Curtain_Post", tuple(at0(OH_S, -0.05, yy)), tuple(at0(OH_S, 1.15, yy)), 0.03, M["poly"], SWING, verts=8)
+beam("Overheight_Curtain_Beam", tuple(at0(OH_S, 1.0, CY0 - 0.24)), tuple(at0(OH_S, 1.0, CY1 + 0.24)), 0.015, M["laser"], SWING, verts=6)
 # supports from the chassis (nothing rests on the cab)
 for yy in (CY0 + 0.1, CY1 - 0.1):
     pass
@@ -362,8 +385,24 @@ beam("Slew_Cylinder", (-0.05, TY0 + 0.25, 0.9), (1.2, CY0 - 0.1, inc_z(1.2) - 0.
 box("Belt_Electric_Drive", TOPI.x - 0.3, TOPI.x + 0.2, CY1 + 0.08, CY1 + 0.35, TOPI.z - 0.2, TOPI.z + 0.2, M["teal"], CONV, bevel=0.04)
 box("Sort_Camera", -2.2, -2.0, CY0 - 0.3, CY0 - 0.1, TOPI.z + 0.55, TOPI.z + 0.85, M["steel"], CONV, bevel=0.02)
 beam("Sort_Camera_Arm", (-2.1, CY0 - 0.2, inc_z(-2.1)), (-2.1, CY0 - 0.2, TOPI.z + 0.55), 0.03, M["steel"], CONV)
-# bio diverter gate (drop flap in the over-body bed, right above the bio bin)
-box("BioBin_Diverter_Gate", -3.35, -2.65, CY0 + 0.1, CY1 - 0.1, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + 0.02, M["poly"], CONV)
+box("Sort_Light_Bar", -2.25, -1.95, CY0 + 0.05, CY1 - 0.05, TOPI.z + 0.95, TOPI.z + 0.99, M["sortlight"], CONV)
+box("Sort_Hood", -2.35, -1.85, CY0 - 0.12, CY1 + 0.08, TOPI.z + 0.99, TOPI.z + 1.03, M["steel"], CONV)
+for yy in (CY0 - 0.1, CY1 + 0.06):
+    beam("Sort_Hood_Post", (-2.1, yy, inc_z(-2.1)), (-2.1, yy, TOPI.z + 1.0), 0.025, M["steel"], CONV)
+box("Edge_AI_Computer", -1.95, -1.55, CY1 - 0.45, CY1 - 0.1, 1.5, 1.8, M["pack"], CONV, bevel=0.03)
+# swing-arm diverter paddles: pivot on the left wall, parked flat against it, swing across in about 0.3 s and
+# sweep the item the camera picked off the right edge into its bin. Anything not diverted rides to the plow.
+PADDLES = {}
+def paddle(key, px, L, parent, c=None):
+    piv = empty("SORT_PADDLE_" + key, (px, CY1 - 0.1, TOPI.z + BELT_T / 2 + 0.17), parent, c=c)
+    cyl("Paddle_Pivot", 0.05, 0.5, (px, CY1 - 0.1, TOPI.z + BELT_T / 2 + 0.25), M["steel"], parent=piv, c=c, verts=12)
+    box("Paddle_Blade", px - L, px, CY1 - 0.12, CY1 - 0.08, TOPI.z + BELT_T / 2 + 0.03, TOPI.z + BELT_T / 2 + 0.3, M["poly"], piv, c=c)
+    box("Paddle_Face", px - L + 0.02, px - 0.02, CY1 - 0.125, CY1 - 0.12, TOPI.z + BELT_T / 2 + 0.05, TOPI.z + BELT_T / 2 + 0.28, M["rubber_flap"], piv, c=c)
+    box("Paddle_Actuator", px - 0.15, px + 0.15, CY1 + 0.06, CY1 + 0.2, TOPI.z + 0.2, TOPI.z + 0.4, M["teal"], CONV if parent is CONV else parent, c=c)
+    PADDLES[key] = piv
+    return piv
+paddle("HAZ", -2.62, 0.45, CONV)
+paddle("BIO", -2.92, 0.6, CONV)
 
 # ---------------- Lancer head: floats vertically (parallel link) and laterally (side-shift) as one unit
 HEAD = empty("LANCER_HEAD", (3.4, TCY, 0.4), SWING)
@@ -549,8 +588,23 @@ bpy.context.view_layer.update()
 CUR[0] = C_A
 BODY_A = empty("BODY_A", (0, 0, 0), RIG, c=C_A)
 BK = dict(x0=-8.3, x1=-3.55, y0=TY0, y1=TY1, z0=0.95, floor=1.05, top=3.25, t=0.06)
-box("BioBin_Sealed", -3.45, -2.4, TY0, TY1, 0.95, 3.3, M["bio"], BODY_A, bevel=0.05, c=C_A)
-box("BioBin_Lid", -3.4, -2.45, CY0, CY1, 3.3, 3.36, M["steel"], BODY_A, c=C_A)
+def bio_module(parent, c, sfx=""):
+    # sealed, lined, leakproof bin for animal remains: self-closing hatch opens only when the bio paddle fires
+    box("BioBin_Sealed" + sfx, -3.45, -2.9, TY0, TY1, 0.95, 3.3, M["bio"], parent, bevel=0.05, c=c)
+    box("BioBin_Sealed_Lower" + sfx, -2.9, -2.4, TY0, TY1, 0.95, 2.75, M["bio"], parent, bevel=0.05, c=c)
+    box("BioBin_Lid" + sfx, -3.4, -2.95, CY0, TY1 - 0.05, 3.3, 3.36, M["steel"], parent, c=c)
+    hz = empty("BIO_HATCH" + sfx, (-3.18, TY0 + 0.05, 3.32), parent, c=c)
+    box("BioBin_Hatch" + sfx, -3.4, -2.95, TY0 + 0.05, CY0 + 0.05, 3.3, 3.35, M["bio"], hz, c=c)
+    cyl("BioBin_Hatch_Hinge" + sfx, 0.03, 0.45, (-3.18, TY0 + 0.05, 3.33), M["steel"], rot=(0, math.pi / 2, 0), parent=hz, c=c, verts=10)
+    box("BioBin_Drain_Valve" + sfx, -3.3, -3.1, TY0 + 0.3, TY0 + 0.5, 0.82, 0.95, M["steel"], parent, c=c)
+    box("BioBin_Wash_Port" + sfx, -3.47, -3.44, TY0 + 1.0, TY0 + 1.2, 2.3, 2.5, M["teal"], parent, c=c)
+    # hazmat and sharps tote: locked steel box on top of the bio module front, own small hatch
+    box("Hazmat_Tote" + sfx, -2.88, -2.42, TY0 + 0.05, CY0 + 0.05, 2.78, 3.3, M["poly"], parent, bevel=0.02, c=c)
+    for i in range(4):
+        box("Hazmat_Tote_Stripe" + sfx, -2.89, -2.41, TY0 + 0.1 + i * 0.3, TY0 + 0.22 + i * 0.3, 3.0, 3.06, M["chev"], parent, c=c)
+    box("Hazmat_Tote_Lid" + sfx, -2.86, -2.44, TY0 + 0.07, CY0 + 0.03, 3.3, 3.33, M["steel"], parent, c=c)
+    return hz
+BIO_HATCH_A = bio_module(BODY_A, C_A)
 box("Bucket_Floor_MovingSlats", BK["x0"], BK["x1"], TY0, TY1, BK["z0"], BK["floor"], M["steel"], BODY_A, c=C_A)
 for i in range(7):
     yy = TY0 + 0.2 + i * 0.35
@@ -565,20 +619,33 @@ for yy in (TY0 - 0.012, TY1 - 0.003):
     while xx < BK["x1"]:
         box("Bucket_Rib", xx, xx + 0.08, yy - 0.03, yy + 0.045, BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
         xx += 0.95
+# three bays: recyclables (front), organics (middle), landfill and bulky (rear). The bulkheads hinge up so the
+# walking floor unloads one stream at a time through the rear doors at the transfer station.
+BAYS = {"recycle": (-4.5, BK["x1"] - BK["t"]), "organic": (-6.4, -4.56), "landfill": (BK["x0"] + BK["t"], -6.46)}
+for bx in (-4.53, -6.43):
+    box("Bay_Bulkhead_Hinged", bx - 0.03, bx + 0.03, TY0 + BK["t"], TY1 - BK["t"], BK["floor"], BK["top"] - 0.05, M["truck"], BODY_A, c=C_A)
+    box("Bay_Bulkhead_Cap", bx - 0.05, bx + 0.05, TY0 + BK["t"], TY1 - BK["t"], BK["top"] - 0.1, BK["top"] - 0.05, M["steel"], BODY_A, c=C_A)
+for key, mk in (("recycle", "recycle"), ("organic", "organic"), ("landfill", "landfill")):
+    a, b = BAYS[key]
+    for yy in (TY0 - 0.02, TY1 + 0.005):
+        box("Bay_Sign_" + key, a + 0.25, b - 0.25, yy, yy + 0.015, 2.05, 2.65, M[mk], BODY_A, c=C_A)
+    box("Bay_Top_Band_" + key, a + 0.04, b - 0.04, TY0 - 0.015, TY0 + 0.005, BK["top"] - 0.12, BK["top"] - 0.02, M[mk], BODY_A, c=C_A)
+paddle("REC", -3.62, 0.85, BODY_A, c=C_A)
+paddle("ORG", -4.62, 1.2, BODY_A, c=C_A)
 for yy in (TY0, TY1 - 0.08):
     box("Tamper_Rail", BK["x0"], BK["x1"], yy, yy + 0.08, BK["top"], BK["top"] + 0.06, M["steel"], BODY_A, c=C_A)
 # tamper: trolley rides the wall-top rails, plate presses the pile down from above
-TAMP = empty("TAMPER_TROLLEY", (-6.6, TCY, BK["top"] + 0.12), BODY_A, c=C_A)
-box("Tamper_Beam", -6.75, -6.45, TY0 - 0.02, TY1 + 0.02, BK["top"] + 0.06, BK["top"] + 0.22, M["teal"], TAMP, c=C_A)
+TAMP = empty("TAMPER_TROLLEY", (-7.4, TCY, BK["top"] + 0.12), BODY_A, c=C_A)
+box("Tamper_Beam", -7.55, -7.25, TY0 - 0.02, TY1 + 0.02, BK["top"] + 0.06, BK["top"] + 0.22, M["teal"], TAMP, c=C_A)
 for yy in (TY0 + 0.05, TY1 - 0.05):
-    cyl("Tamper_Trolley_Wheel", 0.07, 0.06, (-6.6, yy, BK["top"] + 0.11), M["steel"], rot=(math.pi / 2, 0, 0), parent=TAMP, c=C_A, verts=12)
-PLATE = empty("TAMPER_PLATE", (-6.6, TCY, BK["top"] - 0.25), TAMP, c=C_A)
-box("Tamper_Plate", -7.15, -6.05, TY0 + 0.12, TY1 - 0.12, BK["top"] - 0.3, BK["top"] - 0.22, M["steel"], PLATE, bevel=0.02, c=C_A)
+    cyl("Tamper_Trolley_Wheel", 0.07, 0.06, (-7.4, yy, BK["top"] + 0.11), M["steel"], rot=(math.pi / 2, 0, 0), parent=TAMP, c=C_A, verts=12)
+PLATE = empty("TAMPER_PLATE", (-7.4, TCY, BK["top"] - 0.25), TAMP, c=C_A)
+box("Tamper_Plate", -7.85, -6.95, TY0 + 0.12, TY1 - 0.12, BK["top"] - 0.3, BK["top"] - 0.22, M["steel"], PLATE, bevel=0.02, c=C_A)
 for yy in (TY0 + 0.6, TY1 - 0.6):
-    cyl("Tamper_Rod", 0.04, 0.5, (-6.6, yy, BK["top"] - 0.0), M["rim"], parent=PLATE, c=C_A, verts=10)
-    cyl("Tamper_Cylinder", 0.07, 0.3, (-6.6, yy, BK["top"] + 0.08), M["teal"], parent=TAMP, c=C_A, verts=12)
+    cyl("Tamper_Rod", 0.04, 0.5, (-7.4, yy, BK["top"] - 0.0), M["rim"], parent=PLATE, c=C_A, verts=10)
+    cyl("Tamper_Cylinder", 0.07, 0.3, (-7.4, yy, BK["top"] + 0.08), M["teal"], parent=TAMP, c=C_A, verts=12)
 # plow (tripper): V blade on a carriage that slides along the over-body belt and pushes material off into the bucket
-PLOW_A = empty("PLOW_A", (-5.8, CCY, TOPI.z + BELT_T / 2), BODY_A, c=C_A)
+PLOW_A = empty("PLOW_A", (-7.3, CCY, TOPI.z + BELT_T / 2), BODY_A, c=C_A)
 def plow(parent, x, c):
     p0 = Vector((x + 0.35, CY1 - 0.05, TOPI.z + BELT_T / 2 + 0.16))
     p1 = Vector((x - 0.55, CY0 + 0.02, TOPI.z + BELT_T / 2 + 0.16))
@@ -592,7 +659,7 @@ def plow(parent, x, c):
     box("Plow_Carriage", x - 0.6, x + 0.4, CY0 - 0.1, CY1 + 0.1, TOPI.z + 0.62, TOPI.z + 0.7, M["steel"], parent, c=c)
     for yy in (CY0 - 0.08, CY1 + 0.08):
         beam("Plow_Hanger", (x - 0.1, yy, TOPI.z + 0.62), (x - 0.1, yy, TOPI.z + 0.3), 0.025, M["steel"], parent, c=c)
-plow(PLOW_A, -5.8, C_A)
+plow(PLOW_A, -7.3, C_A)
 # conveyor supports at both ends of the bucket (the bucket unloads through its rear doors on its moving floor, no tipping)
 for yy in (CY0 + 0.1, CY1 - 0.1):
     beam("Bucket_Conveyor_Post_F", (-3.5, yy, 1.0), (-3.5, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_A, c=C_A)
@@ -608,7 +675,7 @@ box("Water_Tank_Mist", -3.5, -2.45, TY0 - 0.02, TY0 + 0.5, 0.45, 0.9, M["teal"],
 CUR[0] = C_B
 BODY_B = empty("BODY_B", (0, 0, 0), RIG, c=C_B)
 HEND_B = -19.2
-box("BioBin_Sealed_B", -3.45, -2.4, TY0, TY1, 0.95, 3.3, M["bio"], BODY_B, bevel=0.05, c=C_B)
+BIO_HATCH_B = bio_module(BODY_B, C_B, "_B")
 box("Flat_Deck", -8.4, -2.4, TY0, TY1, 0.92, 1.05, M["steel"], BODY_B, c=C_B)
 box("Battery_Module_B", -5.4, -3.7, TY0 + 0.1, TY1 - 0.1, 1.05, 2.3, M["pack"], BODY_B, bevel=0.08, c=C_B)
 box("Battery_Module_B_Band", -5.41, -3.69, TY0 + 0.09, TY1 - 0.09, 1.55, 1.7, M["teal"], BODY_B, c=C_B)
@@ -914,22 +981,45 @@ def deposit(x, y, vol):
             HF[a][b] += dh * 0.125
     return z
 def plow_x(f):
-    return lerp(BX0 + 0.5, BX1 - 0.4, 0.5 + 0.5 * math.sin(f / 37.0))
+    # the plow only works the landfill and bulky bay; the other streams leave the belt at their paddles
+    return lerp(BAYS["landfill"][0] + 0.45, BAYS["landfill"][1] - 0.35, 0.5 + 0.5 * math.sin(f / 37.0))
+def stream_of(o, kind):
+    if kind == "bio":
+        return "bio"
+    if kind in ("leaves", "brush"):
+        return "organic"
+    if kind == "litter" and not (o.name.startswith("Litter_Bag") or o.name.startswith("Cup")):
+        return "recycle"
+    return "landfill"
+# where each diverted stream leaves the belt (x along the over-body run) and which paddle does it
+DIVERT = {"bio": ("BIO", -3.17), "recycle": ("REC", -4.05), "organic": ("ORG", -5.2)}
+PADDLE_FIRES = {k: [] for k in PADDLES}
 VOL = {"litter": 0.01, "leaves": 0.06, "brush": 0.3, "bulky": 0.2, "bio": 0.12}
 
 # ---- mid-shift prefill: the bucket already holds the earlier part of the day's pass (about 40% full)
 for i in range(NX):
     for j in range(NY):
-        u = (i + 0.5) / NX
-        HF[i][j] = 0.62 + 0.32 * math.sin(math.pi * u) + 0.12 * math.sin(i * 1.7 + j * 2.3) + random.uniform(0, 0.08)
+        xc = BX0 + (i + 0.5) * CW
+        base = 0.42 if xc > -4.53 else (0.95 if xc > -6.43 else 0.78)
+        HF[i][j] = base + 0.1 * math.sin(i * 1.7 + j * 2.3) + random.uniform(0, 0.08)
 CUR[0] = C_A
 PRE = []
 for k in range(170):
-    x = random.uniform(BX0 + 0.2, BX1 - 0.2)
+    bay = random.choices(["recycle", "organic", "landfill"], [0.25, 0.4, 0.35])[0]
+    a, b = BAYS[bay]
+    x = random.uniform(a + 0.15, b - 0.15)
     y = random.uniform(BY0 + 0.15, BY1 - 0.15)
-    kind = random.choices(["litter", "leaves", "brush", "bulky"], [0.62, 0.28, 0.07, 0.03])[0]
-    if kind == "litter":
-        o = random.choice([lambda: can(x, y, M["can"]), lambda: can(x, y, M["can2"]), lambda: bottle(x, y), lambda: bag(x, y), lambda: cup(x, y)])()
+    if bay == "recycle":
+        kind = "litter"
+        o = random.choice([lambda: can(x, y, M["can"]), lambda: can(x, y, M["can2"]), lambda: bottle(x, y)])()
+    elif bay == "organic":
+        kind = random.choices(["leaves", "brush"], [0.8, 0.2])[0]
+    else:
+        kind = random.choices(["litter", "bulky"], [0.85, 0.15])[0]
+    if bay == "recycle":
+        pass
+    elif kind == "litter":
+        o = random.choice([lambda: bag(x, y), lambda: cup(x, y)])()
     elif kind == "leaves":
         o = leaf_clump(x, y, 0.25, 12)
     elif kind == "brush":
@@ -973,7 +1063,7 @@ CUR[0] = C_RIG
 for f in range(1, scn.frame_end + 1, 3):
     PLOW_A.location.x = plow_x(f)
     PLOW_A.keyframe_insert("location", index=0, frame=f)
-PLOW_A_X0 = -5.8
+PLOW_A_X0 = -7.3
 
 pick_log = []
 for (o, kind, h, bio) in DEB:
@@ -1003,11 +1093,12 @@ for (o, kind, h, bio) in DEB:
     f = f0 + 12
     s = 0.0
     landed = False
+    st = stream_of(o, kind)
     while f <= scn.frame_end:
         p, tilt = belt_point(s)
-        if bio and s >= SEG[0] + (TOPI.x - (-3.0)):
+        if st in DIVERT and s >= SEG[0] + (TOPI.x - DIVERT[st][1]):
             break
-        if not bio and s > SEG[0] and p.x <= plow_x(f):
+        if st == "landfill" and s > SEG[0] and p.x <= plow_x(f):
             break
         if s >= SEG[0] + SEG[1]:
             break
@@ -1018,19 +1109,26 @@ for (o, kind, h, bio) in DEB:
         o.keyframe_insert("rotation_euler", frame=f)
         f += 3
         s += BELT_V * 3 / FPS
+    if f <= scn.frame_end and st in DIVERT:
+        PADDLE_FIRES[DIVERT[st][0]].append(f)
     if f <= scn.frame_end:
         if bio:
-            for t in (0.5, 1.0):
+            dxb = DIVERT["bio"][1]
+            for t in (0.4, 0.75, 1.0):
                 ff = f + int(t * 10)
-                o.location = (truck_x(ff) - 3.0, ly_belt, lerp(TOPI.z, 2.9, t))
+                o.location = (truck_x(ff) + dxb, lerp(ly_belt, CY0 - 0.4, min(1, t * 1.4)), lerp(TOPI.z + 0.3, 2.9, t * t))
                 o.keyframe_insert("location", frame=ff)
             o.scale = sc0
             o.keyframe_insert("scale", frame=f + 9)
             o.scale = (0, 0, 0)
             o.keyframe_insert("scale", frame=f + 10)
         else:
-            # phase 3: pushed off by the plow, falls into the bucket and stays there
-            dx = plow_x(f)
+            # phase 3: swept off by its paddle (or the plow for landfill), falls into its bay and stays there
+            if st in DIVERT:
+                a, b = BAYS[st]
+                dx = min(b - 0.2, max(a + 0.2, DIVERT[st][1] + random.uniform(-0.35, 0.35)))
+            else:
+                dx = plow_x(f)
             ly_land = random.uniform(BY0 + 0.2, BY1 - 0.2)
             zl = deposit(dx, ly_land, VOL[kind]) + h / 2
             o.rotation_euler = (r0.x, r0.y, rz + random.uniform(-1, 1))
@@ -1046,6 +1144,21 @@ for (o, kind, h, bio) in DEB:
                 o.keyframe_insert("location", frame=ff)
     pick_log.append({"name": o.name, "kind": kind, "frame_pick": f0, "bio": bio})
 
+# paddle sweeps (0.3 s out, 0.3 s back) and bio hatch opening, timed to the diverted items
+for key, piv in PADDLES.items():
+    piv.keyframe_insert("rotation_euler", frame=1)
+    for f in sorted(PADDLE_FIRES[key]):
+        for fr, ang in ((f - 6, 0.0), (f + 3, 0.9), (f + 9, 0.9), (f + 18, 0.0)):
+            if fr < 1:
+                continue
+            piv.rotation_euler = (0, 0, ang)
+            piv.keyframe_insert("rotation_euler", frame=fr)
+BIO_HATCH_A.keyframe_insert("rotation_euler", frame=1)
+for f in PADDLE_FIRES["BIO"]:
+    for fr, ang in ((f - 8, 0.0), (f, -1.2), (f + 16, -1.2), (f + 28, 0.0)):
+        if fr >= 1:
+            BIO_HATCH_A.rotation_euler = (ang, 0, 0)
+            BIO_HATCH_A.keyframe_insert("rotation_euler", frame=fr)
 # hood lift for the washer (bulky mode)
 wf = [p["frame_pick"] for p in pick_log if p["name"].startswith("Washing")]
 HOOD.keyframe_insert("rotation_euler", frame=1)

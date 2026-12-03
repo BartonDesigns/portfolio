@@ -76,6 +76,10 @@ p { margin: 0 0 14px; max-width: 70ch; }
 .chip { background: rgba(16, 18, 20, .82); color: #f1f0ec; border-radius: 10px; padding: 7px 11px; font-size: 13px; line-height: 1.25; backdrop-filter: blur(4px); }
 .chip b { display: block; font: 700 21px/1.15 var(--head); white-space: nowrap; }
 .chip.st { max-width: 300px; }
+.chip.sortfeed { max-width: 260px; border-left: 3px solid #01a982; }
+.chip.sortfeed b { font-size: 16px; }
+.chip.sortfeed small { display: block; opacity: .8; font-size: 12px; }
+.mix.sort i { background: var(--c, #01a982); }
 .chip.st b { font: 700 15px/1.25 var(--body); white-space: normal; }
 .chip.warn { background: rgba(120, 62, 0, .9); }
 .chip.bad { background: rgba(150, 20, 20, .92); }
@@ -222,7 +226,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
+        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#physics">Physics</a><a href="#sorting">Sorting</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
     </nav>
 </header>
 
@@ -248,6 +252,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <div class="chip"><span>Battery</span><b id="hBat">100%</b></div>
             <div class="chip"><span>Steering</span><b id="hSteer">Assist</b></div>
             <div class="chip st" id="hStC"><span>Status</span><b id="hSt">Starting pass</b></div>
+            <div class="chip sortfeed" id="hSortC"><span>AI sort camera</span><b id="hSort">Waiting for items</b><small id="hSortS"></small></div>
         </div>
         <div class="stroke chip"><span id="hEdgeL">Barrier gap</span> <b id="hGap" style="font-size:17px">25 mm</b><div class="meterbar"><div class="mid"></div><div class="knob" id="hKnob" style="left:50%"></div></div><span style="font-size:12px">Head float stroke</span></div>
         <div class="tourbtn" id="tourOpen"><button>Start the guided tour</button></div>
@@ -298,6 +303,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <div class="stat"><span>Battery (400 kWh usable, estimate)</span><b id="sBat">100%</b><div class="meter"><i id="mBat" style="width:100%"></i></div><small id="sBatW">Draw: measuring</small></div>
         <div class="stat"><span>Missed</span><b id="sMiss">0</b><small id="sMissW">items left behind</small></div>
         <div class="stat"><span>What came in</span><div class="mix" id="mix"></div></div>
+        <div class="stat"><span>Where the AI sorted it</span><div class="mix sort" id="sortMix"></div><small id="sortW">Bay fill: measuring</small></div>
     </div>
     <p class="note">Debris rates, volumes, masses and capacities in the demo are planning assumptions, not measured data. Unload trips: <b id="sTrips">0</b>.</p>
 </div></section>
@@ -321,9 +327,11 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <ul><li>The push links only set height and transmit thrust; the front axle sees a drawbar load, not a dead weight.</li>
             <li>Transit mode folds the lance and lifts the head off the road for travel between work sites.</li></ul></div>
         <div class="part"><h3>Nothing rolls back down the belt</h3>
-            <p>A washer or a tire on a 30° incline wants to tip and tumble back. Five things stop it:</p>
-            <ul><li><b>Deep pockets.</b> 300 mm rubber flights with steel cores every 0.9 m, so every item rides in a pocket with a flight pushing from behind.</li>
-            <li><b>Hold-down gates.</b> Three weighted rubber rollers hang over the incline just above the flights. They ride up and over tall items and press them into their pocket.</li>
+            <p>A tall item standing on a 30° incline wants to tip and tumble back. Seven things stop it:</p>
+            <ul><li><b>Lay-down bar.</b> A sprung bar 0.7 m above the belt, about a metre up from the foot, catches the top of anything standing taller while the flight keeps pushing its base, so it tips onto its side before it climbs.</li>
+            <li><b>Deep pockets.</b> 300 mm rubber flights with steel cores every 0.9 m, so every item rides in a pocket with a flight pushing from behind.</li>
+            <li><b>Hold-down gates.</b> Three rubber rollers, each preloaded to 650 to 850 N by gas struts, ride up and over items and press them into their pocket. They lift to about 1.0 m.</li>
+            <li><b>Overheight stop.</b> A light curtain past the bar pauses the belt if anything still stands over 1.0 m.</li>
             <li><b>Sidewalls.</b> Full-height mesh guards keep items from sliding off the sides.</li>
             <li><b>Bulky mode.</b> When the sensors see a bulky item on the incline, the belt drops to half speed while the truck crawls.</li>
             <li><b>Backstop and brake.</b> A ratchet backstop on the head pulley and a spring-applied motor brake stop the belt from running backward if it stops or loses power.</li></ul>
@@ -333,6 +341,62 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <figure><img src="trashlancer/img/driver_view.jpg" alt="Driver view from the offset half-cab, road and barrier gutter visible through the mesh guard" loading="lazy"><figcaption>From the half-cab: road, barrier gutter and head in view.</figcaption></figure>
         <figure><img src="trashlancer/img/hero.jpg" alt="Washer and plywood riding the cleated incline under the hold-down gates" loading="lazy"><figcaption>A washer and a plywood sheet riding their pockets under the hold-down gates.</figcaption></figure>
     </div>
+</div></section>
+
+<section class="band alt" id="physics"><div class="wrap">
+    <h2>Will tall items stay put? What the numbers say so far</h2>
+    <p class="lede">Not proven yet. These are hand calculations for a concept, not a validated design. They do show where the risk is and what fixes it.</p>
+    <div class="cols">
+        <div class="part"><h3>Braking is the real load</h3>
+            <p>On a 30° belt, a stopped truck is not the problem. A hard stop at work speed is: at 0.3 g, the item gets pushed toward the bottom of the belt as if the incline were about 17° steeper. An item tips when that effective slope beats its width-to-height ratio.</p>
+            <ul><li><b>Lying on its side</b> (washer, fridge, water heater): stable at every angle we checked, even in a 0.3 g stop.</li>
+            <li><b>Standing upright</b>: a washer needs about 470 N of hold-down in a hard stop plus a bump, and a water heater tips over even when the truck is parked.</li>
+            <li><b>Plywood and tires</b>: always stable. A round item would need a radius over about 1.1 m to roll back over a 300 mm flight in a hard stop.</li></ul></div>
+        <div class="part"><h3>So the design lays everything down</h3>
+            <p>That is why the lay-down bar comes first and the rollers come second. The rollers are sized for upright washers and fridges with margin, at 650 to 850 N each. Nothing taller than 1.0 m is allowed to reach them standing, because the overheight curtain stops the belt. In work mode the truck limits ordinary braking to about 0.15 g; emergency stops still use full braking.</p>
+            <p><button data-step="5" class="showme">Watch a water heater get laid down</button></p></div>
+        <div class="part"><h3>Why not a gentler incline?</h3>
+            <p>We checked. The belt must climb 3.45 m to clear the bucket, so every degree flatter pushes the top of the incline back over the sort zone and lengthens the truck. A gentler slope also does little against braking:</p>
+            <div class="scroll"><table>
+                <thead><tr><th>Incline</th><th>Extra length</th><th>Upright items that tip, 0.3 g stop</th></tr></thead>
+                <tbody>
+                    <tr><td>30° (chosen)</td><td>none</td><td>washer, fridge, water heater</td></tr>
+                    <tr><td>25°</td><td>+1.4 m</td><td>washer, fridge, water heater</td></tr>
+                    <tr><td>20°</td><td>+3.5 m</td><td>washer, fridge, water heater</td></tr>
+                    <tr><td>15°</td><td>+6.9 m</td><td>fridge, water heater</td></tr>
+                    <tr><td>10°</td><td>+10 m</td><td>water heater</td></tr>
+                </tbody>
+            </table></div>
+            <p class="note">Item sizes: washer 0.60 × 0.85 m, mini fridge 0.48 × 0.85 m, water heater 0.55 × 1.5 m (width × height). Lying on its side, each one is stable in every row.</p></div>
+    </div>
+    <div class="memo" style="margin-top:18px"><p><b>How it gets proven.</b> Phase 1 runs multibody and discrete-element simulations of the belt with real item shapes, masses and rubber friction, including stop and bump cases. Phase 2 builds a full-width belt section on a test rig and runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops before anything goes on a road.</p></div>
+    <figure style="margin-top:18px"><img src="trashlancer/img/laydown_closeup.jpg" alt="Belt foot with the yellow lay-down bar, the red overheight light curtain and the hold-down rollers on their gas struts" loading="lazy"><figcaption>Looking down the belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain, then the first sprung hold-down roller.</figcaption></figure>
+</div></section>
+
+<section class="band" id="sorting"><div class="wrap">
+    <h2>AI sorting and sealed roadkill handling</h2>
+    <p class="lede">A camera at the top of the incline classifies every item, and four swing paddles send each one to its own bin. Roadkill and hazards never touch the general load.</p>
+    <div class="cols">
+        <div class="part"><h3>Five destinations, one belt</h3>
+            <ul><li><b>Hazmat tote.</b> Locked steel box for propane canisters, batteries and sharps.</li>
+            <li><b>Sealed bio bin.</b> Animal remains, through a hatch that opens only as its paddle fires.</li>
+            <li><b>Recyclables bay.</b> Cans and bottles.</li>
+            <li><b>Organics bay.</b> Leaves, brush and clean green waste.</li>
+            <li><b>Landfill and bulky bay.</b> Everything else rides to the plow at the rear.</li></ul>
+            <p>A camera with near-infrared, a light bar and an onboard AI computer make the call. Paddles are simpler and tougher than robot arms for dirty roadside material, and recycling-plant sorting robots can cost about $300,000 each<sup><a href="#r27">27</a></sup>.</p>
+            <p><button data-step="6" class="showme">Watch it sort</button></p></div>
+        <div class="part"><h3>Honest expectations</h3>
+            <p>Roadside litter is wet, crushed and dirty, so recycling recovery will be modest. The design fails safe: when the model is unsure, a recyclable goes to landfill and possible remains still go to the bio bin. Even purpose-built recycling plants send about 10 to 30 percent of what they take in to landfill<sup><a href="#r26">26</a></sup>.</p>
+            <p>The bigger win is organics. California set a target of 75% less organic waste sent to landfills by 2025<sup><a href="#r25">25</a></sup>, and leaves and brush are a large share of what a shoulder pass collects. Keeping them apart makes them compostable.</p>
+            <p>The camera also produces data: what litter is where, per mile, to aim prevention and enforcement.</p></div>
+        <div class="part"><h3>Roadkill is a biosecurity job</h3>
+            <p>Chronic wasting disease has now been found in California deer, in Inyo and Madera counties<sup><a href="#r20">20</a></sup>. The prions that cause it are very stable, hard to disinfect, and can persist in the environment for years<sup><a href="#r20">20</a></sup>. State law already requires Caltrans to set procedures for removing and disposing of carcasses on state highways<sup><a href="#r21">21</a></sup>, and the agency was investigated after dead animals ended up in waterways<sup><a href="#r22">22</a></sup>.</p>
+            <ul><li><b>Sealed and lined.</b> Leakproof bin with disposable liners, a drain valve and a washdown port. The belt runs a wash cycle after each carcass, and crews wear gloves to empty the bin.</li>
+            <li><b>Large animals bypass the belt.</b> Deer in disease zones are flagged for crew pickup and surveillance testing. Livestock go to a renderer<sup><a href="#r29">29</a></sup>.</li>
+            <li><b>Fast turnaround.</b> Rendering is the preferred route, but renderers can turn away carcasses that are too decomposed<sup><a href="#r23">23</a></sup>.</li>
+            <li><b>Useful data.</b> Logging species, GPS and time could feed UC Davis's roadkill database, which already holds 235,000 records<sup><a href="#r24">24</a></sup>.</li></ul></div>
+    </div>
+    <figure style="margin-top:18px"><img src="trashlancer/img/sorting_closeup.jpg" alt="Top of the belt: sort camera hood, swing paddles, the yellow hazmat tote, the green sealed bio bin and the three color-coded bays" loading="lazy"><figcaption>Sort zone: camera hood, paddles, hazmat tote, bio bin, then the recyclables, organics and landfill bays.</figcaption></figure>
 </div></section>
 
 <section class="band alt" id="curves"><div class="wrap">
@@ -448,8 +512,8 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems, each shown working in the demo above:</p>
     <ul>
         <li><b>Edge-following head.</b> A 2.4 m intake with a hardened lip, a rubber-tined pickup reel and a hood that lifts for bulky items. It rides on its own load wheels and floats ±300 mm sideways on hydraulics, held against the barrier by polyurethane guide rollers (left module) or tracking the pavement edge with a verge wing (right module).</li>
-        <li><b>Conveyor and sorting.</b> A 1.3 m cleated belt climbs 30° beside an offset half-cab. A camera flags carcasses for a drop gate into a sealed, lined bio bin.</li>
-        <li><b>Open collection body.</b> A plow distributes material along a 32 yd³ open bucket; a tamper plate compacts it; a moving-slat floor unloads it. A towed-trailer option serves storm cleanup.</li>
+        <li><b>Conveyor and sorting.</b> A 1.3 m cleated belt climbs 30° beside an offset half-cab. A sprung lay-down bar tips tall items onto their side, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. At the top, an AI camera classifies each item and four swing paddles send it to a hazmat tote, a sealed and lined bio bin, a recyclables bay or an organics bay.</li>
+        <li><b>Open collection body.</b> A 32 yd³ open bucket split into three bays. A plow spreads the landfill and bulky bay, a tamper plate compacts the organics and landfill bays, and a moving-slat floor unloads one stream at a time. A towed-trailer option serves storm cleanup.</li>
         <li><b>Battery-electric drive.</b> About 400 kWh usable on a battery-electric chassis, electric drives for the belt, reel and brooms, overnight charging at the yard and fast-charge top-ups at unload stops. Zero tailpipe emissions and quiet enough for night work.</li>
         <li><b>Operating concept.</b> A moving operation at 10 to 15 mph with a truck-mounted attenuator shadow vehicle, one pass a day or every other day on targeted corridors.</li>
     </ul>
@@ -462,14 +526,17 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <tr><td>Lower unit cost</td><td>All-in cost per cubic yard removed</td><td>At least 30% below the district baseline</td></tr>
             <tr><td>Clean the corner</td><td>Share of debris left in the barrier gutter after one pass, by photo survey</td><td>Under 10% by count</td></tr>
             <tr><td>Handle the hard items</td><td>Pickup rate for brush, sheet goods, treads, carcasses and appliances</td><td>Over 90% without the operator leaving the cab</td></tr>
+            <tr><td>Keep it on the belt</td><td>Rollback or tip-over events per 1,000 bulky items in test-rig stop and bump runs</td><td>Zero</td></tr>
+            <tr><td>Divert organics</td><td>Share of collected leaves and brush delivered clean enough to compost</td><td>Over 70% by weight</td></tr>
+            <tr><td>Keep remains sealed</td><td>Carcasses that reach the general load or a waterway</td><td>Zero</td></tr>
             <tr><td>Do no harm</td><td>Barrier scuffs, end-treatment contacts, traffic incidents</td><td>Zero damage events</td></tr>
         </tbody>
     </table></div>
     <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records.</p>
 
     <h2>4. Work plan</h2>
-    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, 1:4 scale model of the head and reel, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
-    <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> Build one full-scale unit on a commercial cab-chassis. Test pickup rates by debris class, barrier contact forces, side-shift response, unloading and crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
+    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
+    <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> First, a full-width belt section on a test rig runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops. Then one full-scale unit on a commercial cab-chassis: pickup rates by debris class, sort accuracy by stream, barrier contact forces, side-shift response, bio-bin sealing and washdown, unloading, and a crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
     <div class="phase"><b>Phase 3<br>12 months</b><div><p><b>Two-district pilot.</b> One urban, median-heavy district and one rural, open-shoulder district. Measure cost per cubic yard, crew exposure hours and residual debris against each district's baseline. Exit: pilot report and procurement specification.</p></div></div>
 
     <h2>5. Budget (planning estimates)</h2>
@@ -507,7 +574,10 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <ul>
         <li><b>Barrier contact and damage.</b> Polyurethane rollers, constant-force hydraulics, breakaway pins and a speed governor; contact forces measured on closed-course barrier sections before any live-road work.</li>
         <li><b>Rig length, curves and ramps.</b> The head and lower belt slew ±12° on a bumper kingpin to hold the edge through curves down to about 55 m radius; the lance tips fold up and the head lifts 600 mm for transit. Phase 1 checks turning envelopes at district turnaround locations.</li>
-        <li><b>Hazardous items.</b> Sharps, chemicals and batteries are flagged by the sort camera for manual handling; carcasses stay sealed and separate.</li>
+        <li><b>Tall items tipping on the belt.</b> Hand calculations show upright tall items can tip in a hard stop, while the same items lying on their side do not. The lay-down bar, sprung rollers, overheight stop and a work-mode braking limit address this; Phase 1 simulation and the Phase 2 test rig must prove it.</li>
+        <li><b>Hazardous items and disease.</b> The sort camera sends propane canisters, batteries and sharps to a locked hazmat tote, and carcasses to a sealed, lined bio bin with washdown. Deer in chronic wasting disease zones are flagged for crew pickup. Phase 1 confirms with wildlife and agriculture agencies which handling, transport and disposal permits apply.</li>
+        <li><b>Sort accuracy on dirty material.</b> Roadside litter is harder to classify than recycling-plant material. Uncertain items default to landfill, or to the bio bin for possible remains, and accuracy is measured stream by stream in testing.</li>
+        <li><b>Vehicle length.</b> California limits a single vehicle to 40 feet<sup><a href="#r28">28</a></sup>, and the transit length of this layout appears to exceed that. Phase 1 reviews the layout, permits and any exemptions for agency maintenance equipment.</li>
         <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff.</li>
         <li><b>Clogging and jams.</b> Hood lift, reversible reel and belt, and an operator camera on the throat.</li>
     </ul>
@@ -537,6 +607,16 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li id="r17">California Air Resources Board, amendments to the Advanced Clean Fleets regulation. <a href="https://arb.ca.gov/news/carb-adds-flexibility-truck-fleet-requirements-amendments-help-owners-continue-zero-emission">arb.ca.gov</a></li>
         <li id="r18">Caltrans DRISI Research Notes, Field Study of Battery-Electric Sweepers. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-notes/task4137-rns-02-24-a11y.pdf">dot.ca.gov</a></li>
         <li id="r19">California Air Resources Board, Clean Truck and Bus Vouchers (HVIP). <a href="https://ww2.arb.ca.gov/resources/fact-sheets/clean-truck-and-bus-vouchers-hvip/printable/print">ww2.arb.ca.gov</a></li>
+        <li id="r20">California Department of Fish and Wildlife, Chronic Wasting Disease. <a href="https://wildlife.ca.gov/CWD">wildlife.ca.gov</a></li>
+        <li id="r21">California Streets and Highways Code section 91.8, removal and disposal of animal carcasses. <a href="https://california.public.law/codes/ca_sts_and_high_code_section_91.8">california.public.law</a></li>
+        <li id="r22">CalWatchdog, "Caltrans accused of improperly dumping dead animals again," May 14, 2016. <a href="https://calwatchdog.com/2016/05/14/caltrans-dumping-dead-animals-water">calwatchdog.com</a></li>
+        <li id="r23">CalRecycle, guidance to landfill operators on carcass disposal, August 19, 2020. <a href="https://www2.calrecycle.ca.gov/Docs/Web/118185">calrecycle.ca.gov</a></li>
+        <li id="r24">UC Davis, 2026 California Roadkill Hotspots Report announcement. <a href="https://www.ucdavis.edu/index%2Ephp/climate/news/traffic-kills-hundreds-california-mountain-lions-thousands-deer-each-year">ucdavis.edu</a></li>
+        <li id="r25">CalRecycle, California's Organic Waste Reduction (SB 1383). <a href="https://calrecycle.ca.gov/Organics/SLCP/">calrecycle.ca.gov</a></li>
+        <li id="r26">IEEE Spectrum, "AI-Guided Robots Are Ready to Sort Your Recyclables." <a href="https://spectrum.ieee.org/ai-guided-robots-are-ready-to-sort-your-recyclables">spectrum.ieee.org</a></li>
+        <li id="r27">Axios, "AI-powered robots could fix recycling's biggest problems," April 4, 2023. <a href="https://www.axios.com/2023/04/04/recycling-robots-ai-landfill">axios.com</a></li>
+        <li id="r28">Caltrans, Vehicle Lengths (California Vehicle Code section 35400). <a href="https://dot.ca.gov/programs/traffic-operations/legal-truck-access/vehicle-lengths">dot.ca.gov</a></li>
+        <li id="r29">Texas Department of Transportation, Roadside Maintenance Manual: Animal Remains. <a href="https://www.txdot.gov/manuals/mnt/ope/roadside/litter/animal_remains.html">txdot.gov</a></li>
     </ol>
     <div class="dl noprint"><button id="print">Print or save the proposal as PDF</button></div>
 </div></section>
@@ -585,27 +665,39 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- debris catalogue: loose volume m3, mass kg, height m
 const TYPES = {
-    leaves: { v: 0.06, m: 2.5, h: 0.08, L: 0.25, cat: 'Leaves' },
-    can: { v: 0.002, m: 0.015, h: 0.07, L: 0.07, cat: 'Litter' },
-    bottle: { v: 0.003, m: 0.03, h: 0.08, L: 0.12, cat: 'Litter' },
-    bag: { v: 0.015, m: 0.08, h: 0.1, L: 0.2, cat: 'Litter' },
-    cup: { v: 0.002, m: 0.01, h: 0.1, L: 0.07, cat: 'Litter' },
-    brush: { v: 0.35, m: 6, h: 0.35, L: 0.4, cat: 'Brush' },
-    plywood: { v: 0.06, m: 25, h: 0.02, L: 0.05, D: [1.22, 0.61], cat: 'Bulky', bulky: true, rigid: true, onTop: true },
-    tire: { v: 0.04, m: 9, h: 0.12, L: 0.35, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true },
-    washer: { v: 0.33, m: 70, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true },
-    carcass: { v: 0.12, m: 55, h: 0.36, L: 0.62, D: [0.62, 0.25], cat: 'Roadkill', bio: true, rigid: true }
+    leaves: { v: 0.06, m: 2.5, h: 0.08, L: 0.25, cat: 'Leaves', st: 'organic', lab: 'Leaves' },
+    can: { v: 0.002, m: 0.015, h: 0.07, L: 0.07, cat: 'Litter', st: 'recycle', lab: 'Aluminum can' },
+    bottle: { v: 0.003, m: 0.03, h: 0.08, L: 0.12, cat: 'Litter', st: 'recycle', lab: 'Bottle' },
+    bag: { v: 0.015, m: 0.08, h: 0.1, L: 0.2, cat: 'Litter', st: 'landfill', lab: 'Plastic bag' },
+    cup: { v: 0.002, m: 0.01, h: 0.1, L: 0.07, cat: 'Litter', st: 'landfill', lab: 'Food cup' },
+    brush: { v: 0.35, m: 6, h: 0.35, L: 0.4, cat: 'Brush', st: 'organic', lab: 'Brush' },
+    plywood: { v: 0.06, m: 25, h: 0.02, L: 0.05, D: [1.22, 0.61], cat: 'Bulky', bulky: true, rigid: true, onTop: true, st: 'landfill', lab: 'Plywood sheet' },
+    tire: { v: 0.04, m: 9, h: 0.12, L: 0.35, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Tire tread' },
+    washer: { v: 0.33, m: 70, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Washer' },
+    // stands 1.45 m upright: the lay-down bar tips it onto its side before the incline
+    heater: { v: 0.17, m: 55, h: 1.45, L: 0.3, D: [0.29, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water heater', tall: { h: 0.56, L: 0.76, D: [0.74, 0.29] } },
+    carcass: { v: 0.12, m: 55, h: 0.36, L: 0.62, D: [0.62, 0.25], cat: 'Roadkill', bio: true, rigid: true, st: 'bio', lab: 'Animal remains' },
+    canister: { v: 0.003, m: 0.9, h: 0.2, L: 0.1, cat: 'Hazmat', st: 'haz', lab: 'Propane canister' }
 };
-const CATS = ['Leaves', 'Litter', 'Brush', 'Bulky', 'Roadkill'];
+const CATS = ['Leaves', 'Litter', 'Brush', 'Bulky', 'Roadkill', 'Hazmat'];
+// four sort streams plus the sealed bio bin; where each leaves the over-body belt (paddle positions in the model)
+const STREAMS = {
+    recycle: { name: 'Recyclables', col: '#3b82f6', x: -4.05, pad: 'SORT_PADDLE_REC' },
+    organic: { name: 'Organics', col: '#4f9d3a', x: -5.2, pad: 'SORT_PADDLE_ORG' },
+    landfill: { name: 'Landfill / bulky', col: '#8b929c', x: null, pad: null },
+    bio: { name: 'Sealed bio bin', col: '#2f8f6e', x: -3.17, pad: 'SORT_PADDLE_BIO' },
+    haz: { name: 'Hazmat tote', col: '#f2c230', x: -2.75, pad: 'SORT_PADDLE_HAZ' }
+};
 const PRESETS = {
-    light: { leaves: 7, litter: 3, brush: 1, bulky: 0.05, bio: 0.05 },
-    litter: { leaves: 2, litter: 26, brush: 0.4, bulky: 0.15, bio: 0.1 },
-    mixed: { leaves: 5, litter: 12, brush: 1.5, bulky: 0.7, bio: 0.35 },
-    storm: { leaves: 14, litter: 14, brush: 4, bulky: 0.8, bio: 0.4 }
+    light: { leaves: 7, litter: 3, brush: 1, bulky: 0.05, bio: 0.05, haz: 0.03 },
+    litter: { leaves: 2, litter: 26, brush: 0.4, bulky: 0.15, bio: 0.1, haz: 0.15 },
+    mixed: { leaves: 5, litter: 12, brush: 1.5, bulky: 0.7, bio: 0.35, haz: 0.12 },
+    storm: { leaves: 14, litter: 14, brush: 4, bulky: 0.8, bio: 0.4, haz: 0.1 }
 };
 const CAP = { bio: 3.0 };
 const BINS = {
-    A: { x0: -8.24, x1: -3.61, y0: 0.41, y1: 2.79, floor: 1.05, top: 3.25, nx: 12, ny: 6, tamper: true, plow: 'PLOW_A' },
+    A: { x0: -8.24, x1: -3.61, y0: 0.41, y1: 2.79, floor: 1.05, top: 3.25, nx: 12, ny: 6, tamper: true, plow: 'PLOW_A',
+        bays: { recycle: [-4.5, -3.61], organic: [-6.4, -4.56], landfill: [-8.24, -6.46] } },
     B: { x0: -19.52, x1: -10.28, y0: 0.43, y1: 2.77, floor: 1.1, top: 3.3, nx: 20, ny: 5, tamper: false, plow: 'PLOW_B' }
 };
 
@@ -615,7 +707,7 @@ const IN = { up: false, down: false, left: false, right: false };
 let R;
 function freshRun() {
     R = { beltS: 0, bv: 2.0, kwh: 400, kw: 0, x: -6, v: 0, drift: 0, nudge: 0, steer: 0, head: 0, hood: 0, dist: 0, t: 0, bio: 0, bioN: 0, items: 0, mass: 0, miss: 0, trips: 0,
-        cat: Object.fromEntries(CATS.map(c => [c, 0])), spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0 };
+        cat: Object.fromEntries(CATS.map(c => [c, 0])), sorted: Object.fromEntries(Object.keys(STREAMS).map(k => [k, 0])), feed: null, haz: 0, pad: {}, hatch: 0, laying: false, overheight: false, spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0 };
 }
 freshRun();
 
@@ -686,7 +778,8 @@ const MT = {
     wood: mat(0x4e3b2a, 0.95), weed: mat(0x9c8a55, 1), leafV: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
     car1: mat(0xb8bec4, 0.3, 0.5), car2: mat(0x3a3f46, 0.3, 0.5), car3: mat(0x8a2b2b, 0.3, 0.4), truck: mat(0xeef0ee, 0.4),
     orange: mat(0xff6a13, 0.4), black: mat(0x151515, 0.6), dash: mat(0x22262a, 0.7), trim: mat(0x3a3f44, 0.5, 0.3),
-    amber: new THREE.MeshStandardMaterial({ color: 0xffae00, emissive: 0xffae00, emissiveIntensity: 1.5 })
+    amber: new THREE.MeshStandardMaterial({ color: 0xffae00, emissive: 0xffae00, emissiveIntensity: 1.5 }),
+    hazY: mat(0xf2c230, 0.45), heater: mat(0xdfe2e4, 0.4, 0.2)
 };
 
 // ---------- road texture: one 12 m dash period, lane markings drawn per mode
@@ -776,7 +869,9 @@ const G = {
     cup: new THREE.CylinderGeometry(0.05, 0.04, 0.14, 10).rotateZ(Math.PI / 2),
     ply: new THREE.BoxGeometry(2.44, 0.019, 1.22),
     washer: new THREE.BoxGeometry(0.98, 0.69, 0.72),
-    tire: new THREE.TorusGeometry(0.5, 0.07, 6, 16, Math.PI * 1.1).rotateX(Math.PI / 2).scale(1.3, 0.6, 0.5)
+    tire: new THREE.TorusGeometry(0.5, 0.07, 6, 16, Math.PI * 1.1).rotateX(Math.PI / 2).scale(1.3, 0.6, 0.5),
+    heater: new THREE.CylinderGeometry(0.28, 0.28, 1.45, 22),
+    canister: new THREE.CylinderGeometry(0.06, 0.06, 0.2, 14).rotateZ(Math.PI / 2)
 };
 function leafGeo() {
     const parts = [], cols = [[0.48, 0.32, 0.19], [0.72, 0.45, 0.18], [0.43, 0.42, 0.23]];
@@ -836,6 +931,13 @@ function makeItem(kind, x, y) {
             break;
         }
         case 'carcass': mesh = new THREE.Mesh(CARG, MT.brown); break;
+        case 'heater': {
+            mesh = new THREE.Mesh(G.heater, MT.heater);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 22), MT.trim);
+            cap.position.y = 0.7; mesh.add(cap);
+            break;
+        }
+        case 'canister': mesh = new THREE.Mesh(G.canister, MT.hazY); break;
     }
     mesh.castShadow = true;
     const holder = new THREE.Group();
@@ -867,8 +969,9 @@ function spawnUpTo(xEnd) {
         if (roll(pr.leaves)) makeItem('leaves', x + rnd(0, 1), laneY('leaves'));
         if (roll(pr.litter * patch)) makeItem(['can', 'bottle', 'bag', 'cup'][Math.floor(Math.random() * 4)], x + rnd(0, 1), laneY('litter'));
         if (roll(pr.brush)) makeItem('brush', x + rnd(0, 1), laneY('brush'));
-        if (roll(pr.bulky)) { const r = Math.random(); makeItem(r < 0.4 ? 'plywood' : r < 0.75 ? 'tire' : 'washer', x + rnd(0, 1), laneY('bulky')); }
+        if (roll(pr.bulky)) { const r = Math.random(); makeItem(r < 0.35 ? 'plywood' : r < 0.65 ? 'tire' : r < 0.85 ? 'washer' : 'heater', x + rnd(0, 1), laneY('bulky')); }
         if (roll(pr.bio)) makeItem('carcass', x + rnd(0, 1), laneY('bio'));
+        if (roll(pr.haz)) makeItem('canister', x + rnd(0, 1), laneY('litter'));
         R.spawnTo += 1;
     }
 }
@@ -957,7 +1060,7 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     modelRoot = gltf.scene;
     modelRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     rig.add(modelRoot);
-    for (const n of ['LANCER_HEAD', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING'])
+    for (const n of ['LANCER_HEAD', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING', 'SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'BIO_HATCH', 'BIO_HATCH_B'])
         N[n] = modelRoot.getObjectByName(n);
     N.headZ0 = N.LANCER_HEAD.position.z;
     N.headY0 = N.LANCER_HEAD.position.y;
@@ -995,8 +1098,13 @@ for (const b of Object.values(BINS)) {
     b.cw = (b.x1 - b.x0) / b.nx; b.ch = (b.y1 - b.y0) / b.ny;
     b.H = new Float32Array(b.nx * b.ny); b.comp = new Uint8Array(b.nx * b.ny);
     b.items = []; b.vol = 0; b.geo = (b.x1 - b.x0) * (b.y1 - b.y0) * (b.top - b.floor);
-    b.plowX = (b.x0 + b.x1) / 2; b.d0 = 0;
-    b.tamp = { ph: 0, x: -6.6, d: 0, since: 0, force: false };
+    b.plowX = b.bays ? (b.bays.landfill[0] + b.bays.landfill[1]) / 2 : (b.x0 + b.x1) / 2; b.d0 = 0;
+    b.tamp = { ph: 0, x: b.bays ? -7.4 : -6.6, d: 0, since: 0, force: false, r: b.bays ? 0.45 : 0.6 };
+    if (b.bays) {
+        // which bay each heightfield column belongs to; bulkheads stop the pile slumping across
+        b.bayCol = Array.from({ length: b.nx }, (_, i) => { const cx = b.x0 + (i + 0.5) * b.cw; return Object.keys(b.bays).find(k => cx >= b.bays[k][0] - 0.05 && cx <= b.bays[k][1] + 0.05) || 'landfill'; });
+        b.bayGeo = Object.fromEntries(Object.keys(b.bays).map(k => [k, b.bayCol.filter(c => c === k).length * b.cw * (b.y1 - b.y0) * (b.top - b.floor)]));
+    }
     const nv = (b.nx + 1) * (b.ny + 1), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3));
     const uv = [], idx = [];
@@ -1062,6 +1170,7 @@ function binDeposit(b, x, y, vol) {
         for (const [da, dc] of [[1, 0], [0, 1]]) {
             const a2 = a + da, c2 = c + dc;
             if (a2 >= b.nx || c2 >= b.ny) continue;
+            if (b.bayCol && da && b.bayCol[a] !== b.bayCol[a2]) continue;
             const q2 = a2 * b.ny + c2, diff = b.H[q] - b.H[q2];
             if (Math.abs(diff) > 0.35) { const m = (Math.abs(diff) - 0.35) / 2 * Math.sign(diff); b.H[q] -= m; b.H[q2] += m; }
         }
@@ -1081,10 +1190,25 @@ function binClear(b) {
     binSurface(b);
 }
 const colAvg = (b, i) => { let s2 = 0; for (let j = 0; j < b.ny; j++) s2 += b.H[i * b.ny + j]; return s2 / b.ny; };
+function bayVol(b, k) { let v = 0; for (let i = 0; i < b.nx; i++) if (b.bayCol[i] === k) for (let j = 0; j < b.ny; j++) v += b.H[i * b.ny + j]; return v * b.cw * b.ch; }
+function binFull(b) {
+    if (!b.bays) return b.vol >= b.geo * 0.9;
+    return Object.keys(b.bays).some(k => bayVol(b, k) >= b.bayGeo[k] * 0.9);
+}
+// lowest column inside a bay: the paddle drops land where there is room
+function bayDropX(b, k) {
+    let best = -1, bv = 1e9;
+    for (let i = 0; i < b.nx; i++) { if (b.bayCol[i] !== k) continue; const v = colAvg(b, i) + Math.random() * 0.05; if (v < bv) { bv = v; best = i; } }
+    return b.x0 + (best + 0.5) * b.cw;
+}
 function binStep(b, dt) {
     let best = 0, bv = 1e9;
-    for (let i = 1; i < b.nx - 1; i++) { const v = colAvg(b, i) + Math.abs(i - (b.plowX - b.x0) / b.cw) * 0.01; if (v < bv) { bv = v; best = i; } }
-    const tx = b.x0 + (best + 0.5) * b.cw;
+    for (let i = 1; i < b.nx - 1; i++) {
+        if (b.bayCol && b.bayCol[i] !== 'landfill') continue;
+        const v = colAvg(b, i) + Math.abs(i - (b.plowX - b.x0) / b.cw) * 0.01; if (v < bv) { bv = v; best = i; }
+    }
+    let tx = b.x0 + (best + 0.5) * b.cw;
+    if (b.bays) tx = clamp(tx, b.bays.landfill[0] + 0.45, b.bays.landfill[1] - 0.35);
     b.plowX += clamp(tx - b.plowX, -0.6 * dt, 0.6 * dt);
     if (ready && N[b.plow]) N[b.plow].position.x = b.plowX;
     if (!b.tamper) return;
@@ -1093,14 +1217,15 @@ function binStep(b, dt) {
     for (let q = 0; q < b.H.length; q++) maxH = Math.max(maxH, b.H[q]);
     if (T.ph === 0 && (maxH > depth - 0.45 || T.since > 2.5 || T.force)) {
         let hi = 0, hv = -1;
-        for (let i = 0; i < b.nx; i++) { const v = colAvg(b, i); if (v > hv) { hv = v; hi = i; } }
-        T.tx = clamp(b.x0 + (hi + 0.5) * b.cw, b.x0 + 0.6, b.x1 - 0.6);
+        for (let i = 0; i < b.nx; i++) { if (b.bayCol && b.bayCol[i] === 'recycle') continue; const v = colAvg(b, i); if (v > hv) { hv = v; hi = i; } }
+        const lim = b.bays ? b.bays[b.bayCol[hi]] : [b.x0, b.x1];
+        T.tx = clamp(b.x0 + (hi + 0.5) * b.cw, lim[0] + T.r + 0.05, lim[1] - T.r - 0.05);
         T.ph = 1; T.since = 0; T.force = false;
     }
     if (T.ph === 1) { T.x += clamp(T.tx - T.x, -1.2 * dt, 1.2 * dt); if (Math.abs(T.tx - T.x) < 0.01) T.ph = 2; }
     if (T.ph === 2 || T.ph === 3) {
         let under = 0;
-        for (let i = 0; i < b.nx; i++) { const cx = b.x0 + (i + 0.5) * b.cw; if (Math.abs(cx - T.x) < 0.6) for (let j = 0; j < b.ny; j++) under = Math.max(under, b.H[i * b.ny + j]); }
+        for (let i = 0; i < b.nx; i++) { const cx = b.x0 + (i + 0.5) * b.cw; if (Math.abs(cx - T.x) < T.r) for (let j = 0; j < b.ny; j++) under = Math.max(under, b.H[i * b.ny + j]); }
         const want = Math.max(0, (b.top - 0.3) - (b.floor + under * 0.92));
         if (T.ph === 2) {
             T.d += 0.9 * dt;
@@ -1108,12 +1233,12 @@ function binStep(b, dt) {
                 T.d = want;
                 for (let i = 0; i < b.nx; i++) {
                     const cx = b.x0 + (i + 0.5) * b.cw;
-                    if (Math.abs(cx - T.x) >= 0.6) continue;
+                    if (Math.abs(cx - T.x) >= T.r) continue;
                     for (let j = 0; j < b.ny; j++) { const q = i * b.ny + j; if (b.comp[q] < 3) { b.H[q] *= 0.64; b.comp[q]++; } }
                 }
                 for (const it of b.items) {
                     const cx = b.x0 + (Math.floor(it.k / b.ny) + 0.5) * b.cw;
-                    if (Math.abs(cx - T.x) < 0.6 && !it.rigid) { it.z = b.floor + (it.z - b.floor) * 0.64; it.holder.position.copy(P(it.lx, it.ly, it.z)); }
+                    if (Math.abs(cx - T.x) < T.r && !it.rigid) { it.z = b.floor + (it.z - b.floor) * 0.64; it.holder.position.copy(P(it.lx, it.ly, it.z)); }
                 }
                 for (const it of b.items) {
                     if (it.rigid && it.cells) for (const q of it.cells) b.H[q] = Math.max(b.H[q], it.z + it.h * 0.92 - b.floor);
@@ -1157,7 +1282,7 @@ function stepDump(dt) {
         R.trips++;
         binClear(b);
         b.d0 = R.dist;
-        R.bio = 0;
+        R.bio = 0; R.haz = 0;
         R.full = false;
         R.kwh = Math.min(400, R.kwh + 60);
         if (N.Bucket_Rear_Doors) N.Bucket_Rear_Doors.position.y = N.doorsY0;
@@ -1227,9 +1352,12 @@ function step(dt) {
         if (d.phase === 1) beltMass += d.T.m;
         if (d.phase === 1 && d.T.bulky && d.bs !== undefined && d.bs < L1) bulkyOnIncline = true;
     }
-    R.bv = (S.transit || DUMP.on) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
+    const ovh = R.overheight;
+    R.bv = (S.transit || DUMP.on || ovh) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
     R.beltS += R.bv * dt;
-    if (bulkyOnIncline) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item climbing: belt at half speed, hold-down gates riding on it'; }
+    if (ovh) { limit = 0; why = 'Overheight stop: an item is still standing above 1.0 m past the lay-down bar'; }
+    else if (R.laying) { limit = Math.min(limit, 3 * MPH); why = 'Lay-down bar tipping a tall item onto its side'; }
+    else if (bulkyOnIncline) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item climbing: belt at half speed, hold-down gates riding on it'; }
     else if (bulkyNear) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item: hood up, crawling'; }
     else if (beltMass > 140) { limit = Math.min(limit, 5 * MPH); why = 'Belt loaded: slowing'; }
     if (DUMP.on) { limit = 0; why = S.variant === 'A' ? 'Unloading, plus a 15-minute fast-charge top-up' : 'Swapping the trailer, plus a fast-charge top-up'; }
@@ -1276,6 +1404,10 @@ function step(dt) {
     if (FORCE.swing > 0) { FORCE.swing -= dt; R.swing = -0.14 * Math.sin(Math.min(1, (7 - FORCE.swing) / 7) * Math.PI); } else R.swing += clamp(0 - R.swing, -0.2 * dt, 0.2 * dt);
     if (FORCE.hood > 0) FORCE.hood -= dt;
     R.hood += clamp((bulkyNear || FORCE.hood > 0 ? 0.55 : 0) - R.hood, -1.2 * dt, 1.2 * dt);
+    R.laying = false; R.overheight = false;
+    // sort paddles swing out and back (0.6 s); the bio hatch opens just before a carcass arrives
+    for (const k of Object.keys(R.pad)) R.pad[k] = Math.max(0, R.pad[k] - dt);
+    R.hatch = Math.max(0, R.hatch - dt);
     // intake
     for (const d of debris) {
         if (d.phase === 0 && d.x <= lip) {
@@ -1310,7 +1442,7 @@ function step(dt) {
                     d.c0 = m - PITCH;
                     if (d.c0 + d.off > 0.05) d.c0 -= PITCH;
                     // reserve belt space: a long sheet spans several pockets, so wait for the next clear flight
-                    d.occ = T.rigid ? T.D[0] : T.L;
+                    d.occ = T.tall ? T.tall.D[0] : T.rigid ? T.D[0] : T.L;
                     for (let tries = 0; tries < 6; tries++) {
                         const sNew = d.c0 + d.off;
                         const clash = debris.some(o => o !== d && o.phase === 1 && o.bs !== undefined && Math.abs((o.bs) - sNew) < (o.occ || o.T.L) + d.occ + 0.08);
@@ -1322,6 +1454,25 @@ function step(dt) {
                 const s = Math.max(0, R.beltS - d.k0 + d.c0 + d.off);
                 d.bs = s;
                 ly = d.lyB;
+                // lay-down bar 1.0 m up the belt: the bar catches the top of anything standing over 0.7 m, the flight keeps
+                // pushing the base, and the item tips onto its long side before the first hold-down gate
+                if (T.tall && s > 0.5) {
+                    const u = clamp((s - 0.5) / 0.5, 0, 1), e = u * u * (3 - 2 * u);
+                    d.mesh.rotation.z = -Math.PI / 2 * e;
+                    d.mesh.position.y = T.h / 2 + (T.tall.h / 2 - T.h / 2) * e;
+                    R.laying = true;
+                    if (u >= 1) { d.T = Object.assign({}, T, { h: T.tall.h, L: T.tall.L, D: T.tall.D, tall: null }); }
+                }
+                // overheight light curtain 1.2 m up the belt: anything still standing above 1.0 m pauses the belt
+                if (s > 1.15 && s < 1.3 && d.T.h > 1.0) R.overheight = true;
+                // AI camera near the belt top classifies once; uncertain recyclables go to landfill, uncertain bio stays bio
+                if (!d.cls && s > L1 - 0.6) {
+                    let st = T.st, conf = rnd(0.86, 0.995);
+                    if (st === 'recycle' && Math.random() < 0.06) { st = 'landfill'; conf = rnd(0.48, 0.7); }
+                    else if (st === 'organic' && Math.random() < 0.03) { st = 'landfill'; conf = rnd(0.5, 0.7); }
+                    d.cls = { st, conf };
+                    R.feed = { lab: T.lab, st, conf, t: R.t, low: conf < 0.75 };
+                }
                 if (s < L1) {
                     const u = s / L1;
                     lx = K.FX + (K.TX - K.FX) * u + Math.sin(TILT) * K.BT / 2;
@@ -1329,21 +1480,28 @@ function step(dt) {
                     tilt = TILT;
                 } else {
                     lx = K.TX - (s - L1); lz = K.TZ + K.BT / 2;
-                    const gate = T.bio ? -3.0 : bin.plowX;
+                    const st = d.cls ? d.cls.st : T.st;
+                    // option B carries everything but bio and hazmat on to the trailer (still logged by the camera)
+                    const dv = (st === 'bio' || st === 'haz' || bin.bays) ? STREAMS[st].x : null;
+                    const gate = dv !== null ? dv : bin.plowX;
+                    if (lx <= gate + 0.25 && STREAMS[st].pad && !d.fired) { d.fired = true; R.pad[STREAMS[st].pad] = 0.6; if (st === 'bio') R.hatch = 1.2; }
                     if (lx <= gate || lx <= (S.variant === 'A' ? K.HA : K.HB)) {
-                        if (T.bio) {
-                            d.phase = 8; dGroup.remove(d.holder);
-                            R.items++; R.mass += T.m; R.cat[T.cat]++; R.bio += T.v; R.bioN++;
+                        if (st === 'bio' || st === 'haz') {
+                            // swept off the right edge through the self-closing hatch: sealed, never touches the bucket
+                            d.phase = 3; d.t = 0; d.sx = lx; d.sy0 = ly; d.sz0 = lz; d.st = st;
                             continue;
                         }
-                        d.phase = 2; d.t = 0;
-                        const hx = T.rigid ? T.D[0] + 0.05 : 0.15, hy2 = T.rigid ? T.D[1] + 0.05 : 0.2;
-                        d.fx = clamp(lx + (T.rigid ? 0 : rnd(-0.25, 0.25)), bin.x0 + hx, bin.x1 - hx);
+                        d.phase = 2; d.t = 0; d.st = st;
+                        const T2 = d.T;
+                        const hx = T2.rigid ? T2.D[0] + 0.05 : 0.15, hy2 = T2.rigid ? T2.D[1] + 0.05 : 0.2;
+                        const lim = bin.bays ? bin.bays[st] : [bin.x0, bin.x1];
+                        const ax = (bin.bays && dv !== null) ? bayDropX(bin, st) + rnd(-0.15, 0.15) : lx + (T2.rigid ? 0 : rnd(-0.25, 0.25));
+                        d.fx = clamp(ax, lim[0] + hx, lim[1] - hx);
                         d.fy0 = ly; d.fy = T.rigid ? clamp(ly + rnd(-0.5, 0.5), bin.y0 + hy2, bin.y1 - hy2) : rnd(bin.y0 + 0.2, bin.y1 - 0.2);
-                        d.fz = T.rigid ? binDepositRigid(bin, d.fx, d.fy, T) : binDeposit(bin, d.fx, d.fy, T.v);
+                        d.fz = T2.rigid ? binDepositRigid(bin, d.fx, d.fy, T2) : binDeposit(bin, d.fx, d.fy, T2.v);
                         const [ci, cj] = cellOf(bin, d.fx, d.fy);
                         d.k = ci * bin.ny + cj;
-                        d.cells = T.rigid ? footprint(bin, d.fx, d.fy, T.D) : null;
+                        d.cells = T2.rigid ? footprint(bin, d.fx, d.fy, T2.D) : null;
                         d.bin = bin;
                     }
                 }
@@ -1353,6 +1511,18 @@ function step(dt) {
                 d.holder.position.copy(P(R.x + lx, R.drift + ly, lz));
                 d.holder.rotation.set(0, 0, -tilt);
             }
+        }
+    }
+    for (const d of debris) {
+        if (d.phase !== 3) continue;
+        d.t += dt;
+        const u = Math.min(1, d.t / 0.5);
+        const zEnd = d.st === 'bio' ? 3.0 : 3.05;
+        d.holder.position.copy(P(R.x + d.sx - u * 0.15, R.drift + d.sy0 + (1.15 - d.sy0) * Math.min(1, u * 1.6), d.sz0 + 0.05 + (zEnd - d.sz0) * u * u));
+        if (u >= 1) {
+            d.phase = 8; dGroup.remove(d.holder);
+            R.items++; R.mass += d.T.m; R.cat[d.T.cat]++; R.sorted[d.st]++;
+            if (d.st === 'bio') { R.bio += d.T.v; R.bioN++; } else R.haz++;
         }
     }
     for (const d of debris) {
@@ -1369,9 +1539,9 @@ function step(dt) {
             d.holder.position.copy(P(d.fx, d.fy, d.fz));
             d.holder.visible = binNow() === b2;
             b2.items.push({ holder: d.holder, k: d.k, z: d.fz, h: d.T.h, lx: d.fx, ly: d.fy, rigid: !!d.T.rigid, cells: d.cells || null });
-            R.items++; R.mass += d.T.m; R.cat[d.T.cat]++;
+            R.items++; R.mass += d.T.m; R.cat[d.T.cat]++; R.sorted[d.st || 'landfill']++;
             binSurface(b2);
-            if (b2.vol >= b2.geo * 0.9) R.full = true;
+            if (binFull(b2)) R.full = true;
         }
     }
     binStep(BINS.A, dt);
@@ -1379,7 +1549,7 @@ function step(dt) {
     stepDump(dt);
     for (let i = debris.length - 1; i >= 0; i--) {
         const d = debris[i];
-        if (d.phase === 8 || (d.phase !== 1 && d.phase !== 2 && d.x < R.x - 70)) { if (d.phase !== 8) dGroup.remove(d.holder); debris.splice(i, 1); }
+        if (d.phase === 8 || (d.phase !== 1 && d.phase !== 2 && d.phase !== 3 && d.x < R.x - 70)) { if (d.phase !== 8) dGroup.remove(d.holder); debris.splice(i, 1); }
     }
     spawnUpTo(R.x + 170);
     const sat = Math.abs(R.head - baseShift()) > 0.29 && Math.abs(want - R.head) > 0.05 && FORCE.float <= 0;
@@ -1465,6 +1635,12 @@ function sync(dtReal) {
         if (N.LANCE_FOLD_R) N.LANCE_FOLD_R.rotation.z = fk * Math.PI / 2;
         if (N.WING_FOLD) N.WING_FOLD.rotation.x = -fk * Math.PI / 2;
         if (N.HEAD_SWING) N.HEAD_SWING.rotation.y = R.swing;
+        for (const k of ['SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG']) {
+            const t = R.pad[k] || 0;
+            if (N[k]) N[k].rotation.y = t > 0 ? 0.9 * Math.sin(Math.PI * (1 - t / 0.6)) : 0;
+        }
+        R.hatchA = (R.hatchA || 0) + ((R.hatch > 0.25 ? 1 : 0) - (R.hatchA || 0)) * Math.min(1, dtReal * 12);
+        for (const k of ['BIO_HATCH', 'BIO_HATCH_B']) if (N[k]) N[k].rotation.x = -1.2 * R.hatchA;
         const spin = S.transit ? 0 : (R.v > 0.1 ? 1 : 0.3);
         N.REEL.rotation.z -= 2 * Math.PI * 1.6 * dtReal * spin * run;
         if (N.BROOM) N.BROOM.rotateY(9.4 * dtReal * spin * run);
@@ -1603,13 +1779,14 @@ const TOUR = [
     { t: 'Riding the barrier', x: 'Three polyurethane rollers are tilted to match the barrier\'s lower slope and held on with constant hydraulic force. A UHMW shoe shaped like the barrier toe runs about 25 mm off the face, so the corner where debris piles up gets cleaned.', hl: ['Guide_Roller', 'Barrier_Shoe'], cam: (X) => [P(X + 7.5, 4.3 + R.drift, 2.1), P(X + 4.6, 2.75 + R.drift, 0.2)], mode: 'left' },
     { t: 'The intake', x: 'A 2.4 m mouth with a hardened lip on skid shoes. A six-bar reel with rubber tines rolls material back onto the belt. When the sensors see something bulky, the hood lifts for about 1.9 m of clearance and the truck crawls at 3 mph.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar'], act: () => { FORCE.hood = 6; }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
     { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the conveyor foot, which rests on a slide saddle. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
-    { t: 'Rubber flights carry everything up', x: 'The 1.3 m belt climbs 30° beside the half-cab. Every 0.9 m a 300 mm rubber flight forms a pocket, and each item rides in a pocket with a flight pushing it from behind. Three weighted hold-down rollers ride up and over tall items and press them into their pocket. When something bulky is on the incline the belt drops to half speed, and a backstop on the head pulley stops it from ever running backward. Watch a bulky item climb.', hl: ['Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('washer', lip + 1.4, 2.4); makeItem('plywood', lip + 5, 1.5); makeItem('tire', lip + 8.5, 2.6); }, cam: (X, hy, s) => [P(X + 3.2, hy + s * 4.6, 5.4), P(X + 0.6, K.CCY + R.drift, 1.6)] },
-    { t: 'Sort and seal', x: 'A camera at the top of the incline flags carcasses and biohazards. A drop gate sends them into a sealed, lined bio bin, so roadkill never mixes with general waste.', hl: ['Sort_Camera', 'BioBin', 'Head_Pulley'], cam: (X, hy, s) => [P(X - 1, hy + s * 6, 6.5), P(X - 2.9, hy, 3.2)] },
-    { t: 'The bucket fills from the top', x: 'A plow rides the belt and pushes debris off wherever the pile is lowest, so the bucket fills evenly. When the pile gets high, the tamper plate rolls over it and presses it down. Watch a tamp cycle now.', hl: ['Plow', 'Tamper', 'Bucket_Wall'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
+    { t: 'Lay it down, then carry it up', x: 'The 1.3 m belt climbs 30° beside the half-cab. Every 0.9 m a 300 mm rubber flight forms a pocket. About a metre up from the foot, a sprung lay-down bar 0.7 m above the belt catches the top of anything standing taller, so a water heater tips onto its side before it climbs. Lying down, every test item stays put even in a hard stop. A light curtain stops the belt if anything still stands over 1.0 m. Three hold-down rollers, preloaded by gas struts, press each bulky item into its pocket, and a backstop on the head pulley stops the belt from ever running backward. Watch a water heater go up.', hl: ['Laydown', 'Overheight', 'Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('heater', lip + 1.4, 2.2); makeItem('washer', lip + 5.5, 2.4); makeItem('plywood', lip + 9, 1.5); }, cam: (X, hy, s) => [P(X + 5.6, hy + s * 4.2, 3.6), P(X + 1.9, K.CCY + R.drift, 1.0)] },
+    { t: 'AI sorting into streams', x: 'A camera and light bar over the top of the incline classify every item. Four swing paddles along the belt sweep each one off the right edge into its bin: hazmat tote, sealed bio bin, recyclables bay, organics bay. Anything else rides to the plow and the landfill bay. When the model is unsure, recyclables go to landfill and suspected remains still go to the bio bin. The AI sort panel shows each call live.', hl: ['Sort_', 'Paddle', 'Edge_AI', 'Bay_'], variant: 'A', act: () => { const lip = R.x + K.LIP; ['can', 'leaves', 'canister', 'bottle', 'brush', 'bag', 'carcass', 'can'].forEach((k, i) => makeItem(k, lip + 1 + i * 1.3, 2.2)); }, cam: (X, hy, s) => [P(X - 1.6, hy + s * 4.2, 7.6), P(X - 4.0, K.CCY - 0.4, 3.0)] },
+    { t: 'Roadkill and hazards stay sealed', x: 'Animal remains never touch the general load. The bio hatch opens only as the paddle fires, then springs shut. The bin is lined and leakproof, with a drain valve and a washdown port, and the belt runs a wash cycle after each carcass. Crews wear gloves to empty it. Deer in chronic wasting disease zones are flagged for crew pickup, and large livestock go to a renderer. A locked hazmat tote takes propane canisters, batteries and sharps. Each pickup can be logged with GPS for wildlife-crossing data.', hl: ['BioBin', 'Hazmat', 'Paddle'], act: () => { const lip = R.x + K.LIP; makeItem('carcass', lip + 1.5, 2.0); makeItem('canister', lip + 4, 2.3); }, cam: (X, hy, s) => [P(X - 1.2, hy + s * 4.5, 5.6), P(X - 3.0, 1.4 + R.drift, 2.9)] },
+    { t: 'Three bays fill from the top', x: 'Bulkheads split the bucket into recyclables at the front, organics in the middle and landfill and bulky at the rear. Paddle drops land on the lowest spot in their bay, and the plow spreads the landfill bay. When a pile gets high, the tamper rolls over the organics or landfill bay and presses it down. Leaves and brush kept apart can go to compost instead of the landfill. Watch a tamp cycle now.', hl: ['Plow', 'Tamper', 'Bucket_Wall'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
     { t: 'The driver\'s seat', x: 'First person, from the half-cab. The road ahead and the barrier gutter are in direct view through the windshield and chin window. The dash monitors show the head camera and the bucket camera live. Try steering with ◀ ▶.', camName: 'cab' },
     { t: 'Right shoulder, same truck', x: 'On the right side there is no wall, just a flat edge into gravel and dirt. The lance module swaps to the other corner: the side-shift parks the head 450 mm right, a fold-out verge wing with an auger reaches about a metre past the edge, and a caster plus LiDAR track the pavement edge.', hl: ['Verge', 'Auger', 'Edge_', 'Lance_Boom_R', 'BroomR', 'Wing'], mode: 'right', cam: (X, hy, s) => [P(X + 10.5, -5.2 + R.drift, 3.0), P(X + 4.6, 0.0 + R.drift, 0.2)] },
     { t: 'Option B: tow a trailer', x: 'For storm season the belt continues over the truck deck to an open walking-floor trailer with its own plow. That belt section rides on the trailer and hinges over the hitch. Full trailers are swapped at interchanges.', hl: ['Transfer', 'Trailer', 'Plow'], variant: 'B', cam: (X, hy, s) => [P(X - 26, hy + s * 9, 8), P(X - 11, hy, 1.6)] },
-    { t: 'Unload at the transfer station', x: 'No tipping under the belt: the rear doors lift and the moving-slat floor walks the load out the back. Watch it run.', hl: ['Bucket_Rear_Doors', 'Bucket_Floor'], variant: 'A', act: () => { if (BINS.A.vol < 0.4) { for (let i = 0; i < 40; i++) binDeposit(BINS.A, rnd(-8, -3.9), rnd(0.6, 2.6), 0.12); binSurface(BINS.A); } setTimeout(startDump, 700); }, cam: (X, hy, s) => [P(X - 19, hy + s * 6, 5), P(X - 7, hy, 1.6)] },
+    { t: 'Unload at the transfer station', x: 'No tipping under the belt: the rear doors lift and the moving-slat floor walks the load out the back. At the transfer station the bulkheads hinge up one at a time, so each stream comes out separately. Watch it run.', hl: ['Bucket_Rear_Doors', 'Bucket_Floor'], variant: 'A', act: () => { if (BINS.A.vol < 0.4) { for (let i = 0; i < 40; i++) binDeposit(BINS.A, rnd(-8, -3.9), rnd(0.6, 2.6), 0.12); binSurface(BINS.A); } setTimeout(startDump, 700); }, cam: (X, hy, s) => [P(X - 19, hy + s * 6, 5), P(X - 7, hy, 1.6)] },
     { t: 'Battery-electric', x: 'No diesel anywhere. About 400 kWh in frame-mounted packs, e-axles on the rear tandem, electric drives on the belt, reel and brooms, and a megawatt-class charge port on the cab. Slow stop-and-go shoulder work is ideal for regenerative braking. Watch the Battery gauge as you drive.', hl: ['Battery_Pack', 'E_Axle', 'Charge_Port', 'Power_Electronics', 'Belt_Electric', 'HV_Cable'], cam: (X, hy, s) => [P(X - 2, hy + s * 10, 2.6), P(X - 3.5, hy, 0.9)] },
     { t: 'Curves and ramps', x: 'On a curve, a rigid front end would swing off the edge or into the barrier. So the head and the lower belt section slew together on a kingpin at the bumper, ±12°, while the side-shift trims ±300 mm and the lance trims a few degrees. That keeps the lance on the edge through curves down to about 55 m radius. Watch it slew; the plan-view tool below works it out for any radius.', hl: ['Conveyor_Tail', 'Tail_Wall', 'Slew', 'Head_Load_Wheel'], act: () => { FORCE.swing = 7; }, cam: (X, hy) => [P(X - 3, hy + 0.01, 21), P(X + 2.5, hy, 0)] },
     { t: 'Transit and safety', x: 'Between work sites, transit mode folds the lance tips up to vertical, folds the verge wing, lifts the head 600 mm and stops the intake. While working, a truck-mounted attenuator shadow truck with an arrow board follows the rig. That is the whole machine. The controls below let you try every part of it.', act: () => { setTransit(true); setTimeout(() => setTransit(false), 12000); }, cam: (X, hy, s) => [P(X + 11, hy + s * 6, 3.4), P(X + 2.6, hy, 1.3)] }
@@ -1674,8 +1851,13 @@ function hud() {
     $('sMass').textContent = `${R.mass < 1000 ? R.mass.toFixed(0) + ' kg' : (R.mass / 1000).toFixed(2) + ' t'} hauled`;
     $('sBody').textContent = `${fill.toFixed(1)}%`;
     $('mBody').style.width = fill + '%';
-    const rate = R.dist - bin.d0 > 50 ? bin.vol / (R.dist - bin.d0) : 0;
-    $('sToFull').textContent = rate > 0 ? `Range to full: about ${Math.max(0, (bin.geo * 0.9 - bin.vol) / rate / 1609.34).toFixed(1)} mi at this load` : 'Range to full: measuring';
+    const dd = R.dist - bin.d0;
+    let toFull = Infinity, firstBay = '';
+    if (dd > 50) {
+        if (bin.bays) for (const k of Object.keys(bin.bays)) { const v = bayVol(bin, k), r2 = v / dd; if (r2 > 0) { const m = (bin.bayGeo[k] * 0.9 - v) / r2; if (m < toFull) { toFull = m; firstBay = STREAMS[k].name.toLowerCase(); } } }
+        else if (bin.vol > 0) toFull = (bin.geo * 0.9 - bin.vol) / (bin.vol / dd);
+    }
+    $('sToFull').textContent = isFinite(toFull) ? `Range to full: about ${Math.max(0, toFull / 1609.34).toFixed(1)} mi at this load${firstBay ? ', ' + firstBay + ' bay first' : ''}` : 'Range to full: measuring';
     const bf = Math.min(100, R.bio / CAP.bio * 100);
     $('sBio').textContent = `${bf.toFixed(1)}%`;
     $('mBio').style.width = bf + '%';
@@ -1683,6 +1865,18 @@ function hud() {
     $('sMiss').textContent = R.miss;
     $('sMissW').textContent = R.miss ? 'left behind: out of reach, or body full' : 'items left behind';
     $('sTrips').textContent = R.trips;
+    if (R.feed) {
+        const f = R.feed, dest = (S.variant === 'B' && !['bio', 'haz'].includes(f.st)) ? 'Trailer, logged as ' + STREAMS[f.st].name.toLowerCase() : STREAMS[f.st].name;
+        $('hSort').textContent = f.lab;
+        $('hSortS').textContent = `${(f.conf * 100).toFixed(0)}% sure${f.low ? ', unsure so' : ''} → ${dest}`;
+        $('hSortC').style.borderLeftColor = STREAMS[f.st].col;
+    }
+    const smx = Math.max(1, ...Object.values(R.sorted));
+    $('sortMix').innerHTML = Object.entries(STREAMS).map(([k, v]) => `<div><span>${v.name}</span><i style="--c:${v.col};width:${(R.sorted[k] / smx * 100).toFixed(1)}%"></i><em>${R.sorted[k]}</em></div>`).join('');
+    const bA = BINS.A;
+    $('sortW').textContent = S.variant === 'A'
+        ? `Bay fill: recyclables ${(bayVol(bA, 'recycle') / bA.bayGeo.recycle * 100).toFixed(0)}%, organics ${(bayVol(bA, 'organic') / bA.bayGeo.organic * 100).toFixed(0)}%, landfill ${(bayVol(bA, 'landfill') / bA.bayGeo.landfill * 100).toFixed(0)}%. Hazmat tote: ${R.haz} item${R.haz === 1 ? '' : 's'}.`
+        : `Trailer carries recyclables, organics and landfill together; bio and hazmat stay sealed on the truck. Hazmat tote: ${R.haz}.`;
     const mx = Math.max(1, ...CATS.map(c => R.cat[c]));
     $('mix').innerHTML = CATS.map(c => `<div><span>${c}</span><i style="width:${(R.cat[c] / mx * 100).toFixed(1)}%"></i><em>${R.cat[c]}</em></div>`).join('');
 }
@@ -1717,7 +1911,7 @@ const store = { get(k) { try { return localStorage.getItem('lancer.' + k); } cat
 function pressSeg(seg, v) { if (!seg) return; for (const b of seg.querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
 function syncSpeed() { const v = Math.round(S.target); $('spd').max = S.transit ? 55 : 15; $('spd').value = v; $('spdO').textContent = `${v} mph`; }
 function setMode(v) { S.mode = v; R.drift = 0; R.nudge = 0; R.head = baseShift(); pressSeg(document.querySelector('[data-k=mode]'), v); applyConfig(true); }
-function setVariant(v) { S.variant = v; R.full = binNow().vol >= binNow().geo * 0.9; pressSeg(document.querySelector('[data-k=variant]'), v); applyConfig(false); }
+function setVariant(v) { S.variant = v; R.full = binFull(binNow()); pressSeg(document.querySelector('[data-k=variant]'), v); applyConfig(false); }
 function setTransit(on) { S.transit = on; $('transit').setAttribute('aria-pressed', String(on)); if (!on && S.target > 15) S.target = 12; syncSpeed(); }
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-pressed', String(S.paused)); }
 for (const seg of document.querySelectorAll('.seg[data-k]')) {
@@ -1786,16 +1980,17 @@ const FEATS = [
     [2, 'Barrier-riding rollers', 'Tilted polyurethane rollers and a shaped shoe clean the barrier corner.'],
     [3, 'Bulky-item intake', 'Reel, lip and a hood that lifts for washers and plywood.'],
     [4, 'Self-supporting floating head', 'Load wheels carry the head and belt foot; ±300 mm side float.'],
-    [5, 'Flights and hold-down gates', 'Rubber flights carry items up; rollers and a backstop stop rollback.'],
-    [6, 'Sort and seal', 'Camera and drop gate send carcasses to a sealed bio bin.'],
-    [7, 'Plow and tamper', 'The bucket fills evenly from the top and compacts itself.'],
-    [8, 'First-person cab', 'Drive from the seat with live head and bucket camera monitors.'],
-    [9, 'Right-shoulder module', 'Verge wing, auger and edge tracking for open shoulders.'],
-    [10, 'Towed trailer option', 'Belt runs on to a walking-floor trailer for storm season.'],
-    [11, 'Unload cycle', 'Rear doors lift and the moving floor walks the load out.'],
-    [12, 'Battery-electric', 'About 400 kWh, e-axles and electric body drives; zero tailpipe.'],
-    [13, 'Curves and ramps', 'Head and lower belt slew ±12° to hold the edge through curves.'],
-    [14, 'Transit fold', 'Lance tips fold up, wing folds, head lifts 600 mm for travel.']
+    [5, 'Lay-down bar and hold-down gates', 'Tall items tip onto their side; sprung rollers and a backstop stop rollback.'],
+    [6, 'AI sorting', 'A camera and four paddles split recyclables, organics, landfill, bio and hazmat.'],
+    [7, 'Sealed bio bin and hazmat tote', 'Remains and hazards never touch the general load.'],
+    [8, 'Three bays, plow and tamper', 'Each stream fills its own bay from the top and gets compacted.'],
+    [9, 'First-person cab', 'Drive from the seat with live head and bucket camera monitors.'],
+    [10, 'Right-shoulder module', 'Verge wing, auger and edge tracking for open shoulders.'],
+    [11, 'Towed trailer option', 'Belt runs on to a walking-floor trailer for storm season.'],
+    [12, 'Unload cycle', 'Rear doors lift and the moving floor walks the load out.'],
+    [13, 'Battery-electric', 'About 400 kWh, e-axles and electric body drives; zero tailpipe.'],
+    [14, 'Curves and ramps', 'Head and lower belt slew ±12° to hold the edge through curves.'],
+    [15, 'Transit fold', 'Lance tips fold up, wing folds, head lifts 600 mm for travel.']
 ];
 $('featGrid').innerHTML = FEATS.map(([i, t, x]) => `<div class="feat"><h3>${t}</h3><p>${x}</p><button data-step="${i}">Show me</button></div>`).join('');
 document.querySelectorAll('.showme').forEach(b => b.addEventListener('click', () => { $('demo').scrollIntoView({ behavior: 'smooth', block: 'start' }); startTour(+b.dataset.step); }));
@@ -1901,12 +2096,14 @@ $('featGrid').addEventListener('click', e => {
 // ---------- gallery
 const SHOTS = [
     ['hero.jpg', 'Left shoulder, Option A: the battery-electric rig, belt climbing beside the half-cab with a washer and a plywood sheet on the 30° incline.'],
-    ['bucket_fill.jpg', 'The open bucket mid-shift: the plow drops debris where the pile is lowest; the tamper waits on its rails.'],
+    ['bucket_fill.jpg', 'The open bucket mid-shift: three bays, the plow working the landfill bay and the tamper parked on its rails.'],
     ['side_elevation_annotated.jpg', 'Side elevation from the traffic side, main parts named.'],
     ['plan_annotated.jpg', 'Plan view: debris ahead, a clean shoulder behind.'],
     ['lance_closeup.jpg', 'Barrier module: lance on its own caster, gutter broom and guide rollers.'],
     ['transit_fold.jpg', 'Transit: lance tips folded up to vertical and the head lifted 600 mm for ramps and travel.'],
     ['driver_view.jpg', 'Driver view from the offset half-cab.'],
+    ['sorting_closeup.jpg', 'Sort zone: camera hood and light bar, swing paddles, hazmat tote, sealed bio bin, then the recyclables, organics and landfill bays.'],
+    ['laydown_closeup.jpg', 'Belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain and the first gas-strut hold-down roller.'],
     ['variantB_trailer.jpg', 'Option B: the belt runs over the deck to a plow above an open walking-floor trailer.'],
     ['right_hero.jpg', 'Right shoulder: head side-shifted to the pavement edge with the verge module.'],
     ['right_verge_closeup.jpg', 'Verge module: fold-out wing, auger, edge-tracking wheel and broom.'],
