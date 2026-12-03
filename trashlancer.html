@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trash Lancer | Freeway shoulder cleanup concept by Josh Barton</title>
+<meta name="description" content="Trash Lancer: a front-mounted intake that clears freeway shoulders and median barrier corners at 10 to 15 mph. Drivable 3D demo, guided explainer and research grant proposal.">
+<meta property="og:title" content="Trash Lancer: one slow pass, a clean shoulder">
+<meta property="og:description" content="Drive the 3D concept, tour every feature, and read the research grant proposal.">
+<meta property="og:image" content="https://designerjosh.com/trashlancer/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: an equipment concept pitched to a public agency: confident, specific, every number sourced or labeled as an estimate.
+IDEA: highway maintenance spec sheet meets a working test track; the freeway shoulder is the page.
+PICTURE: the drivable 3D rig, full bleed, with a dash-style HUD and a guided tour docked on top.
+COLOUR and TYPE: concrete and asphalt grounds, safety orange lead, Josh's teal support, line yellow for warnings; IBM Plex Mono headlines (site standard), Archivo body.
+LAYOUT: slim site bar, title with three key figures, demo band, controls and gauges, features, fixes, options, modules, proposal, renders, downloads.
+*/
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#ecebe6, #121416);
+    --bg2: light-dark(#e1dfd8, #0c0d0f);
+    --card: light-dark(#ffffff, #1b1e21);
+    --ink: light-dark(#17181a, #eceae4);
+    --mute: light-dark(#55585b, #a2a6a9);
+    --line: light-dark(#d1cec6, #2d3135);
+    --or: #ff6a13;
+    --or-ink: light-dark(#b84300, #ff8a45);
+    --teal: #01a982;
+    --teal-ink: light-dark(#007a5e, #2fd3a8);
+    --warn: light-dark(#8a6400, #f2c230);
+    --bad: light-dark(#b3261e, #ff7b72);
+    --head: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace;
+    --body: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --max: 1240px;
+    --pad: clamp(16px, 5vw, 64px);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); overflow-x: clip; }
+a { color: var(--teal-ink); }
+h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 6vw, 64px); }
+h2 { font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 16px; }
+h3 { font-size: 18px; line-height: 1.25; margin-bottom: 8px; }
+p { margin: 0 0 14px; max-width: 70ch; }
+.wrap { max-width: var(--max); margin: 0 auto; }
+.band { padding: clamp(32px, 5vw, 72px) var(--pad); }
+.alt { background: var(--bg2); }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; padding: 10px var(--pad); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar a { color: var(--ink); text-decoration: none; font: 600 14px var(--body); white-space: nowrap; }
+.bar .home { font-family: var(--head); font-weight: 700; flex: none; }
+.bar nav { display: flex; gap: 16px; overflow-x: auto; margin-left: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
+.bar nav a { color: var(--mute); padding: 8px 0; }
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--ink); }
+.intro { padding-top: clamp(28px, 4vw, 56px); padding-bottom: 22px; }
+.intro .kicker { color: var(--or-ink); font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.intro p { font-size: 18px; color: var(--mute); margin-top: 14px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-top: 22px; max-width: 900px; }
+.fig { border-top: 3px solid var(--or); padding-top: 8px; }
+.fig b { display: block; font: 700 26px/1.1 var(--head); white-space: nowrap; }
+.fig span { font-size: 14px; color: var(--mute); }
+
+/* ---------- stage */
+#stage { position: relative; height: min(74vh, 760px); min-height: 420px; background: #c9cfd4; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#load { position: absolute; inset: 0; display: grid; place-items: center; color: #17181a; font: 600 16px var(--body); background: #c9cfd4; z-index: 6; text-align: center; padding: 20px; }
+.hud { position: absolute; left: 12px; top: 12px; right: 190px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 3; pointer-events: none; }
+.chip { background: rgba(16, 18, 20, .82); color: #f1f0ec; border-radius: 10px; padding: 7px 11px; font-size: 13px; line-height: 1.25; backdrop-filter: blur(4px); }
+.chip b { display: block; font: 700 21px/1.15 var(--head); white-space: nowrap; }
+.chip.st { max-width: 300px; }
+.chip.st b { font: 700 15px/1.25 var(--body); white-space: normal; }
+.chip.warn { background: rgba(120, 62, 0, .9); }
+.chip.bad { background: rgba(150, 20, 20, .92); }
+.stroke { position: absolute; right: 12px; top: 12px; width: 170px; z-index: 3; pointer-events: none; }
+.stroke .meterbar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .25); position: relative; margin: 6px 0 4px; }
+.stroke .knob { position: absolute; top: -3px; width: 6px; height: 16px; border-radius: 3px; background: #2fd3a8; transform: translateX(-50%); }
+.stroke .mid { position: absolute; left: 50%; top: -2px; width: 1px; height: 14px; background: rgba(255, 255, 255, .6); }
+.pad { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 6px; }
+.pad button { width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 14px; background: rgba(16, 18, 20, .72); color: #fff; border: 1.5px solid rgba(255, 255, 255, .25); font-size: 20px; touch-action: none; }
+.pad button.on { background: var(--or); color: #1a0d04; border-color: var(--or); }
+.pad .up { grid-column: 2; grid-row: 1; }
+.pad .lt { grid-column: 1; grid-row: 2; }
+.pad .dn { grid-column: 2; grid-row: 2; }
+.pad .rt { grid-column: 3; grid-row: 2; }
+.tour { position: absolute; left: 12px; bottom: 12px; z-index: 5; width: min(460px, calc(100% - 220px)); background: rgba(16, 18, 20, .9); color: #f1f0ec; border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(6px); border-left: 4px solid var(--teal); }
+.tour[hidden] { display: none; }
+.tour h3 { font-size: 17px; margin-bottom: 6px; color: #fff; }
+.tour p { font-size: 14.5px; line-height: 1.5; margin-bottom: 10px; color: #dedcd6; }
+.tour .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tour .row span { font-size: 13px; color: #a9acaf; margin-right: auto; }
+.tour button { min-height: 40px; padding: 6px 12px; background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.tour button.go { background: var(--teal); border-color: var(--teal); color: #04140f; }
+.tourbtn { position: absolute; left: 12px; bottom: 12px; z-index: 4; }
+.pip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; gap: 10px; pointer-events: none; }
+.pip[hidden] { display: none; }
+.mon { width: min(22vw, 230px); aspect-ratio: 16/9; border: 6px solid #1b1e21; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45); position: relative; }
+.mon span { position: absolute; left: 6px; top: 4px; font: 700 11px var(--head); color: #2fd3a8; background: rgba(0,0,0,.6); padding: 1px 5px; border-radius: 4px; }
+@media (max-width: 700px) { .pip { left: 12px; transform: none; bottom: auto; top: 118px; } .mon { width: 38vw; } }
+.tourbtn button { background: var(--teal); color: #04140f; border-color: var(--teal); }
+
+/* ---------- controls */
+button { font: 600 15px var(--body); min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.go { background: var(--or); border-color: var(--or); color: #1a0d04; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+.ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 24px; align-items: start; }
+.lbl { display: block; font-size: 13px; font-weight: 700; color: var(--mute); margin-bottom: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+input[type=range] { width: 100%; accent-color: var(--or); height: 44px; }
+.row2 { display: flex; gap: 10px; align-items: center; }
+.row2 output { font: 700 20px var(--head); white-space: nowrap; min-width: 6ch; text-align: right; }
+.keys { font-size: 13px; color: var(--mute); margin-top: 14px; }
+kbd { font: 600 12px var(--head); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--card); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; margin-top: 24px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat span { font-size: 13px; color: var(--mute); font-weight: 700; }
+.stat b { display: block; font: 700 25px/1.15 var(--head); white-space: nowrap; }
+.stat small { font-size: 13px; color: var(--mute); }
+.meter { height: 10px; border-radius: 5px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .3s; }
+.meter.bio i { background: #2f8f6e; }
+.mix { display: grid; gap: 5px; margin-top: 8px; }
+.mix div { display: grid; grid-template-columns: 6.5em 1fr 3.5em; gap: 8px; align-items: center; font-size: 13px; }
+.mix em { font-style: normal; text-align: right; font-weight: 700; }
+.mix i { display: block; height: 8px; border-radius: 4px; background: var(--or); }
+.note { font-size: 13px; color: var(--mute); margin-top: 12px; }
+
+/* ---------- content */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.feat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; }
+.feat p { font-size: 15px; color: var(--mute); flex: 1; }
+.feat button { align-self: flex-start; min-height: 40px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px 32px; }
+.part { border-top: 3px solid var(--or); padding-top: 10px; }
+.part.t { border-top-color: var(--teal); }
+ul { margin: 0; padding-left: 1.15em; }
+li { margin-bottom: 7px; max-width: 68ch; }
+figure { margin: 0; }
+figure img { width: 100%; display: block; border-radius: 12px; aspect-ratio: 16/9; object-fit: cover; background: var(--line); }
+figcaption { font-size: 14px; color: var(--mute); margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font: 700 13px var(--head); }
+td:first-child { font-weight: 700; }
+.num td:last-child, td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rec { color: var(--teal-ink); font-weight: 700; }
+.scroll { overflow-x: auto; }
+.tool { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.toolctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 22px; }
+.fig2 { position: relative; height: clamp(190px, 36vw, 420px); margin: 12px 0; }
+.fig2 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.cstats div { border-top: 3px solid var(--line); padding-top: 6px; }
+.cstats div.ok { border-top-color: var(--teal); }
+.cstats div.no { border-top-color: var(--bad); }
+.cstats b { display: block; font: 700 20px var(--head); white-space: nowrap; }
+.cstats span { font-size: 13px; color: var(--mute); }
+.gal { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.gal figure { flex: 0 0 min(86%, 780px); scroll-snap-align: start; }
+.galnav { display: flex; gap: 8px; margin-bottom: 12px; }
+
+/* ---------- proposal */
+.doc { max-width: 860px; }
+.doc h2 { margin-top: 44px; }
+.doc h2:first-of-type { margin-top: 0; }
+.doc h3 { margin-top: 22px; }
+.doc p, .doc li { font-size: 16.5px; }
+.doc .lede { font-size: 19px; }
+.doc sup a { text-decoration: none; font-weight: 700; font-size: 12px; }
+.callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 18px 0 8px; }
+.callouts div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.callouts b { display: block; font: 700 24px/1.15 var(--head); color: var(--or-ink); }
+.callouts span { font-size: 14px; color: var(--mute); }
+.phase { display: grid; grid-template-columns: 9em 1fr; gap: 6px 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.phase b { font-family: var(--head); }
+.refs li { font-size: 14px; color: var(--mute); }
+.memo { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--or); border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+.memo p:last-child { margin-bottom: 0; }
+.dl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.dl a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; }
+footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
+@media (max-width: 700px) {
+    #stage { height: 66svh; min-height: 400px; }
+    .hud { right: 12px; }
+    .stroke { top: auto; bottom: 136px; width: 150px; }
+    .chip b { font-size: 17px; }
+    .chip.st { max-width: 100%; }
+    .tour { width: calc(100% - 24px); bottom: 138px; padding: 12px 14px; }
+    .tour p { font-size: 14px; }
+    .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); }
+    .pad button { width: 52px; height: 52px; }
+    .phase { grid-template-columns: 1fr; }
+    table { font-size: 13.5px; }
+    .stack thead { display: none; }
+    .stack tr { display: grid; padding-block: 10px; }
+    .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 8em; text-align: start; white-space: normal; }
+    .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; white-space: normal; font-weight: 700; color: var(--mute); }
+    .stack td:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } html { scroll-behavior: auto; } }
+@media print {
+    .bar, #demo, #controls, #features, #renders, .noprint { display: none !important; }
+    body { background: #fff; color: #000; }
+    .band { padding: 12px 0; }
+    .alt { background: #fff; }
+}
+</style>
+<script>new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while (p = p.previousElementSibling) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document, { childList: true, subtree: true });</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<header class="bar">
+    <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
+    <nav aria-label="Sections">
+        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#fixes">Revision 2</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
+    </nav>
+</header>
+
+<section class="band intro"><div class="wrap">
+    <div class="kicker">Concept study by Josh Barton · freeway maintenance equipment</div>
+    <h1>Trash Lancer: one slow pass, a clean shoulder.</h1>
+    <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. Everything rides a cleated belt into an open bucket you can watch fill, and the whole truck runs on batteries. Drive it, take the tour, then read the funding proposal.</p>
+    <div class="figs">
+        <div class="fig"><b>2.4 m</b><span>mouth: the full width of a typical inside shoulder</span></div>
+        <div class="fig"><b>10–15 mph</b><span>working speed, crawls to 3 mph for bulky items</span></div>
+        <div class="fig"><b>Washer-size</b><span>largest item the intake swallows</span></div>
+        <div class="fig"><b>Both sides</b><span>median barrier or open edge, by swapping one module</span></div>
+        <div class="fig"><b>Zero tailpipe</b><span>battery-electric, about 400 kWh, charged overnight</span></div>
+    </div>
+</div></section>
+
+<section id="demo" aria-label="Drivable 3D demo of the Trash Lancer">
+    <div id="stage">
+        <div id="load">Loading the 3D model…</div>
+        <div class="hud" aria-live="polite">
+            <div class="chip"><span>Ground speed</span><b id="hSpd">0 mph</b></div>
+            <div class="chip"><span id="hFillL">Bucket fill</span><b id="hFill">0%</b></div>
+            <div class="chip"><span>Battery</span><b id="hBat">100%</b></div>
+            <div class="chip"><span>Steering</span><b id="hSteer">Assist</b></div>
+            <div class="chip st" id="hStC"><span>Status</span><b id="hSt">Starting pass</b></div>
+        </div>
+        <div class="stroke chip"><span id="hEdgeL">Barrier gap</span> <b id="hGap" style="font-size:17px">25 mm</b><div class="meterbar"><div class="mid"></div><div class="knob" id="hKnob" style="left:50%"></div></div><span style="font-size:12px">Head float stroke</span></div>
+        <div class="tourbtn" id="tourOpen"><button>Start the guided tour</button></div>
+        <div class="tour" id="tour" hidden aria-live="polite">
+            <h3 id="tTitle"></h3>
+            <p id="tText"></p>
+            <div class="row"><span id="tStep"></span><button id="tPrev">Back</button><button id="tNext" class="go">Next</button><button id="tExit">Exit</button></div>
+        </div>
+        <div class="pip" id="pip" hidden><div class="mon"><span>Head cam</span></div><div class="mon"><span>Bucket cam</span></div></div>
+        <div class="pad" aria-label="Driving controls">
+            <button class="up" data-k="up" aria-label="Accelerate">▲</button>
+            <button class="lt" data-k="left" aria-label="Steer left">◀</button>
+            <button class="dn" data-k="down" aria-label="Brake">▼</button>
+            <button class="rt" data-k="right" aria-label="Steer right">▶</button>
+        </div>
+    </div>
+</section>
+
+<section class="band" id="controls"><div class="wrap">
+    <div class="ctl">
+        <div><span class="lbl">Camera</span><div class="seg" data-k="cam">
+            <button data-v="orbit" aria-pressed="true">Orbit (drag)</button><button data-v="chase">Chase</button><button data-v="cab">Cab (first person)</button><button data-v="bucket">Bucket</button><button data-v="lance">Lance</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="showcase">Showcase</button></div></div>
+        <div><span class="lbl">Render quality</span><div class="seg" data-k="quality">
+            <button data-v="fast">Fast</button><button data-v="cinematic">Cinematic</button></div>
+            <p class="note" style="margin-top:6px">Cinematic adds ambient occlusion, bloom, sky reflections and soft 4K shadows. The Blender path-traced stills are in Renders below.</p></div>
+        <div><span class="lbl">Shoulder</span><div class="seg" data-k="mode">
+            <button data-v="left" aria-pressed="true">Left: median barrier</button><button data-v="right">Right: open edge</button></div></div>
+        <div><span class="lbl">Collection</span><div class="seg" data-k="variant">
+            <button data-v="A" aria-pressed="true">A: open bucket</button><button data-v="B">B: towed trailer</button></div></div>
+        <div><span class="lbl">Debris load</span><div class="seg" data-k="preset">
+            <button data-v="light">Leaves and tree fall</button><button data-v="litter">Litter patches</button><button data-v="mixed" aria-pressed="true">Mixed with bulky</button><button data-v="storm">After a storm</button></div></div>
+        <div><label class="lbl" for="spd">Cruise speed</label><div class="row2"><input id="spd" type="range" min="0" max="15" step="1" value="12"><output id="spdO">12 mph</output></div></div>
+        <div><span class="lbl">Steering</span><div class="seg">
+            <button id="assist" aria-pressed="true">Edge-follow assist</button><button id="manual" aria-pressed="false">Manual</button></div></div>
+        <div><span class="lbl">Weather</span><div class="seg" data-k="weather">
+            <button data-v="dry" aria-pressed="true">Overcast</button><button data-v="rain">Rain</button></div></div>
+        <div><span class="lbl">Time</span><div class="seg" data-k="ts">
+            <button data-v="1" aria-pressed="true">1x</button><button data-v="4">4x</button><button data-v="12">12x</button><button id="pause">Pause</button></div></div>
+        <div><span class="lbl">Operations</span><div class="seg">
+            <button id="transit" aria-pressed="false">Transit mode</button><button id="dump" class="go">Unload</button><button id="reset">Reset pass</button></div></div>
+    </div>
+    <p class="keys">Drag the view to orbit the truck (one finger on a phone), scroll or pinch to zoom. Keyboard: <kbd>W</kbd>/<kbd>↑</kbd> throttle, <kbd>S</kbd>/<kbd>↓</kbd> brake, <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> steer, <kbd>C</kbd> cycles cameras, <kbd>T</kbd> starts the tour. In Manual you hold the line yourself; hit the barrier or drift into the lane and the status tells you.</p>
+    <div class="stats">
+        <div class="stat"><span>Shoulder cleaned</span><b id="sDist">0.00 mi</b><small id="sTime">0:00 elapsed</small></div>
+        <div class="stat"><span>Items collected</span><b id="sItems">0</b><small id="sMass">0 kg hauled</small></div>
+        <div class="stat"><span id="sBodyL">Bucket (32 yd³, tamped)</span><b id="sBody">0%</b><div class="meter"><i id="mBody"></i></div><small id="sToFull">Range to full: measuring</small></div>
+        <div class="stat"><span>Sealed bio bin</span><b id="sBio">0%</b><div class="meter bio"><i id="mBio"></i></div><small id="sBioN">0 carcasses sealed</small></div>
+        <div class="stat"><span>Battery (400 kWh usable, estimate)</span><b id="sBat">100%</b><div class="meter"><i id="mBat" style="width:100%"></i></div><small id="sBatW">Draw: measuring</small></div>
+        <div class="stat"><span>Missed</span><b id="sMiss">0</b><small id="sMissW">items left behind</small></div>
+        <div class="stat"><span>What came in</span><div class="mix" id="mix"></div></div>
+    </div>
+    <p class="note">Debris rates, volumes, masses and capacities in the demo are planning assumptions, not measured data. Unload trips: <b id="sTrips">0</b>.</p>
+</div></section>
+
+<section class="band alt" id="features"><div class="wrap">
+    <h2>Everything it does</h2>
+    <p>Each card jumps the demo to that feature and explains it in place.</p>
+    <div class="grid" id="featGrid"></div>
+</div></section>
+
+<section class="band" id="fixes"><div class="wrap">
+    <h2>Revision 2: two weak spots, fixed</h2>
+    <div class="cols">
+        <div class="part"><h3>The driver can see the road</h3>
+            <p>Version 1 ran the conveyor up and over a full-width cab, which put the belt across the left half of the windshield. Now the cab is a narrow offset half-cab on the right, as on crane carriers, and the belt climbs beside it behind see-through mesh guards.</p>
+            <ul><li>Straight ahead and the whole right side are open glass, with a low chin window down at the head.</li>
+            <li>A mast camera on the front-left corner and a bucket camera feed the dash monitors.</li>
+            <li>With no cab to clear, the incline drops from 44° to 30°, so washers and plywood ride up instead of tumbling.</li></ul></div>
+        <div class="part"><h3>The head carries its own weight</h3>
+            <p>A 6.4 m reach hanging off the front axle was the biggest engineering risk. Now the head rolls on its own load wheels, and the conveyor foot sits on a slide saddle on the head, so those wheels carry the belt too.</p>
+            <ul><li>The lance tip has its own caster, so the boom no longer cantilevers.</li>
+            <li>The push links only set height and transmit thrust; the front axle sees a drawbar load, not a dead weight.</li>
+            <li>Transit mode lifts the head off the road for travel between work sites.</li></ul></div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+        <figure><img src="trashlancer/img/driver_view_before.jpg" alt="Version 1 driver view, conveyor underside blocking the left windshield" loading="lazy"><figcaption>Version 1: the belt crosses the windshield.</figcaption></figure>
+        <figure><img src="trashlancer/img/driver_view.jpg" alt="Revision 2 driver view from the offset half-cab, road and barrier gutter visible through the mesh guard" loading="lazy"><figcaption>Revision 2: half-cab on the right, belt beside you behind a mesh guard.</figcaption></figure>
+    </div>
+</div></section>
+
+<section class="band alt" id="curves"><div class="wrap">
+    <h2>Curves, ramps and length</h2>
+    <p>A 15 m rig with a lance out front has two problems at interchanges. In a curve, the front end swings off the edge or into the barrier. At ramps and turnarounds, the overhang and the exposed lance are a liability. Here is the fix and the geometry behind it.</p>
+    <div class="cols">
+        <div class="part t"><h3>Slewing head for curves</h3><ul>
+            <li>The head and the lower 3.1 m of the belt slew together on a kingpin and slew bearing at the bumper, ±12°, driven by a hydraulic cylinder.</li>
+            <li>The side-shift trims ±300 mm and the lance trims up to ±5° at its hinge, so the tip, mouth corner and trailing roller all stay on the edge.</li>
+            <li>On curves bending away from the barrier, edge-follow assist offsets the truck up to about 0.5 m so the front bumper clears the wall.</li>
+            <li>A steerable rear tag axle, as on many refuse trucks, cuts tire scrub and the swept path on ramp loops.</li></ul></div>
+        <div class="part t"><h3>Transit fold for ramps and travel</h3><ul>
+            <li>Each lance tip pivots up to vertical at a hinge 4.85 m ahead of the bumper, taking the broom, caster and lead roller off the road.</li>
+            <li>The verge wing folds up on the right-side module.</li>
+            <li>The head lifts 600 mm, which gives the front end about a 6° approach angle at ramp grade breaks.</li>
+            <li>Loops tighter than about 55 m radius run in transit, or head-only with the lance folded.</li></ul></div>
+    </div>
+    <div class="tool">
+        <div class="toolctl">
+            <div><label class="lbl" for="cR">Curve radius (truck path)</label><div class="row2"><input id="cR" type="range" min="30" max="400" step="5" value="80"><output id="cRo">80 m</output></div></div>
+            <div><span class="lbl">Curve bends</span><div class="seg" id="cDir"><button data-v="1" aria-pressed="true">Toward the barrier</button><button data-v="-1">Away from the barrier</button></div></div>
+            <div><span class="lbl">Front end</span><div class="seg" id="cArt"><button data-v="1" aria-pressed="true">Slewing head</button><button data-v="0">Rigid (version 1)</button></div></div>
+        </div>
+        <div class="fig2" id="cFig"><svg id="cSvg" role="img" aria-label="Plan view of the rig in a curve"></svg></div>
+        <div class="cstats" id="cStats"></div>
+    </div>
+    <div class="scroll" style="margin-top:22px"><table class="num">
+        <thead><tr><th>Overall length (from the model)</th><th>Working</th><th>Transit</th></tr></thead>
+        <tbody>
+            <tr><td>Option A, open bucket</td><td class="n">15.0 m</td><td class="n">13.9 m</td></tr>
+            <tr><td>Option B, with trailer</td><td class="n">26.2 m</td><td class="n">25.1 m</td></tr>
+            <tr><td>Front reach ahead of the bumper</td><td class="n">6.5 m</td><td class="n">5.4 m</td></tr>
+        </tbody>
+    </table></div>
+    <p class="note">Geometry: truck path concentric with the edge, edge 1.4 m from the truck centerline, kingpin 6.6 m ahead of the rear tandem. Phase 1 confirms how vehicle length rules apply to front-mounted maintenance equipment and checks turning envelopes at real district turnaround locations.</p>
+</div></section>
+
+<section class="band" id="electric"><div class="wrap">
+    <h2>Battery-electric by design</h2>
+    <p>No diesel, no tailpipe. Slow, stop-and-go shoulder work is close to the ideal duty cycle for a battery truck: regenerative braking recovers energy at every crawl and stop, the motors are quiet enough for night work, and nothing idles. Every moving part on the body runs on electric motors off the same pack, with electro-hydraulics only where a cylinder makes sense.</p>
+    <div class="cols">
+        <div><h3>Energy budget for an 8-hour shift (planning estimate)</h3>
+        <div class="scroll"><table class="num">
+            <thead><tr><th>Load</th><th>Basis</th><th>Energy</th></tr></thead>
+            <tbody>
+                <tr><td>Driving</td><td class="n">90 mi at about 1.5 kWh/mi</td><td class="n">135 kWh</td></tr>
+                <tr><td>Belt, reel, brooms</td><td class="n">about 19 kW for 5 h</td><td class="n">95 kWh</td></tr>
+                <tr><td>Slew, side-shift, hood, plow, tamper, mist</td><td class="n">about 6 kW for 5 h</td><td class="n">30 kWh</td></tr>
+                <tr><td>Cab climate, cameras, LiDAR, compute</td><td class="n">about 6 kW for 8 h</td><td class="n">48 kWh</td></tr>
+                <tr><td><b>Shift total</b></td><td></td><td class="n"><b>about 310 kWh</b></td></tr>
+                <tr><td>Pack (usable)</td><td class="n">about 25% reserve for cold, age and storm days</td><td class="n">400 kWh</td></tr>
+            </tbody>
+        </table></div>
+        <p class="note">For scale: Mack's battery-electric refuse truck carries 376 kWh and powers every onboard accessory from it<sup><a href="#r15">15</a></sup>. The 1.5 kWh/mi driving figure is a placeholder that Phase 1 replaces with measured route data.</p></div>
+        <div><h3>Charging and the chassis</h3><ul>
+            <li>Charge overnight at the maintenance yard: about 5 hours at 80 kW. An unload stop at a transfer station with a fast charger adds a midday top-up; the demo models this.</li>
+            <li>Four frame-mounted packs between the axles, e-axles on the rear tandem, and a power-electronics pod where an engine would sit, under the belt beside the cab.</li>
+            <li>The pack weighs on the order of 2.5 tonnes, which comes out of payload. Phase 1 sizes it against a real route's energy data.</li>
+            <li><b>Chassis partner.</b> The fastest route is an existing battery-electric refuse or vocational chassis. A Tesla collaboration is also worth pursuing: the Semi is rated at 1.7 kWh per mile fully loaded and charges at up to 1.2 MW<sup><a href="#r16">16</a></sup>. It is a tractor, though, so a Tesla version means a custom straight-truck chassis built from Semi drive units and packs, a bigger engineering ask.</li></ul></div>
+    </div>
+    <div class="cols" style="margin-top:18px">
+        <div class="part t"><h3>It is where public fleets are heading</h3><p>California's Advanced Clean Fleets rule moves state and local government fleets to zero-emission truck purchases; CARB's 2025 amendments pushed the 100% purchase requirement to 2030<sup><a href="#r17">17</a></sup>. Caltrans is already buying 18 battery-electric street sweepers and studying how they perform in service<sup><a href="#r18">18</a></sup>.</p></div>
+        <div class="part t"><h3>And it can be partly paid for</h3><p>California's HVIP program offers point-of-sale vouchers from $7,500 up to $420,000 per zero-emission truck, open to public fleets<sup><a href="#r19">19</a></sup>. A prototype will not qualify, but production units on an HVIP-eligible chassis could.</p></div>
+    </div>
+</div></section>
+
+<section class="band alt" id="options"><div class="wrap">
+    <h2>Two ways to haul it: build A, keep B for storm season</h2>
+    <p>Both share the front end, conveyor and sealed bio bin, and both fill from the top in plain view.</p>
+    <div class="scroll"><table class="stack">
+        <thead><tr><th></th><th>A: open bucket</th><th>B: funnel to towed trailer</th></tr></thead>
+        <tbody>
+            <tr><td>How it works</td><td>A plow slides along the belt and pushes debris off wherever the pile is lowest; a tamper plate presses the pile down when it gets high.</td><td>The belt continues over the deck to an open walking-floor trailer with its own plow. That belt section rides on the trailer and hinges over the hitch.</td></tr>
+            <tr><td>Capacity (estimate)</td><td>32 yd³ bucket, roughly 50 yd³ of loose debris once tamped</td><td>62 yd³ trailer, loose</td></tr>
+            <tr><td>Rig length</td><td>About 15 m with the lance</td><td>About 26 m</td></tr>
+            <tr><td>Unloading</td><td>Moving-slat floor walks the load out the rear doors; no tipping under the belt</td><td>Drop-and-swap trailers staged at interchanges</td></tr>
+            <tr><td>Strength</td><td>One vehicle, tight turnarounds, crew sees exactly what came in</td><td>Huge loose volume for brush and tree fall</td></tr>
+            <tr><td>Weakness</td><td>Heavy days end with an unload trip</td><td>Long rig, harder to stage, swaps need a second driver</td></tr>
+            <tr><td>Best for</td><td class="rec">Daily or every-other-day passes</td><td>Storm cleanup and dense brush corridors</td></tr>
+        </tbody>
+    </table></div>
+    <div class="cols" style="margin-top:30px">
+        <div class="part t"><h3>Left module: median barrier</h3><ul>
+            <li>Three polyurethane guide rollers tilted to the barrier's lower slope, held on with constant hydraulic force.</li>
+            <li>A UHMW shoe shaped to the barrier toe rides about 25 mm off the face, reaching the corner where debris collects.</li>
+            <li>Gutter broom on the lance tip throws gutter material inward; breakaway pins protect barrier joints and end treatments.</li></ul></div>
+        <div class="part t"><h3>Right module: open edge</h3><ul>
+            <li>The side-shift parks the head 450 mm right so the mouth sits just inside the pavement edge.</li>
+            <li>A fold-out verge wing with a squeegee edge and inward auger reaches about 1 m onto gravel and dirt.</li>
+            <li>An edge-tracking caster and a downward LiDAR follow the pavement edge instead of a wall.</li></ul></div>
+    </div>
+</div></section>
+
+<section class="band" id="proposal"><div class="wrap doc">
+    <div class="kicker" style="color:var(--or-ink);font-weight:700;font-size:14px;margin-bottom:8px">Research and development funding request · draft for agency review</div>
+    <h2>Proposal: a pilot program for mechanized shoulder and median litter removal</h2>
+    <p class="lede">We request staged research funding to engineer, build and field-test the Trash Lancer, a battery-electric, single-operator vehicle that removes litter and debris from freeway shoulders and median-barrier gutters during a slow moving operation, so that crews spend fewer hours on foot beside live traffic.</p>
+    <div class="memo"><p><b>Ask, in brief.</b> Phase 1 feasibility and design: about $185,000 over 6 months. Phase 2 battery-electric prototype and closed-course testing: about $1.63 million over 18 to 24 months. Phase 3 two-district pilot with depot charging: about $1.9 million over 12 months. All figures are planning estimates to be refined in Phase 1.</p></div>
+
+    <h2>1. The problem</h2>
+    <p>Roadside litter is persistent and expensive to clear by hand. California's highway agency reported spending more than $102 million in fiscal year 2018-19 to remove 359,154 cubic yards of litter and debris<sup><a href="#r1">1</a></sup>, which works out to roughly $284 per cubic yard. In 2021 the state launched Clean California, a $1.1 billion, three-year initiative that set aside $139 million a year for Caltrans litter abatement<sup><a href="#r2">2</a></sup>; Caltrans and its partners have since removed more than 3.4 million cubic yards of litter and debris from highways and public spaces<sup><a href="#r3">3</a></sup>.</p>
+    <div class="callouts">
+        <div><b>$102M</b><span>Caltrans litter and debris removal, FY 2018-19<sup><a href="#r1">1</a></sup></span></div>
+        <div><b>23.7 billion</b><span>pieces of litter along U.S. roadways<sup><a href="#r4">4</a></sup></span></div>
+        <div><b>195</b><span>Caltrans employees killed on the job since 1921<sup><a href="#r5">5</a></sup></span></div>
+        <div><b>6,500+</b><span>California work-zone collisions in 2020<sup><a href="#r6">6</a></sup></span></div>
+    </div>
+    <p>Nationally, Keep America Beautiful's 2020 study counted nearly 50 billion pieces of litter along U.S. roadways and waterways, 23.7 billion of them along roadways, with more than 2,000 pieces per mile<sup><a href="#r4">4</a></sup>.</p>
+    <p>The work is also dangerous. Caltrans reports that 195 of its employees have been killed on the job since 1921, with inattentive and distracted motorists among the biggest hazards<sup><a href="#r5">5</a></sup>. In 2020, California recorded more than 6,500 work-zone collisions with an estimated 1,964 injuries and 60 fatalities<sup><a href="#r6">6</a></sup>. Hand pickup along a median barrier puts people on foot in exactly the narrow space where an errant vehicle has nowhere else to go.</p>
+    <p>Existing machines do not fit this job well. Street sweepers handle grit and small debris on curbed streets; they are not built to swallow brush, plywood, tire treads, carcasses or appliances, or to reach into the corner of a safety-shape barrier at freeway shoulder widths.</p>
+
+    <h2>2. Proposed solution</h2>
+    <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems, each shown working in the demo above:</p>
+    <ul>
+        <li><b>Edge-following head.</b> A 2.4 m intake with a hardened lip, a rubber-tined pickup reel and a hood that lifts for bulky items. It rides on its own load wheels and floats ±300 mm sideways on hydraulics, held against the barrier by polyurethane guide rollers (left module) or tracking the pavement edge with a verge wing (right module).</li>
+        <li><b>Conveyor and sorting.</b> A 1.3 m cleated belt climbs 30° beside an offset half-cab. A camera flags carcasses for a drop gate into a sealed, lined bio bin.</li>
+        <li><b>Open collection body.</b> A plow distributes material along a 32 yd³ open bucket; a tamper plate compacts it; a moving-slat floor unloads it. A towed-trailer option serves storm cleanup.</li>
+        <li><b>Battery-electric drive.</b> About 400 kWh usable on a battery-electric chassis, electric drives for the belt, reel and brooms, overnight charging at the yard and fast-charge top-ups at unload stops. Zero tailpipe emissions and quiet enough for night work.</li>
+        <li><b>Operating concept.</b> A moving operation at 10 to 15 mph with a truck-mounted attenuator shadow vehicle, one pass a day or every other day on targeted corridors.</li>
+    </ul>
+
+    <h2>3. Objectives and how we will measure them</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Objective</th><th>Measure</th><th>Pilot target (to validate)</th></tr></thead>
+        <tbody>
+            <tr><td>Reduce worker exposure</td><td>Crew hours on foot in the shoulder per lane-mile cleaned</td><td>At least 70% lower than hand pickup on the same segments</td></tr>
+            <tr><td>Lower unit cost</td><td>All-in cost per cubic yard removed</td><td>At least 30% below the district baseline</td></tr>
+            <tr><td>Clean the corner</td><td>Share of debris left in the barrier gutter after one pass, by photo survey</td><td>Under 10% by count</td></tr>
+            <tr><td>Handle the hard items</td><td>Pickup rate for brush, sheet goods, treads, carcasses and appliances</td><td>Over 90% without the operator leaving the cab</td></tr>
+            <tr><td>Do no harm</td><td>Barrier scuffs, end-treatment contacts, traffic incidents</td><td>Zero damage events</td></tr>
+        </tbody>
+    </table></div>
+    <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records.</p>
+
+    <h2>4. Work plan</h2>
+    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, 1:4 scale model of the head and reel, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
+    <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> Build one full-scale unit on a commercial cab-chassis. Test pickup rates by debris class, barrier contact forces, side-shift response, unloading and crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
+    <div class="phase"><b>Phase 3<br>12 months</b><div><p><b>Two-district pilot.</b> One urban, median-heavy district and one rural, open-shoulder district. Measure cost per cubic yard, crew exposure hours and residual debris against each district's baseline. Exit: pilot report and procurement specification.</p></div></div>
+
+    <h2>5. Budget (planning estimates)</h2>
+    <div class="scroll"><table class="num">
+        <thead><tr><th>Item</th><th>Estimate</th></tr></thead>
+        <tbody>
+            <tr><td>Phase 1: engineering design, analysis, scale model, workshops</td><td>$185,000</td></tr>
+            <tr><td>Phase 2: battery-electric cab-chassis</td><td>$400,000</td></tr>
+            <tr><td>Phase 2: head, lance and both side modules, fabricated</td><td>$260,000</td></tr>
+            <tr><td>Phase 2: conveyor, sort system and bucket body</td><td>$240,000</td></tr>
+            <tr><td>Phase 2: hydraulics, controls, cameras and LiDAR</td><td>$180,000</td></tr>
+            <tr><td>Phase 2: engineering labor</td><td>$350,000</td></tr>
+            <tr><td>Phase 2: closed-course testing and safety review</td><td>$120,000</td></tr>
+            <tr><td>Phase 2: contingency</td><td>$80,000</td></tr>
+            <tr><td>Phase 3: two pilot units, depot charging, operations support, data collection</td><td>$1,900,000</td></tr>
+            <tr><td><b>Total, all phases</b></td><td><b>about $3.7 million</b></td></tr>
+        </tbody>
+    </table></div>
+    <p class="note">Phase 2 runs about $130,000 above the SBIR Phase II ceiling; a chassis-partner contribution or agency cost share would cover the gap. For scale: new street sweepers on public contracts have ranged from about $150,000 to $340,000<sup><a href="#r7">7</a></sup>, and one California city approved $610,304 for a single heavy-duty broom sweeper in 2025<sup><a href="#r8">8</a></sup>. A production Trash Lancer is expected to land in that heavy-equipment range; Phase 1 will price it properly.</p>
+
+    <h2>6. Funding pathways</h2>
+    <p>No single program covers every stage, so the plan matches each phase to a program built for it.</p>
+    <div class="scroll"><table class="stack">
+        <thead><tr><th>Program</th><th>What it funds</th><th>Fit</th></tr></thead>
+        <tbody>
+            <tr><td>U.S. DOT SBIR (Volpe Center)</td><td>Phase I awards up to $200,000 over about 6 months; Phase II up to $1.5 million over 2 years<sup><a href="#r9">9</a></sup>. Contracts go to U.S. small businesses against topics in each year's solicitation.</td><td>Phases 1 and 2, if a topic matches. Requires forming a small business entity.</td></tr>
+            <tr><td>Caltrans Division of Research, Innovation and System Information</td><td>Research contracts through calls for submissions<sup><a href="#r10">10</a></sup>. The division manages research for the Divisions of Maintenance and Equipment<sup><a href="#r11">11</a></sup> and already evaluates new maintenance vehicles, such as a semi-automatic pothole patching vehicle<sup><a href="#r12">12</a></sup>.</td><td class="rec">Best first door: find a Maintenance or Equipment sponsor for a research problem statement.</td></tr>
+            <tr><td>FHWA STRIDE</td><td>Replaces the AID Demonstration and STIC Incentive programs; up to $51.1 million planned, at most $782,500 per state DOT, 80% federal share; state DOTs apply for proven, market-ready innovations<sup><a href="#r13">13</a></sup>.</td><td>Phase 3 scale-up, with Caltrans as applicant, once Phase 2 proves the concept.</td></tr>
+            <tr><td>California HVIP vouchers</td><td>Point-of-sale vouchers from $7,500 to $420,000 per zero-emission truck for public and private fleets<sup><a href="#r19">19</a></sup>.</td><td>Production units on an eligible battery-electric chassis.</td></tr>
+            <tr><td>Clean California litter abatement</td><td>Operational litter funding; the first-year report noted 269 vehicles and pieces of equipment on order for about $41 million<sup><a href="#r14">14</a></sup>.</td><td>Procurement of pilot and production units.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2>7. Risks and how we handle them</h2>
+    <ul>
+        <li><b>Barrier contact and damage.</b> Polyurethane rollers, constant-force hydraulics, breakaway pins and a speed governor; contact forces measured on closed-course barrier sections before any live-road work.</li>
+        <li><b>Rig length, curves and ramps.</b> The head and lower belt slew ±12° on a bumper kingpin to hold the edge through curves down to about 55 m radius; the lance tips fold up and the head lifts 600 mm for transit. Phase 1 checks turning envelopes at district turnaround locations.</li>
+        <li><b>Hazardous items.</b> Sharps, chemicals and batteries are flagged by the sort camera for manual handling; carcasses stay sealed and separate.</li>
+        <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff.</li>
+        <li><b>Clogging and jams.</b> Hood lift, reversible reel and belt, and an operator camera on the throat.</li>
+    </ul>
+
+    <h2>8. Team</h2>
+    <p><b>Josh Barton</b>, concept, industrial design, 3D modeling and simulation: a multidisciplinary designer since 2008 working across product, UX, brand and motion, based in the San Francisco Bay Area. The design, Blender model and the simulation on this page are his.</p>
+    <p>To be recruited for Phase 1: a licensed mechanical engineer with mobile-equipment experience, a hydraulics and body upfitter, and a university or research-center partner for testing.</p>
+
+    <h2>Sources</h2>
+    <ol class="refs">
+        <li id="r1">Caltrans, "Garbage a Growing Distraction for Caltrans," Mile Marker, Fall 2020. <a href="https://dot.ca.gov/programs/public-affairs/mile-marker/fall-2020/litter-removal">dot.ca.gov</a></li>
+        <li id="r2">Legislative Analyst's Office, Clean California Local Grant Program, February 10, 2022. <a href="https://www.lao.ca.gov/Publications/Report/4526">lao.ca.gov</a></li>
+        <li id="r3">Office of the Governor, Clean California milestone release, September 4, 2025. <a href="https://www.gov.ca.gov/2025/09/04/governor-newsoms-clean-california-effort-reaches-major-milestone-3-million-cubic-yards-of-litter-removed-600-public-art-projects-installed/">gov.ca.gov</a></li>
+        <li id="r4">Keep America Beautiful, 2020 National Litter Study. <a href="https://kab.org/end-litter">kab.org</a></li>
+        <li id="r5">Caltrans, Workers Memorial and Worker Safety. <a href="https://dot.ca.gov/programs/public-affairs/workers-memorial-safety">dot.ca.gov</a></li>
+        <li id="r6">Caltrans news release 2022-016, Caltrans Honors 189 Fallen Highway Workers at Memorial. <a href="https://dot.ca.gov/news-releases/news-release-2022-016">dot.ca.gov</a></li>
+        <li id="r7">Minnesota Pollution Control Agency, Summary of new street sweeper costs. <a href="https://stormwater.pca.state.mn.us/Summary_of_new_street_sweeper_costs">stormwater.pca.state.mn.us</a></li>
+        <li id="r8">City of Fresno, Legislation ID 25-793, cooperative purchase of an Elgin Broom Bear sweeper, June 12, 2025. <a href="https://agendas.fresno.gov/en/legislation/id-25-793-19772">agendas.fresno.gov</a></li>
+        <li id="r9">U.S. DOT Volpe Center, About the SBIR Program. <a href="https://www.volpe.dot.gov/sbir/about">volpe.dot.gov</a></li>
+        <li id="r10">Caltrans DRISI, Call for Submissions and research proposal guidelines. <a href="https://dot.ca.gov/programs/research-innovation-system-information/call-for-submissions">dot.ca.gov</a></li>
+        <li id="r11">Caltrans DRISI, Safety Innovation and Cooperative Research. <a href="https://dot.ca.gov/programs/research-innovation-system-information/about-research-innovation-system-information/safety-innovation-and-cooperative-research">dot.ca.gov</a></li>
+        <li id="r12">Caltrans DRISI Research Notes, Evaluation of a Semi-Automatic Pothole Patching Vehicle, May 2026. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-notes/task4485-rns-05-26-a11y.pdf">dot.ca.gov</a></li>
+        <li id="r13">FHWA, STRIDE Program. <a href="https://www.fhwa.dot.gov/innovation/stride/">fhwa.dot.gov</a></li>
+        <li id="r14">Caltrans, 2022 Clean California Legislative Report. <a href="https://dot.ca.gov/programs/legislative-affairs/reports/cc-leg-report">dot.ca.gov</a></li>
+        <li id="r15">Mack Trucks, Next Generation Mack LR Electric, March 2022. <a href="https://www.macktrucks.com/mack-news/2022/mack-trucks-introduces-next-generation-mack-lr-electric-with-improved-range-and-capacity">macktrucks.com</a>; WardsAuto coverage of the LR Electric. <a href="https://www.wardsauto.com/news/archive-wards-mack-battery-electric-class-8-refuse-truck-arrives-on-market/795896/">wardsauto.com</a></li>
+        <li id="r16">The Next Web, "Tesla's Semi finally enters production," 2026. <a href="https://thenextweb.com/news/tesla-semi-production-europe-2027">thenextweb.com</a></li>
+        <li id="r17">California Air Resources Board, amendments to the Advanced Clean Fleets regulation. <a href="https://arb.ca.gov/news/carb-adds-flexibility-truck-fleet-requirements-amendments-help-owners-continue-zero-emission">arb.ca.gov</a></li>
+        <li id="r18">Caltrans DRISI Research Notes, Field Study of Battery-Electric Sweepers. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-notes/task4137-rns-02-24-a11y.pdf">dot.ca.gov</a></li>
+        <li id="r19">California Air Resources Board, Clean Truck and Bus Vouchers (HVIP). <a href="https://ww2.arb.ca.gov/resources/fact-sheets/clean-truck-and-bus-vouchers-hvip/printable/print">ww2.arb.ca.gov</a></li>
+    </ol>
+    <div class="dl noprint"><button id="print">Print or save the proposal as PDF</button></div>
+</div></section>
+
+<section class="band alt" id="renders"><div class="wrap">
+    <h2>Rendered in Blender</h2>
+    <p>Path-traced in Blender's Cycles renderer from the same model the demo uses.</p>
+    <div class="galnav"><button id="gp" aria-label="Previous render">◀</button><button id="gn" aria-label="Next render">▶</button></div>
+    <div class="gal" id="gal" tabindex="0" aria-label="Blender renders"></div>
+</div></section>
+
+<section class="band" id="downloads"><div class="wrap">
+    <h2>Downloads</h2>
+    <p>The Blender 5 scenes include a keyframed pass: the truck drives the shoulder, debris rides the belt and piles up in the bucket.</p>
+    <div class="dl">
+        <a href="trashlancer/files/Trash_Lancer_LeftMedian.blend" download>Blender scene: left median (.blend)</a>
+        <a href="trashlancer/files/Trash_Lancer_RightShoulder.blend" download>Blender scene: right shoulder (.blend)</a>
+        <a href="trashlancer/files/Trash_Lancer_build_script.py" download>Build script (Python, bpy)</a>
+        <a href="trashlancer/lancer.glb" download>3D model (.glb)</a>
+    </div>
+</div></section>
+
+<footer><div class="wrap">Trash Lancer is a theoretical concept by Josh Barton. Not affiliated with or endorsed by Caltrans, FHWA or any agency named in the proposal. <a href="https://designerjosh.com/">Back to designerjosh.com</a></div></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+{
+// All simulation math is in Blender coordinates (x forward, y toward the left edge, z up); P() converts to three.js.
+const P = (x, y, z) => new THREE.Vector3(x, z, -y);
+const K = { LIP: 4.4, MY0: 0.55, MY1: 2.97, FX: 3.4, FZ: 0.3, TX: -2.6, TZ: 3.75, HA: -8.1, HB: -19.2, BT: 0.3, CCY: 2.2, TCY: 1.6, WING: -0.5, BV: 2.0 };
+const L1 = Math.hypot(K.FX - K.TX, K.TZ - K.FZ);
+const TILT = Math.atan2(K.TZ - K.FZ, K.FX - K.TX);
+const MPH = 0.44704;
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- debris catalogue: loose volume m3, mass kg, height m
+const TYPES = {
+    leaves: { v: 0.06, m: 2.5, h: 0.08, cat: 'Leaves' },
+    can: { v: 0.002, m: 0.015, h: 0.07, cat: 'Litter' },
+    bottle: { v: 0.003, m: 0.03, h: 0.08, cat: 'Litter' },
+    bag: { v: 0.015, m: 0.08, h: 0.1, cat: 'Litter' },
+    cup: { v: 0.002, m: 0.01, h: 0.1, cat: 'Litter' },
+    brush: { v: 0.35, m: 6, h: 0.35, cat: 'Brush' },
+    plywood: { v: 0.06, m: 25, h: 0.02, cat: 'Bulky', bulky: true },
+    tire: { v: 0.04, m: 9, h: 0.12, cat: 'Bulky', bulky: true },
+    washer: { v: 0.33, m: 70, h: 0.7, cat: 'Bulky', bulky: true },
+    carcass: { v: 0.12, m: 55, h: 0.36, cat: 'Roadkill', bio: true }
+};
+const CATS = ['Leaves', 'Litter', 'Brush', 'Bulky', 'Roadkill'];
+const PRESETS = {
+    light: { leaves: 7, litter: 3, brush: 1, bulky: 0.05, bio: 0.05 },
+    litter: { leaves: 2, litter: 26, brush: 0.4, bulky: 0.15, bio: 0.1 },
+    mixed: { leaves: 5, litter: 12, brush: 1.5, bulky: 0.7, bio: 0.35 },
+    storm: { leaves: 14, litter: 14, brush: 4, bulky: 0.8, bio: 0.4 }
+};
+const CAP = { bio: 3.0 };
+const BINS = {
+    A: { x0: -8.24, x1: -3.61, y0: 0.41, y1: 2.79, floor: 1.05, top: 3.25, nx: 12, ny: 6, tamper: true, plow: 'PLOW_A' },
+    B: { x0: -19.52, x1: -10.28, y0: 0.43, y1: 2.77, floor: 1.1, top: 3.3, nx: 20, ny: 5, tamper: false, plow: 'PLOW_B' }
+};
+
+// ---------- state
+const S = { mode: 'left', variant: 'A', preset: 'mixed', target: 12, ts: 1, cam: 'orbit', paused: false, assist: true, quality: 'fast', rain: false, transit: false };
+const IN = { up: false, down: false, left: false, right: false };
+let R;
+function freshRun() {
+    R = { kwh: 400, kw: 0, x: -6, v: 0, drift: 0, nudge: 0, steer: 0, head: 0, hood: 0, dist: 0, t: 0, bio: 0, bioN: 0, items: 0, mass: 0, miss: 0, trips: 0,
+        cat: Object.fromEntries(CATS.map(c => [c, 0])), spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0 };
+}
+freshRun();
+
+// ---------- renderer, scene, quality
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0xc9cfd4), SKY_RAIN = new THREE.Color(0x9ea6ad);
+scene.background = SKY.clone();
+scene.fog = new THREE.Fog(0xc9cfd4, 70, 260);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 900);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enabled = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 3;
+controls.maxDistance = 90;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.zoomToCursor = true;
+let orbitInit = false;
+const hemi = new THREE.HemisphereLight(0xe4e9ee, 0x4a4a45, 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 130 });
+scene.add(sun, sun.target);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+let composer = null, gtao = null, bloom = null;
+function buildComposer() {
+    try {
+        composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        gtao = new GTAOPass(scene, camera, stage.clientWidth, stage.clientHeight);
+        gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.5, scale: 1.2, samples: 12 });
+        gtao.blendIntensity = 0.9;
+        composer.addPass(gtao);
+        bloom = new UnrealBloomPass(new THREE.Vector2(stage.clientWidth, stage.clientHeight), 0.22, 0.4, 0.97);
+        composer.addPass(bloom);
+        composer.addPass(new OutputPass());
+    } catch (e) { console.warn('Cinematic pipeline unavailable', e); composer = null; }
+}
+function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = S.cam === 'cab' ? (w < 700 ? 78 : 62) : (w < 700 ? 58 : 42);
+    camera.updateProjectionMatrix();
+    if (composer) { composer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); }
+}
+const ro = new ResizeObserver(resize);
+ro.observe(stage);
+
+// ---------- materials
+const mat = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const MT = {
+    concrete: mat(0xb3b1a9, 0.9), gravel: mat(0x8a7f6c, 1), dirt: mat(0x7d6a4c, 1), grass: mat(0x66704f, 1), pole: mat(0x8d9297, 0.5, 0.6),
+    can: mat(0xc4161c, 0.3, 0.7), can2: mat(0xc9cdd0, 0.3, 0.8), bottle: mat(0x3d7a4a, 0.2), bag: mat(0xe8e8e3, 0.7), cup: mat(0xf4f2ea, 0.6),
+    ply: mat(0xc49a63, 0.85), tire: mat(0x161616, 0.9), white: mat(0xf1f1ef, 0.35), glass: mat(0x1d2a33, 0.1, 0.3), brown: mat(0x6b4a33, 0.95),
+    wood: mat(0x4e3b2a, 0.95), weed: mat(0x9c8a55, 1), leafV: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
+    car1: mat(0xb8bec4, 0.3, 0.5), car2: mat(0x3a3f46, 0.3, 0.5), car3: mat(0x8a2b2b, 0.3, 0.4), truck: mat(0xeef0ee, 0.4),
+    orange: mat(0xff6a13, 0.4), black: mat(0x151515, 0.6), dash: mat(0x22262a, 0.7), trim: mat(0x3a3f44, 0.5, 0.3),
+    amber: new THREE.MeshStandardMaterial({ color: 0xffae00, emissive: 0xffae00, emissiveIntensity: 1.5 })
+};
+
+// ---------- road texture: one 12 m dash period, lane markings drawn per mode
+function roadTex(mode) {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 1024;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#2c2d2f'; g.fillRect(0, 0, 256, 1024);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; g.fillRect(Math.random() * 256, Math.random() * 1024, 2, 2); }
+    const W = 28, top = mode === 'left' ? 16 : 28, py = y => (top - y) / W * 1024;
+    const line = (y, col, dash) => { g.fillStyle = col; const a = py(y + 0.06), b = py(y - 0.06); g.fillRect(0, a, dash ? 64 : 256, b - a); };
+    if (mode === 'left') { line(0, '#e8b923'); line(4.56, '#e8b923'); line(-3.66, '#e9e9e4', 1); line(-7.32, '#e9e9e4', 1); line(-11, '#e9e9e4'); }
+    else { line(3.0, '#e9e9e4'); line(6.72, '#e9e9e4', 1); line(10.38, '#e9e9e4', 1); g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 0; x < 256; x += 6) g.fillRect(x, py(2.85), 3, py(2.45) - py(2.85)); }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+}
+const env = new THREE.Group();
+scene.add(env);
+const ENV_LEN = 600;
+let roadMat = null;
+function extrude(prof, len, m) {
+    const pos = [], idx = [], n = prof.length;
+    for (const x of [0, len]) for (const [y, z] of prof) pos.push(x, z, -y);
+    for (let i = 0; i < n - 1; i++) idx.push(i, n + i, i + 1, i + 1, n + i, n + i + 1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    m.side = THREE.DoubleSide;
+    const o = new THREE.Mesh(g, m);
+    o.receiveShadow = true; o.castShadow = true;
+    return o;
+}
+function buildEnv() {
+    env.clear();
+    const tex = roadTex(S.mode);
+    tex.repeat.set(ENV_LEN / 12, 1);
+    roadMat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, clearcoat: 0, clearcoatRoughness: 0.2 });
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(ENV_LEN, 28), roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.receiveShadow = true;
+    road.position.copy(P(ENV_LEN / 2, S.mode === 'left' ? 2 : 14, 0));
+    env.add(road);
+    const BT = 3.0;
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(ENV_LEN + 800, 600), MT.grass);
+    far.rotation.x = -Math.PI / 2;
+    far.receiveShadow = true;
+    if (S.mode === 'left') {
+        env.add(extrude([[BT, 0], [BT, 0.075], [BT + 0.18, 0.33], [BT + 0.225, 0.9], [BT + 0.375, 0.9], [BT + 0.42, 0.33], [BT + 0.6, 0.075], [BT + 0.6, 0]], ENV_LEN, MT.concrete));
+        const opp = new THREE.Mesh(new THREE.PlaneGeometry(ENV_LEN, 14), roadMat);
+        opp.rotation.x = -Math.PI / 2; opp.position.copy(P(ENV_LEN / 2, 10.6, -0.002)); opp.receiveShadow = true; env.add(opp);
+        far.position.set(ENV_LEN / 2, -0.32, 0);
+    } else {
+        env.add(extrude([[0, -0.001], [-1.6, -0.12]], ENV_LEN, MT.gravel));
+        env.add(extrude([[-1.6, -0.12], [-9, -2.2]], ENV_LEN, MT.dirt));
+        far.position.set(ENV_LEN / 2, -2.25, 0);
+    }
+    env.add(far);
+    const poleG = new THREE.CylinderGeometry(0.12, 0.12, 11.5, 10);
+    const armG = new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8).rotateX(Math.PI / 2);
+    for (let x = 30; x < ENV_LEN; x += 60) {
+        const p = new THREE.Mesh(poleG, MT.pole);
+        p.position.copy(S.mode === 'left' ? P(x, BT + 0.3, 6.65) : P(x, -2.6, 4.0));
+        p.castShadow = true;
+        env.add(p);
+        const arm = new THREE.Mesh(armG, MT.pole);
+        arm.position.copy(S.mode === 'left' ? P(x, BT + 0.3, 12.3) : P(x, -1.1, 9.7));
+        env.add(arm);
+    }
+    applyWet();
+}
+function applyWet() {
+    if (!roadMat) return;
+    const cine = S.quality === 'cinematic';
+    roadMat.clearcoat = S.rain ? 1 : (cine ? 0.35 : 0);
+    roadMat.clearcoatRoughness = S.rain ? 0.06 : 0.25;
+    roadMat.roughness = S.rain ? 0.3 : 0.42;
+    roadMat.needsUpdate = true;
+}
+
+// ---------- debris geometry
+const G = {
+    can: new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10).rotateZ(Math.PI / 2),
+    bottle: new THREE.CylinderGeometry(0.04, 0.04, 0.24, 8).rotateZ(Math.PI / 2),
+    bag: new THREE.IcosahedronGeometry(0.16, 1).scale(1.3, 0.5, 1),
+    cup: new THREE.CylinderGeometry(0.05, 0.04, 0.14, 10).rotateZ(Math.PI / 2),
+    ply: new THREE.BoxGeometry(2.44, 0.019, 1.22),
+    washer: new THREE.BoxGeometry(0.98, 0.69, 0.72),
+    tire: new THREE.TorusGeometry(0.5, 0.07, 6, 16, Math.PI * 1.1).rotateX(Math.PI / 2).scale(1.3, 0.6, 0.5)
+};
+function leafGeo() {
+    const parts = [], cols = [[0.48, 0.32, 0.19], [0.72, 0.45, 0.18], [0.43, 0.42, 0.23]];
+    const n = 14 + Math.floor(Math.random() * 12), r = 0.25 + Math.random() * 0.25;
+    for (let i = 0; i < n; i++) {
+        const g = new THREE.IcosahedronGeometry(0.06, 0).scale(0.8 + Math.random() * 0.8, 0.18, 0.6 + Math.random() * 0.6);
+        const a = Math.random() * 6.28, rr = r * Math.sqrt(Math.random());
+        g.rotateY(Math.random() * 6.28).translate(rr * Math.cos(a) * 1.8, Math.random() * 0.05, rr * Math.sin(a));
+        const c = cols[i % 3], arr = [];
+        for (let k = 0; k < g.attributes.position.count; k++) arr.push(...c);
+        g.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3));
+        g.deleteAttribute('uv');
+        parts.push(g);
+    }
+    return mergeGeometries(parts);
+}
+function stickGeo(n, len) {
+    const parts = [];
+    for (let i = 0; i < n; i++) {
+        const g = new THREE.CylinderGeometry(0.012 + Math.random() * 0.02, 0.02 + Math.random() * 0.02, len * (0.5 + Math.random()), 5);
+        g.rotateZ(Math.PI / 2 - 0.3 - Math.random() * 0.4).rotateY(Math.random() * 6.28).translate((Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.15, (Math.random() - 0.5) * 0.4);
+        g.deleteAttribute('uv');
+        parts.push(g);
+    }
+    return mergeGeometries(parts);
+}
+function carcassGeo() {
+    return mergeGeometries([[0, 0.18, 0, 0.55, 0.2, 0.24], [0.6, 0.16, -0.06, 0.18, 0.12, 0.12], [-0.45, 0.15, 0.03, 0.25, 0.16, 0.2], [0.2, 0.07, 0.2, 0.35, 0.04, 0.04], [-0.25, 0.07, -0.22, 0.35, 0.04, 0.04]]
+        .map(([x, y, z, sx, sy, sz]) => { const g = new THREE.SphereGeometry(1, 12, 8).scale(sx, sy, sz).translate(x, y - 0.18, z); g.deleteAttribute('uv'); return g; }));
+}
+const LEAFG = Array.from({ length: 6 }, leafGeo);
+const BRUSHG = Array.from({ length: 3 }, () => stickGeo(7, 1.1));
+const WEEDG = Array.from({ length: 3 }, () => stickGeo(14, 0.5));
+const CARG = carcassGeo();
+const gz = y => (S.mode === 'left' || y >= 0) ? 0 : -0.03 - 0.09 * Math.min(1, -y / 1.6);
+
+const debris = [];
+const dGroup = new THREE.Group();
+scene.add(dGroup);
+function makeItem(kind, x, y) {
+    const T = TYPES[kind];
+    let mesh;
+    const verge = S.mode === 'right' && y < 0;
+    switch (kind) {
+        case 'leaves': mesh = new THREE.Mesh(LEAFG[Math.floor(Math.random() * 6)], MT.leafV); break;
+        case 'can': mesh = new THREE.Mesh(G.can, Math.random() < 0.5 ? MT.can : MT.can2); break;
+        case 'bottle': mesh = new THREE.Mesh(G.bottle, MT.bottle); break;
+        case 'bag': mesh = new THREE.Mesh(G.bag, MT.bag); break;
+        case 'cup': mesh = new THREE.Mesh(G.cup, MT.cup); break;
+        case 'brush': mesh = new THREE.Mesh((verge ? WEEDG : BRUSHG)[Math.floor(Math.random() * 3)], verge ? MT.weed : MT.wood); break;
+        case 'plywood': mesh = new THREE.Mesh(G.ply, MT.ply); break;
+        case 'tire': mesh = new THREE.Mesh(G.tire, MT.tire); break;
+        case 'washer': {
+            mesh = new THREE.Mesh(G.washer, MT.white);
+            const door = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 18), MT.glass);
+            door.position.y = 0.355; mesh.add(door);
+            break;
+        }
+        case 'carcass': mesh = new THREE.Mesh(CARG, MT.brown); break;
+    }
+    mesh.castShadow = true;
+    const holder = new THREE.Group();
+    holder.add(mesh);
+    mesh.position.y = T.h / 2;
+    mesh.rotation.y = Math.random() * 6.28;
+    const z = gz(y);
+    holder.position.copy(P(x, y, z));
+    dGroup.add(holder);
+    debris.push({ kind, T, x, y, z, holder, mesh, phase: 0, t: 0 });
+}
+function laneY(kind) {
+    const L = S.mode === 'left';
+    const gutter = () => 3.0 - Math.abs(rnd(0, 0.22)) - 0.03;
+    switch (kind) {
+        case 'leaves': return L ? 2.72 + rnd(-0.12, 0.08) : rnd(-0.8, 0.4);
+        case 'brush': return L ? rnd(2.3, 2.65) : rnd(-1.0, 0.3);
+        case 'litter': return L ? (Math.random() < 0.6 ? gutter() : rnd(0.7, 2.8)) : (Math.random() < 0.45 ? rnd(-1.25, 0) : rnd(0, 2.4));
+        case 'bulky': return L ? rnd(1.1, 2.3) : rnd(0.3, 2.0);
+        case 'bio': return L ? rnd(1.6, 2.5) : rnd(-0.3, 1.5);
+    }
+}
+function spawnUpTo(xEnd) {
+    const pr = PRESETS[S.preset];
+    while (R.spawnTo < xEnd) {
+        const x = R.spawnTo;
+        const patch = 0.35 + 1.65 * Math.max(0, Math.sin(x / 37) * Math.sin(x / 13 + 1.7));
+        const roll = rate => Math.random() < rate / 100;
+        if (roll(pr.leaves)) makeItem('leaves', x + rnd(0, 1), laneY('leaves'));
+        if (roll(pr.litter * patch)) makeItem(['can', 'bottle', 'bag', 'cup'][Math.floor(Math.random() * 4)], x + rnd(0, 1), laneY('litter'));
+        if (roll(pr.brush)) makeItem('brush', x + rnd(0, 1), laneY('brush'));
+        if (roll(pr.bulky)) { const r = Math.random(); makeItem(r < 0.4 ? 'plywood' : r < 0.75 ? 'tire' : 'washer', x + rnd(0, 1), laneY('bulky')); }
+        if (roll(pr.bio)) makeItem('carcass', x + rnd(0, 1), laneY('bio'));
+        R.spawnTo += 1;
+    }
+}
+function clearDebris() {
+    for (const d of debris) if (d.phase !== 8) dGroup.remove(d.holder);
+    debris.length = 0;
+}
+
+// ---------- traffic and the attenuator shadow truck
+function carMesh(m) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.7, 1.8), m); b.position.y = 0.65; b.castShadow = true;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 1.6), MT.glass); c.position.set(-0.1, 1.22, 0);
+    g.add(b, c);
+    for (const [x, z] of [[1.45, 0.8], [1.45, -0.8], [-1.45, 0.8], [-1.45, -0.8]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14).rotateX(Math.PI / 2), MT.tire); w.position.set(x, 0.33, z); g.add(w); }
+    return g;
+}
+const cars = [MT.car1, MT.car2, MT.car3, MT.car1, MT.car2, MT.car3].map((m, i) => ({ g: carMesh(m), lane: i % 3, off: i * 70 - 150, v: 26 + i * 1.3 }));
+cars.forEach(c => scene.add(c.g));
+const tma = new THREE.Group();
+{
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.4), MT.truck); cab.position.set(3.5, 1.6, 0);
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.5, 2.4), MT.truck); bed.position.set(0.2, 1.0, 0);
+    const att = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 2.3), MT.orange); att.position.set(-3.1, 1.0, 0);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    const g = cv.getContext('2d'); g.fillStyle = '#ff6a13'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#111';
+    for (let i = -2; i < 8; i++) { g.beginPath(); g.moveTo(i * 24, 64); g.lineTo(i * 24 + 12, 64); g.lineTo(i * 24 + 44, 0); g.lineTo(i * 24 + 32, 0); g.fill(); }
+    const tt = new THREE.CanvasTexture(cv); tt.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.0), new THREE.MeshStandardMaterial({ map: tt })); face.position.set(-4.21, 1.0, 0); face.rotation.y = -Math.PI / 2;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 2.0), MT.black); board.position.set(-0.6, 3.0, 0);
+    tma.userData.lamps = [];
+    for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.22), MT.amber.clone()); l.position.set(-0.66, 3.0, -0.8 + i * 0.4); tma.add(l); tma.userData.lamps.push(l); }
+    for (const [x, z] of [[3.3, 0.95], [3.3, -0.95], [-1.0, 0.95], [-1.0, -0.95]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 16).rotateX(Math.PI / 2), MT.tire); w.position.set(x, 0.5, z); tma.add(w); }
+    [cab, bed, att, face, board].forEach(o => { o.castShadow = true; tma.add(o); });
+    scene.add(tma);
+}
+
+// ---------- rain
+const RAIN_N = 2200;
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(RAIN_N * 6), 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xd8e0e8, transparent: true, opacity: 0.45 }));
+rain.frustumCulled = false;
+rain.visible = false;
+scene.add(rain);
+const rainSeed = Array.from({ length: RAIN_N }, () => [rnd(-30, 30), rnd(0, 18), rnd(-30, 30)]);
+function updateRain(dt) {
+    if (!rain.visible) return;
+    const pos = rainGeo.attributes.position, c = camera.position;
+    for (let i = 0; i < RAIN_N; i++) {
+        const s = rainSeed[i];
+        s[1] -= 16 * dt;
+        if (s[1] < -1) { s[1] += 19; s[0] = rnd(-30, 30); s[2] = rnd(-30, 30); }
+        const x = c.x + s[0], y = s[1], z = c.z + s[2];
+        pos.setXYZ(i * 2, x, y, z);
+        pos.setXYZ(i * 2 + 1, x + 0.05, y + 0.45, z);
+    }
+    pos.needsUpdate = true;
+}
+
+// ---------- the Blender rig
+const rig = new THREE.Group();
+scene.add(rig);
+const N = {};
+let ready = false, modelRoot = null;
+
+// cab interior for the first-person view, built in the cab's own coordinates
+const cabIn = new THREE.Group();
+cabIn.visible = false;
+rig.add(cabIn);
+const feedCams = [new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 300), new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 300)];
+let wheel = null;
+{
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.copy(P(x, y, z)); cabIn.add(o); return o; };
+    add(new THREE.BoxGeometry(0.5, 0.22, 1.04), MT.dash, -0.28, 0.91, 1.52);
+    add(new THREE.BoxGeometry(0.04, 1.5, 0.05), MT.trim, -0.02, 0.38, 2.2);
+    add(new THREE.BoxGeometry(0.04, 1.5, 0.05), MT.trim, -0.02, 1.44, 2.2);
+    add(new THREE.BoxGeometry(0.06, 0.08, 1.1), MT.trim, -0.03, 0.91, 2.93);
+    wheel = new THREE.Group();
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.02, 10, 36), MT.black), new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.02), MT.black));
+    wheel.position.copy(P(-0.5, 0.92, 1.86));
+    cabIn.add(wheel);
+}
+
+new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
+    modelRoot = gltf.scene;
+    modelRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    rig.add(modelRoot);
+    for (const n of ['LANCER_HEAD', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING'])
+        N[n] = modelRoot.getObjectByName(n);
+    N.headZ0 = N.LANCER_HEAD.position.z;
+    N.headY0 = N.LANCER_HEAD.position.y;
+    N.hoodRot0 = N.REEL_HOOD.rotation.z;
+    N.plateY0 = N.TAMPER_PLATE.position.y;
+    N.doorsY0 = N.Bucket_Rear_Doors ? N.Bucket_Rear_Doors.position.y : 0;
+    N.cab = ['Cab', 'Cab_Stripe', 'Windshield', 'Chin_Window', 'Side_Window_R', 'Side_Window_L', 'Cab_Beacon_Bar', 'Sensor_Mast', 'Lidar_Camera_Pod'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
+    $('load').remove();
+    ready = true;
+    applyConfig(true);
+    applyQuality(S.quality);
+    if (location.hash === '#tour') startTour(0);
+}, e => {
+    const el = $('load');
+    if (el) el.textContent = `Loading the 3D model… ${(e.loaded / 1048576).toFixed(1)} MB`;
+}, err => {
+    const el = $('load');
+    if (el) el.textContent = 'The 3D model could not load. Reload the page to try again.';
+    console.error(err);
+});
+
+// ---------- bins: heightfield pile, plow, tamper, settled items riding with the rig
+const pileTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#4a3f31'; g.fillRect(0, 0, 256, 256);
+    const cols = ['#6b5638', '#8a7048', '#3a2f23', '#b8742d', '#7a5230', '#d9d6cc', '#c4161c', '#3d7a4a', '#9a9ea2'];
+    for (let i = 0; i < 1800; i++) { g.fillStyle = cols[Math.floor(Math.random() * (i % 7 ? 5 : cols.length))]; const r = 1 + Math.random() * 4; g.fillRect(Math.random() * 256, Math.random() * 256, r * 1.6, r); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+})();
+for (const b of Object.values(BINS)) {
+    b.cw = (b.x1 - b.x0) / b.nx; b.ch = (b.y1 - b.y0) / b.ny;
+    b.H = new Float32Array(b.nx * b.ny); b.comp = new Uint8Array(b.nx * b.ny);
+    b.items = []; b.vol = 0; b.geo = (b.x1 - b.x0) * (b.y1 - b.y0) * (b.top - b.floor);
+    b.plowX = (b.x0 + b.x1) / 2; b.d0 = 0;
+    b.tamp = { ph: 0, x: -6.6, d: 0, since: 0, force: false };
+    const nv = (b.nx + 1) * (b.ny + 1), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3));
+    const uv = [], idx = [];
+    for (let a = 0; a <= b.nx; a++) for (let c = 0; c <= b.ny; c++) uv.push(a / b.nx * (b.x1 - b.x0) / 2, c / b.ny * (b.y1 - b.y0) / 2);
+    for (let a = 0; a < b.nx; a++) for (let c = 0; c < b.ny; c++) { const q = a * (b.ny + 1) + c; idx.push(q, q + b.ny + 1, q + 1, q + 1, q + b.ny + 1, q + b.ny + 2); }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    b.surf = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: pileTex, roughness: 0.95, side: THREE.DoubleSide }));
+    b.surf.receiveShadow = true;
+    b.surf.visible = false;
+    rig.add(b.surf);
+}
+const cellOf = (b, x, y) => [clamp(Math.floor((x - b.x0) / b.cw), 0, b.nx - 1), clamp(Math.floor((y - b.y0) / b.ch), 0, b.ny - 1)];
+function binVol(b) { let v = 0; for (let q = 0; q < b.H.length; q++) v += b.H[q]; b.vol = v * b.cw * b.ch; }
+function binSurface(b) {
+    const pos = b.surf.geometry.attributes.position;
+    let any = false;
+    for (let a = 0; a <= b.nx; a++) for (let c = 0; c <= b.ny; c++) {
+        let sum = 0, n = 0;
+        for (const i of [a - 1, a]) for (const j of [c - 1, c]) if (i >= 0 && i < b.nx && j >= 0 && j < b.ny) { sum += b.H[i * b.ny + j]; n++; }
+        const h = sum / n;
+        if (h > 0.02) any = true;
+        const v = P(b.x0 + a * b.cw, b.y0 + c * b.ch, b.floor + Math.max(0.005, h * 0.92 - 0.03));
+        pos.setXYZ(a * (b.ny + 1) + c, v.x, v.y, v.z);
+    }
+    pos.needsUpdate = true;
+    b.surf.geometry.computeVertexNormals();
+    b.surf.geometry.computeBoundingSphere();
+    b.surf.visible = any && binNow() === b;
+}
+function binDeposit(b, x, y, vol) {
+    const [i, j] = cellOf(b, x, y), k = i * b.ny + j;
+    const z = b.floor + b.H[k];
+    const dh = vol / (b.cw * b.ch);
+    let rest = dh * 0.5;
+    for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        if (a >= 0 && a < b.nx && c >= 0 && c < b.ny) b.H[a * b.ny + c] += dh * 0.125; else rest += dh * 0.125;
+    }
+    b.H[k] += rest;
+    // slump: loose debris will not stand steeper than its angle of repose
+    for (let pass = 0; pass < 2; pass++) for (let a = 0; a < b.nx; a++) for (let c = 0; c < b.ny; c++) {
+        const q = a * b.ny + c;
+        for (const [da, dc] of [[1, 0], [0, 1]]) {
+            const a2 = a + da, c2 = c + dc;
+            if (a2 >= b.nx || c2 >= b.ny) continue;
+            const q2 = a2 * b.ny + c2, diff = b.H[q] - b.H[q2];
+            if (Math.abs(diff) > 0.35) { const m = (Math.abs(diff) - 0.35) / 2 * Math.sign(diff); b.H[q] -= m; b.H[q2] += m; }
+        }
+    }
+    binVol(b);
+    b.tamp.since += vol;
+    for (let n = b.items.length - 1; n >= 0; n--) {
+        const it = b.items[n];
+        if (b.floor + b.H[it.k] - (it.z + it.h) > 0.3 || b.items.length > 380) { rig.remove(it.holder); b.items.splice(n, 1); }
+    }
+    return z;
+}
+function binClear(b) {
+    for (const it of b.items) rig.remove(it.holder);
+    b.items.length = 0; b.H.fill(0); b.comp.fill(0); b.vol = 0; b.tamp.since = 0;
+    b.surf.position.set(0, 0, 0);
+    binSurface(b);
+}
+const colAvg = (b, i) => { let s2 = 0; for (let j = 0; j < b.ny; j++) s2 += b.H[i * b.ny + j]; return s2 / b.ny; };
+function binStep(b, dt) {
+    let best = 0, bv = 1e9;
+    for (let i = 1; i < b.nx - 1; i++) { const v = colAvg(b, i) + Math.abs(i - (b.plowX - b.x0) / b.cw) * 0.01; if (v < bv) { bv = v; best = i; } }
+    const tx = b.x0 + (best + 0.5) * b.cw;
+    b.plowX += clamp(tx - b.plowX, -0.6 * dt, 0.6 * dt);
+    if (ready && N[b.plow]) N[b.plow].position.x = b.plowX;
+    if (!b.tamper) return;
+    const T = b.tamp, depth = b.top - b.floor;
+    let maxH = 0;
+    for (let q = 0; q < b.H.length; q++) maxH = Math.max(maxH, b.H[q]);
+    if (T.ph === 0 && (maxH > depth - 0.45 || T.since > 2.5 || T.force)) {
+        let hi = 0, hv = -1;
+        for (let i = 0; i < b.nx; i++) { const v = colAvg(b, i); if (v > hv) { hv = v; hi = i; } }
+        T.tx = clamp(b.x0 + (hi + 0.5) * b.cw, b.x0 + 0.6, b.x1 - 0.6);
+        T.ph = 1; T.since = 0; T.force = false;
+    }
+    if (T.ph === 1) { T.x += clamp(T.tx - T.x, -1.2 * dt, 1.2 * dt); if (Math.abs(T.tx - T.x) < 0.01) T.ph = 2; }
+    if (T.ph === 2 || T.ph === 3) {
+        let under = 0;
+        for (let i = 0; i < b.nx; i++) { const cx = b.x0 + (i + 0.5) * b.cw; if (Math.abs(cx - T.x) < 0.6) for (let j = 0; j < b.ny; j++) under = Math.max(under, b.H[i * b.ny + j]); }
+        const want = Math.max(0, (b.top - 0.3) - (b.floor + under * 0.92));
+        if (T.ph === 2) {
+            T.d += 0.9 * dt;
+            if (T.d >= want) {
+                T.d = want;
+                for (let i = 0; i < b.nx; i++) {
+                    const cx = b.x0 + (i + 0.5) * b.cw;
+                    if (Math.abs(cx - T.x) >= 0.6) continue;
+                    for (let j = 0; j < b.ny; j++) { const q = i * b.ny + j; if (b.comp[q] < 3) { b.H[q] *= 0.64; b.comp[q]++; } }
+                }
+                for (const it of b.items) {
+                    const cx = b.x0 + (Math.floor(it.k / b.ny) + 0.5) * b.cw;
+                    if (Math.abs(cx - T.x) < 0.6) { it.z = b.floor + (it.z - b.floor) * 0.64; it.holder.position.copy(P(it.lx, it.ly, it.z)); }
+                }
+                binVol(b);
+                binSurface(b);
+                T.ph = 3;
+            }
+        } else { T.d -= 0.9 * dt; if (T.d <= 0) { T.d = 0; T.ph = 0; } }
+    }
+    if (ready && N.TAMPER_TROLLEY) { N.TAMPER_TROLLEY.position.x = T.x; N.TAMPER_PLATE.position.y = N.plateY0 - T.d; }
+}
+const binNow = () => BINS[S.variant];
+
+// ---------- unload cycle: rear doors rise, the moving floor walks the load out
+const DUMP = { on: false, t: 0 };
+function startDump() {
+    const b = binNow();
+    if (DUMP.on || (b.vol <= 0 && R.bio <= 0)) return;
+    DUMP.on = true; DUMP.t = 0;
+    S.target = 0; syncSpeed();
+}
+function stepDump(dt) {
+    if (!DUMP.on) return;
+    const b = binNow();
+    DUMP.t += dt;
+    const t = DUMP.t;
+    if (S.variant === 'A' && N.Bucket_Rear_Doors) N.Bucket_Rear_Doors.position.y = N.doorsY0 + 2.3 * clamp(t < 4.2 ? t / 0.8 : (5 - t) / 0.8, 0, 1);
+    if (t > 0.8 && t < 4.2) {
+        const dx = -1.6 * dt;
+        b.surf.position.x += dx;
+        for (let n = b.items.length - 1; n >= 0; n--) {
+            const it = b.items[n];
+            it.lx += dx;
+            it.holder.position.copy(P(it.lx, it.ly, it.z - Math.max(0, b.x0 - it.lx) * 0.6));
+            if (it.lx < b.x0 - 2.5) { rig.remove(it.holder); b.items.splice(n, 1); }
+        }
+    }
+    if (t >= 5) {
+        DUMP.on = false;
+        R.trips++;
+        binClear(b);
+        b.d0 = R.dist;
+        R.bio = 0;
+        R.full = false;
+        R.kwh = Math.min(400, R.kwh + 60);
+        if (N.Bucket_Rear_Doors) N.Bucket_Rear_Doors.position.y = N.doorsY0;
+        S.target = 12; syncSpeed();
+    }
+}
+
+// ---------- config
+function applyConfig(rebuildDebris) {
+    if (!ready) return;
+    N.BODY_A.visible = S.variant === 'A';
+    N.BODY_B.visible = S.variant === 'B';
+    N.MODULE_BARRIER.visible = S.mode === 'left';
+    N.MODULE_VERGE.visible = S.mode === 'right';
+    $('sBodyL').textContent = S.variant === 'A' ? 'Bucket (32 yd³, tamped)' : 'Trailer (62 yd³)';
+    $('hEdgeL').textContent = S.mode === 'left' ? 'Barrier gap' : 'Edge offset';
+    $('dump').textContent = S.variant === 'A' ? 'Unload' : 'Swap trailer';
+    for (const b of Object.values(BINS)) { b.surf.visible = binNow() === b && b.vol > 0; for (const it of b.items) it.holder.visible = binNow() === b; }
+    if (rebuildDebris) {
+        buildEnv();
+        clearDebris();
+        R.spawnTo = R.x + 2;
+        spawnUpTo(R.x + 170);
+    }
+    setCam(S.cam, S.cam !== 'orbit' || !orbitInit);
+}
+function applyQuality(q) {
+    S.quality = q;
+    const cine = q === 'cinematic';
+    renderer.setPixelRatio(Math.min(devicePixelRatio, cine ? 2 : 1.5));
+    const size = cine ? 4096 : 2048;
+    if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    scene.environment = cine ? envTex : null;
+    scene.environmentIntensity = 0.5;
+    hemi.intensity = cine ? 1.2 : 1.6;
+    if (cine && !composer) buildComposer();
+    applyWet();
+    resize();
+    pressSeg(document.querySelector('[data-k=quality]'), q);
+}
+
+// ---------- simulation step
+const baseShift = () => S.mode === 'left' ? 0 : -0.45;
+function pickSpan() {
+    const o = R.head + R.drift;
+    if (S.mode === 'left') return [K.MY0 + o, Math.min(3.0, K.MY1 + o + 0.15)];
+    return [K.WING + o, K.MY1 + o];
+}
+let gaussSpare = null;
+function randn() { if (gaussSpare !== null) { const g = gaussSpare; gaussSpare = null; return g; } let u = 0; while (!u) u = Math.random(); const v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); gaussSpare = r * Math.sin(6.283 * v); return r * Math.cos(6.283 * v); }
+const FORCE = { hood: 0, float: 0, swing: 0 };
+function step(dt) {
+    R.t += dt;
+    // throttle and brake adjust the cruise speed while held
+    if (IN.up) { S.target = Math.min(S.transit ? 55 : 15, S.target + 6 * dt); syncSpeed(); }
+    if (IN.down) { S.target = Math.max(0, S.target - 10 * dt); syncSpeed(); }
+    const steerIn = (IN.left ? 1 : 0) - (IN.right ? 1 : 0);
+    R.steer += (steerIn - R.steer) * Math.min(1, dt * 6);
+    const lip = R.x + K.LIP;
+    const [y0, y1] = pickSpan();
+    const bin = binNow();
+    let limit = S.target * MPH, why = '';
+    let bulkyNear = false, beltMass = 0;
+    if (!S.transit) for (const d of debris) {
+        if (d.phase === 0 && d.T.bulky && d.x - lip > -0.5 && d.x - lip < 9 && d.y >= y0 && d.y <= y1) bulkyNear = true;
+        if (d.phase === 1 && d.T.bulky && d.t < 1.2) bulkyNear = true;
+        if (d.phase === 1) beltMass += d.T.m;
+    }
+    if (bulkyNear) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item: hood up, crawling'; }
+    else if (beltMass > 140) { limit = Math.min(limit, 5 * MPH); why = 'Belt loaded: slowing'; }
+    if (DUMP.on) { limit = 0; why = S.variant === 'A' ? 'Unloading, plus a 15-minute fast-charge top-up' : 'Swapping the trailer, plus a fast-charge top-up'; }
+    if (R.kwh < 40 && !DUMP.on) { why = 'Battery low: head back to charge'; limit = Math.min(limit, 8 * MPH); }
+    else if (R.full && !S.transit) why = (S.variant === 'A' ? 'Bucket full' : 'Trailer full') + ': unload needed';
+    else if (S.variant === 'A' && BINS.A.tamp.ph > 0 && !why) why = 'Tamper compacting the load';
+    if (S.transit && !DUMP.on) why = 'Transit: lance folded, head up 600 mm, intake off';
+    if (R.contact > 0) { limit = Math.min(limit, 2 * MPH); }
+    R.v += clamp(limit - R.v, -2.2 * dt, 1.2 * dt);
+    R.x += R.v * dt;
+    if (!S.transit) R.dist += R.v * dt;
+    // energy (planning estimates): traction about 1.5 kWh per mile, body equipment about 29 kW while the intake runs, 6 kW for cab and electronics
+    const tractionKw = 1.5 * (R.v / 1609.34) * 3600;
+    const bodyKw = (S.transit || DUMP.on) ? 0 : 29;
+    R.kw = tractionKw + bodyKw + 6;
+    R.kwh = Math.max(0, R.kwh - R.kw * dt / 3600);
+    // steering: assist holds the edge (you can nudge it), manual is all you
+    const vs = Math.min(1, R.v / 2.5 + 0.15);
+    if (S.assist) {
+        R.nudge += steerIn * 0.5 * dt;
+        R.nudge *= Math.exp(-dt * 0.6);
+        R.drift += (-1.6 * (R.drift - R.nudge) * dt + 0.05 * Math.sqrt(dt) * randn()) * vs;
+    } else {
+        R.drift += (R.steer * 0.55 * dt + 0.06 * Math.sqrt(dt) * randn()) * vs;
+    }
+    let edgeMsg = '';
+    R.contact = Math.max(0, R.contact - dt);
+    if (S.mode === 'left') {
+        if (R.drift > 0.11) { R.drift = 0.11; R.contact = 1.2; edgeMsg = 'Truck touching the barrier: steer right'; }
+        else if (R.drift < -0.75) edgeMsg = 'Drifting into the travel lane: steer left';
+        R.drift = Math.max(-2.5, R.drift);
+    } else {
+        if (R.drift < -0.33) { R.drift = -0.33; R.contact = 1.2; edgeMsg = 'Wheels at the pavement edge: steer left'; }
+        else if (R.drift > 0.5) edgeMsg = 'Drifting into the travel lane: steer right';
+        R.drift = Math.min(2.5, R.drift);
+    }
+    // side-shift chases the edge within its stroke
+    const want = S.mode === 'left' ? 3.0 - 0.025 - K.MY1 - R.drift : -0.45 - R.drift;
+    let tgt = clamp(want, baseShift() - 0.3, baseShift() + 0.3);
+    if (FORCE.float > 0) { FORCE.float -= dt; tgt = baseShift() + 0.27 * Math.sin(R.t * 2.2); }
+    R.head += clamp(tgt - R.head, -0.6 * dt, 0.6 * dt);
+    R.headLift += clamp((S.transit ? 0.6 : 0) - R.headLift, -0.3 * dt, 0.3 * dt);
+    R.fold += clamp((S.transit ? 1 : 0) - R.fold, -0.5 * dt, 0.5 * dt);
+    if (FORCE.swing > 0) { FORCE.swing -= dt; R.swing = -0.14 * Math.sin(Math.min(1, (7 - FORCE.swing) / 7) * Math.PI); } else R.swing += clamp(0 - R.swing, -0.2 * dt, 0.2 * dt);
+    if (FORCE.hood > 0) FORCE.hood -= dt;
+    R.hood += clamp((bulkyNear || FORCE.hood > 0 ? 0.55 : 0) - R.hood, -1.2 * dt, 1.2 * dt);
+    // intake
+    for (const d of debris) {
+        if (d.phase === 0 && d.x <= lip) {
+            if (S.transit || R.headLift > 0.05 || R.fold > 0.05) { d.phase = 9; continue; }
+            if (!R.full && d.y >= y0 && d.y <= y1) {
+                d.phase = 1; d.t = 0; d.ly0 = d.y - R.drift; d.lyB = K.CCY + (d.T.h < 0.3 ? rnd(-0.38, 0.38) : 0);
+            } else { d.phase = 9; R.miss++; }
+        }
+        if (d.phase === 1) {
+            d.t += dt;
+            const T = d.T;
+            let lx, ly, lz, tilt = 0;
+            if (d.t < 0.4) {
+                const u = d.t / 0.4;
+                lx = K.LIP + (K.FX - K.LIP) * u; ly = d.ly0 + (d.lyB - d.ly0) * u;
+                lz = d.z + (K.FZ + K.BT / 2 - d.z) * u + (T.bulky ? 0 : 0.25 * Math.sin(u * Math.PI));
+            } else {
+                const s = K.BV * (d.t - 0.4);
+                ly = d.lyB;
+                if (s < L1) {
+                    const u = s / L1;
+                    lx = K.FX + (K.TX - K.FX) * u + Math.sin(TILT) * K.BT / 2;
+                    lz = K.FZ + (K.TZ - K.FZ) * u + Math.cos(TILT) * K.BT / 2;
+                    tilt = TILT;
+                } else {
+                    lx = K.TX - (s - L1); lz = K.TZ + K.BT / 2;
+                    const gate = T.bio ? -3.0 : bin.plowX;
+                    if (lx <= gate || lx <= (S.variant === 'A' ? K.HA : K.HB)) {
+                        if (T.bio) {
+                            d.phase = 8; dGroup.remove(d.holder);
+                            R.items++; R.mass += T.m; R.cat[T.cat]++; R.bio += T.v; R.bioN++;
+                            continue;
+                        }
+                        d.phase = 2; d.t = 0; d.fx = clamp(lx + rnd(-0.25, 0.25), bin.x0 + 0.15, bin.x1 - 0.15);
+                        d.fy0 = ly; d.fy = rnd(bin.y0 + 0.2, bin.y1 - 0.2);
+                        d.fz = binDeposit(bin, d.fx, d.fy, T.v);
+                        const [ci, cj] = cellOf(bin, d.fx, d.fy);
+                        d.k = ci * bin.ny + cj;
+                        d.bin = bin;
+                    }
+                }
+            }
+            if (d.phase === 1) {
+                d.holder.position.copy(P(R.x + lx, R.drift + ly, lz));
+                d.holder.rotation.set(0, 0, -tilt);
+            }
+        }
+    }
+    for (const d of debris) {
+        if (d.phase !== 2) continue;
+        d.t += dt;
+        const u = Math.min(1, d.t / 0.55), b2 = d.bin, top = K.TZ + K.BT / 2 + 0.2;
+        d.holder.position.copy(P(R.x + d.fx, R.drift + d.fy0 + (d.fy - d.fy0) * u, top + (d.fz - top) * u * u));
+        d.holder.rotation.set(0, d.t * 3, u * 0.6);
+        if (u >= 1) {
+            d.phase = 8;
+            dGroup.remove(d.holder);
+            rig.add(d.holder);
+            d.holder.position.copy(P(d.fx, d.fy, d.fz));
+            d.holder.visible = binNow() === b2;
+            b2.items.push({ holder: d.holder, k: d.k, z: d.fz, h: d.T.h, lx: d.fx, ly: d.fy });
+            R.items++; R.mass += d.T.m; R.cat[d.T.cat]++;
+            binSurface(b2);
+            if (b2.vol >= b2.geo * 0.9) R.full = true;
+        }
+    }
+    binStep(BINS.A, dt);
+    binStep(BINS.B, dt);
+    stepDump(dt);
+    for (let i = debris.length - 1; i >= 0; i--) {
+        const d = debris[i];
+        if (d.phase === 8 || (d.phase !== 1 && d.phase !== 2 && d.x < R.x - 70)) { if (d.phase !== 8) dGroup.remove(d.holder); debris.splice(i, 1); }
+    }
+    spawnUpTo(R.x + 170);
+    const sat = Math.abs(R.head - baseShift()) > 0.29 && Math.abs(want - R.head) > 0.05 && FORCE.float <= 0;
+    if (edgeMsg) { R.status = edgeMsg; R.lvl = R.contact > 0 ? 'bad' : 'warn'; }
+    else if (why) { R.status = why; R.lvl = R.full ? 'bad' : (why.startsWith('Tamper') || why.startsWith('Transit') || why.startsWith('Unload') || why.startsWith('Swap')) ? '' : 'warn'; }
+    else if (sat && !S.transit) { R.status = S.mode === 'left' ? 'Head out of float stroke: steer toward the barrier' : 'Head out of float stroke: steer toward the edge'; R.lvl = 'bad'; }
+    else { R.status = R.v > 0.5 ? 'Collecting' : 'Stopped'; R.lvl = ''; }
+}
+
+// ---------- per-frame visuals
+function sync(dtReal) {
+    rig.position.copy(P(R.x, R.drift, 0));
+    const run = S.paused ? 0 : S.ts;
+    if (ready) {
+        N.LANCER_HEAD.position.z = N.headZ0 - R.head;
+        N.LANCER_HEAD.position.y = N.headY0 + R.headLift;
+        N.REEL_HOOD.rotation.z = N.hoodRot0 + R.hood;
+        const fk = R.fold * R.fold * (3 - 2 * R.fold);
+        if (N.LANCE_FOLD_L) N.LANCE_FOLD_L.rotation.z = fk * Math.PI / 2;
+        if (N.LANCE_FOLD_R) N.LANCE_FOLD_R.rotation.z = fk * Math.PI / 2;
+        if (N.WING_FOLD) N.WING_FOLD.rotation.x = -fk * Math.PI / 2;
+        if (N.HEAD_SWING) N.HEAD_SWING.rotation.y = R.swing;
+        const spin = S.transit ? 0 : (R.v > 0.1 ? 1 : 0.3);
+        N.REEL.rotation.z -= 2 * Math.PI * 1.6 * dtReal * spin * run;
+        if (N.BROOM) N.BROOM.rotateY(9.4 * dtReal * spin * run);
+        if (N.BROOM_R) N.BROOM_R.rotateY(-9.4 * dtReal * spin * run);
+    }
+    if (wheel) { wheel.rotation.set(0, Math.PI / 2, 0); wheel.rotateX(-0.9); wheel.rotateZ(R.steer * 1.6); }
+    env.position.x = Math.floor((R.x - 200) / 60) * 60;
+    const lanes = S.mode === 'left' ? [-1.83, -5.49, -9.15] : [4.83, 8.55, 12.2];
+    for (const c of cars) {
+        c.off += (c.v - R.v) * dtReal * run;
+        if (c.off > 260) c.off -= 420;
+        if (c.off < -170) c.off += 420;
+        c.g.position.copy(P(R.x + c.off, lanes[c.lane], 0));
+    }
+    const rear = S.variant === 'A' ? -9.1 : -19.7;
+    tma.position.copy(P(R.x + rear - 30, K.TCY + R.drift * 0.6, 0));
+    const blink = Math.floor(performance.now() / 350) % 5;
+    tma.userData.lamps.forEach((l, i) => l.material.emissiveIntensity = i <= blink ? 2.2 : 0.1);
+    sun.position.copy(P(R.x + 20, 20, 40));
+    sun.target.position.copy(P(R.x - 2, 1.5, 0));
+    // highlight pulse
+    if (HL.meshes.length) { const k = 0.35 + 0.3 * Math.sin(performance.now() / 220); for (const m of HL.meshes) m.material.emissiveIntensity = k; }
+}
+
+// ---------- highlight parts for the tour
+const HL = { meshes: [] };
+function highlight(prefixes) {
+    for (const m of HL.meshes) m.material = m.userData.mat0;
+    HL.meshes = [];
+    if (!prefixes || !prefixes.length || !modelRoot) return;
+    modelRoot.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        const hit = prefixes.some(p => o.name.startsWith(p) || (o.parent && o.parent.name.startsWith(p) && !o.parent.name.startsWith('BODY') && !o.parent.name.startsWith('LANCER')));
+        if (!hit) return;
+        o.userData.mat0 = o.material;
+        o.material = o.material.clone();
+        o.material.emissive = new THREE.Color(0x2fd3a8);
+        HL.meshes.push(o);
+    });
+}
+
+// ---------- cameras
+const CAMS = ['orbit', 'chase', 'cab', 'bucket', 'lance', 'side', 'top', 'showcase'];
+const camState = { look: new THREE.Vector3(), lastX: 0, tour: null };
+function camPose(name) {
+    const X = R.x, L = S.mode === 'left', side = L ? -1 : 1, hy = K.TCY + R.drift;
+    switch (name) {
+        case 'chase': return [P(X - 15, hy + side * 7.5, 6.5), P(X + 3, hy, 1.0)];
+        case 'side': return [P(X - 2, hy + side * 20, 3.2), P(X - 2, hy, 1.8)];
+        case 'top': return [P(X + 2.5, hy + 0.01, 38), P(X + 2.5, hy, 0)];
+        case 'lance': return L ? [P(X + 10.5, 0.4 + R.drift, 2.7), P(X + 4.8, 2.4 + R.drift, 0.3)] : [P(X + 10.5, -5.4 + R.drift, 3.0), P(X + 4.6, 0.0 + R.drift, 0.15)];
+        case 'cab': return [P(X - 0.75, 0.92 + R.drift, 2.35 + R.headLift * 0), P(X + 25, 1.5 + R.drift - R.steer * 2, 0.4)];
+        case 'bucket': return S.variant === 'A' ? [P(X - 11.5, hy + side * 4.8, 12.5), P(X - 5.6, hy, 1.2)] : [P(X - 21.5, hy + side * 5.5, 13.5), P(X - 14.9, hy, 1.2)];
+        case 'showcase': { const a = performance.now() / 9000, r = 17; return [P(X - 1 + r * Math.cos(a), hy + r * Math.sin(a), 5.5 + 1.5 * Math.sin(a * 0.7)), P(X - 1, hy, 1.4)]; }
+        case 'tour': return camState.tour ? camState.tour(X, hy, side) : camPose('chase');
+    }
+}
+function setCam(name, snap) {
+    S.cam = name;
+    controls.enabled = name === 'orbit';
+    if (N.cab) for (const o of N.cab) o.visible = name !== 'cab';
+    cabIn.visible = name === 'cab';
+    camera.up.set(0, 1, 0);
+    if (name === 'top') camera.up.set(1, 0, 0);
+    resize();
+    if (name === 'orbit') {
+        // keep the viewer's own angle once they have one; only frame it the first time
+        if (snap || !orbitInit) {
+            const side = S.mode === 'left' ? -1 : 1, hy = K.TCY + R.drift;
+            controls.target.copy(P(R.x + 0.5, hy, 1.2));
+            camera.position.copy(P(R.x + 13, hy + side * 9.5, 6.5));
+            orbitInit = true;
+        }
+        camState.lastX = R.x;
+        controls.update();
+        return;
+    }
+    const [p, l] = camPose(name);
+    if (snap) { camera.position.copy(p); camState.look.copy(l); }
+}
+function updateCam(dtReal) {
+    if (S.cam === 'orbit') {
+        const dx = R.x - camState.lastX;
+        camState.lastX = R.x;
+        camera.position.x += dx; controls.target.x += dx;
+        const tz = P(0, K.TCY + R.drift, 0).z - controls.target.z;
+        camera.position.z += tz * 0.05; controls.target.z += tz * 0.05;
+        controls.update();
+        return;
+    }
+    const [p, l] = camPose(S.cam);
+    const k = (S.cam === 'cab' || S.cam === 'top') ? 1 : 1 - Math.exp(-dtReal * (S.cam === 'tour' ? 2.5 : 6));
+    if (S.cam === 'tour') camera.position.lerp(p, k);
+    else { camera.position.x = p.x; camera.position.y += (p.y - camera.position.y) * k; camera.position.z += (p.z - camera.position.z) * k; }
+    if (S.cam === 'tour') camState.look.lerp(l, k);
+    else { camState.look.x = l.x; camState.look.y += (l.y - camState.look.y) * k; camState.look.z += (l.z - camState.look.z) * k; }
+    camera.lookAt(camState.look);
+}
+function renderFeeds() {
+    const pip = $('pip');
+    if (S.cam !== 'cab' || !ready) { pip.hidden = true; return; }
+    pip.hidden = false;
+    const X = R.x, d = R.drift;
+    feedCams[0].position.copy(P(X + 1.2, 1.15 + d, 2.7)); feedCams[0].lookAt(P(X + 4.6, 2.3 + d + R.head, 0.2));
+    const bA = S.variant === 'A';
+    feedCams[1].position.copy(bA ? P(X - 3.0, 1.6 + d, 6.5) : P(X - 9.5, 1.6 + d, 7.0)); feedCams[1].lookAt(bA ? P(X - 6.2, 1.6 + d, 1.2) : P(X - 15, 1.6 + d, 1.2));
+    const sr = stage.getBoundingClientRect();
+    cabIn.visible = false;
+    const fog = scene.fog; scene.fog = null;
+    renderer.autoClear = false;
+    renderer.setScissorTest(true);
+    pip.querySelectorAll('.mon').forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left - sr.left, y = sr.bottom - r.bottom, w = r.width, h = r.height;
+        feedCams[i].aspect = w / h; feedCams[i].updateProjectionMatrix();
+        renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+        renderer.clear(true, true, false);
+        renderer.render(scene, feedCams[i]);
+    });
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, sr.width, sr.height);
+    renderer.autoClear = true;
+    scene.fog = fog;
+    cabIn.visible = true;
+}
+
+// ---------- guided tour
+const TOUR = [
+    { t: 'Meet the Trash Lancer', x: 'A battery-electric maintenance truck that cleans the shoulder in one slow pass. The lance up front finds the edge, the head swallows the debris, a belt carries it up beside the cab, and an open bucket fills from the top. Drive on as we go.', cam: (X, hy, s) => [P(X + 13, hy + s * 9, 6), P(X - 1, hy, 1.2)] },
+    { t: 'The lance', x: 'A boom on the working edge reaches about 6.4 m ahead of the bumper. Its gutter broom spins against the barrier toe and flicks debris into the mouth, and a caster under the tip carries the boom so nothing cantilevers.', hl: ['Lance_Boom', 'Lance_Brace', 'Lance_Caster', 'Broom'], cam: (X, hy, s) => [P(X + 9.5, hy + s * 2.6, 2.2), P(X + 5.6, 2.6 + R.drift, 0.25)], mode: 'left' },
+    { t: 'Riding the barrier', x: 'Three polyurethane rollers are tilted to match the barrier\'s lower slope and held on with constant hydraulic force. A UHMW shoe shaped like the barrier toe runs about 25 mm off the face, so the corner where debris piles up gets cleaned.', hl: ['Guide_Roller', 'Barrier_Shoe'], cam: (X) => [P(X + 7.5, 4.3 + R.drift, 2.1), P(X + 4.6, 2.75 + R.drift, 0.2)], mode: 'left' },
+    { t: 'The intake', x: 'A 2.4 m mouth with a hardened lip on skid shoes. A six-bar reel with rubber tines rolls material back onto the belt. When the sensors see something bulky, the hood lifts for about 1.9 m of clearance and the truck crawls at 3 mph.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar'], act: () => { FORCE.hood = 6; }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
+    { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the conveyor foot, which rests on a slide saddle. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
+    { t: 'Belt beside the cab', x: 'The 1.3 m cleated belt climbs 30° beside a narrow offset half-cab, behind see-through mesh guards. Nothing crosses the windshield, and the shallow angle lets washers and plywood ride up instead of tumbling.', hl: ['Conveyor_Incline', 'Incline_Wall', 'Cab', 'Windshield', 'Chin_Window'], cam: (X, hy, s) => [P(X + 6, hy + s * 9, 4.5), P(X + 0.5, hy, 1.8)] },
+    { t: 'Sort and seal', x: 'A camera at the top of the incline flags carcasses and biohazards. A drop gate sends them into a sealed, lined bio bin, so roadkill never mixes with general waste.', hl: ['Sort_Camera', 'BioBin', 'Head_Pulley'], cam: (X, hy, s) => [P(X - 1, hy + s * 6, 6.5), P(X - 2.9, hy, 3.2)] },
+    { t: 'The bucket fills from the top', x: 'A plow rides the belt and pushes debris off wherever the pile is lowest, so the bucket fills evenly. When the pile gets high, the tamper plate rolls over it and presses it down. Watch a tamp cycle now.', hl: ['Plow', 'Tamper', 'Bucket_Wall'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
+    { t: 'The driver\'s seat', x: 'First person, from the half-cab. The road ahead and the barrier gutter are in direct view through the windshield and chin window. The dash monitors show the head camera and the bucket camera live. Try steering with ◀ ▶.', camName: 'cab' },
+    { t: 'Right shoulder, same truck', x: 'On the right side there is no wall, just a flat edge into gravel and dirt. The lance module swaps to the other corner: the side-shift parks the head 450 mm right, a fold-out verge wing with an auger reaches about a metre past the edge, and a caster plus LiDAR track the pavement edge.', hl: ['Verge', 'Auger', 'Edge_', 'Lance_Boom_R', 'BroomR', 'Wing'], mode: 'right', cam: (X, hy, s) => [P(X + 10.5, -5.2 + R.drift, 3.0), P(X + 4.6, 0.0 + R.drift, 0.2)] },
+    { t: 'Option B: tow a trailer', x: 'For storm season the belt continues over the truck deck to an open walking-floor trailer with its own plow. That belt section rides on the trailer and hinges over the hitch. Full trailers are swapped at interchanges.', hl: ['Transfer', 'Trailer', 'Plow'], variant: 'B', cam: (X, hy, s) => [P(X - 26, hy + s * 9, 8), P(X - 11, hy, 1.6)] },
+    { t: 'Unload at the transfer station', x: 'No tipping under the belt: the rear doors lift and the moving-slat floor walks the load out the back. Watch it run.', hl: ['Bucket_Rear_Doors', 'Bucket_Floor'], variant: 'A', act: () => { if (BINS.A.vol < 0.4) { for (let i = 0; i < 40; i++) binDeposit(BINS.A, rnd(-8, -3.9), rnd(0.6, 2.6), 0.12); binSurface(BINS.A); } setTimeout(startDump, 700); }, cam: (X, hy, s) => [P(X - 19, hy + s * 6, 5), P(X - 7, hy, 1.6)] },
+    { t: 'Battery-electric', x: 'No diesel anywhere. About 400 kWh in frame-mounted packs, e-axles on the rear tandem, electric drives on the belt, reel and brooms, and a megawatt-class charge port on the cab. Slow stop-and-go shoulder work is ideal for regenerative braking. Watch the Battery gauge as you drive.', hl: ['Battery_Pack', 'E_Axle', 'Charge_Port', 'Power_Electronics', 'Belt_Electric', 'HV_Cable'], cam: (X, hy, s) => [P(X - 2, hy + s * 10, 2.6), P(X - 3.5, hy, 0.9)] },
+    { t: 'Curves and ramps', x: 'On a curve, a rigid front end would swing off the edge or into the barrier. So the head and the lower belt section slew together on a kingpin at the bumper, ±12°, while the side-shift trims ±300 mm and the lance trims a few degrees. That keeps the lance on the edge through curves down to about 55 m radius. Watch it slew; the plan-view tool below works it out for any radius.', hl: ['Conveyor_Tail', 'Tail_Wall', 'Slew', 'Head_Load_Wheel'], act: () => { FORCE.swing = 7; }, cam: (X, hy) => [P(X - 3, hy + 0.01, 21), P(X + 2.5, hy, 0)] },
+    { t: 'Transit and safety', x: 'Between work sites, transit mode folds the lance tips up to vertical, folds the verge wing, lifts the head 600 mm and stops the intake. While working, a truck-mounted attenuator shadow truck with an arrow board follows the rig. That is the whole machine. The controls below let you try every part of it.', act: () => { setTransit(true); setTimeout(() => setTransit(false), 12000); }, cam: (X, hy, s) => [P(X + 11, hy + s * 6, 3.4), P(X + 2.6, hy, 1.3)] }
+];
+let tourI = -1;
+function startTour(i) {
+    tourI = clamp(i, 0, TOUR.length - 1);
+    const st = TOUR[tourI];
+    $('tour').hidden = false;
+    $('tourOpen').hidden = true;
+    $('tTitle').textContent = st.t;
+    $('tText').textContent = st.x;
+    $('tStep').textContent = `${tourI + 1} of ${TOUR.length}`;
+    $('tNext').textContent = tourI === TOUR.length - 1 ? 'Finish' : 'Next';
+    $('tPrev').disabled = tourI === 0;
+    if (st.mode && st.mode !== S.mode) setMode(st.mode);
+    if (st.variant && st.variant !== S.variant) setVariant(st.variant);
+    if (S.paused) togglePause();
+    if (S.target < 8) { S.target = 10; syncSpeed(); }
+    if (st.camName) { camState.tour = null; setCam(st.camName, true); pressSeg(document.querySelector('[data-k=cam]'), st.camName); }
+    else { camState.tour = st.cam; setCam('tour', false); pressSeg(document.querySelector('[data-k=cam]'), ''); }
+    setTimeout(() => highlight(st.hl), 50);
+    if (st.act) st.act();
+}
+function endTour() {
+    tourI = -1;
+    $('tour').hidden = true;
+    $('tourOpen').hidden = false;
+    highlight(null);
+    camState.tour = null;
+    setCam('orbit', true);
+    pressSeg(document.querySelector('[data-k=cam]'), 'orbit');
+}
+$('tourOpen').addEventListener('click', () => startTour(0));
+$('tNext').addEventListener('click', () => tourI >= TOUR.length - 1 ? endTour() : startTour(tourI + 1));
+$('tPrev').addEventListener('click', () => startTour(tourI - 1));
+$('tExit').addEventListener('click', endTour);
+
+// ---------- HUD
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let hudT = 0;
+function hud() {
+    const bin = binNow();
+    const fill = Math.min(100, bin.vol / bin.geo * 100);
+    $('hSpd').textContent = `${(R.v / MPH).toFixed(1)} mph`;
+    $('hFill').textContent = `${fill.toFixed(1)}%`;
+    $('hFillL').textContent = S.variant === 'A' ? 'Bucket fill' : 'Trailer fill';
+    $('hSteer').textContent = S.assist ? 'Assist' : 'Manual';
+    const bp = R.kwh / 400 * 100;
+    $('hBat').textContent = `${bp.toFixed(0)}%`;
+    $('sBat').textContent = `${bp.toFixed(1)}%`;
+    $('mBat').style.width = bp + '%';
+    $('sBatW').textContent = R.kw > 1 ? `Draw ${R.kw.toFixed(0)} kW, about ${(R.kwh / R.kw).toFixed(1)} h left at this rate` : 'Parked';
+    $('hSt').textContent = R.status;
+    $('hStC').className = 'chip st ' + R.lvl;
+    if (S.mode === 'left') $('hGap').textContent = `${Math.max(0, (3.0 - (K.MY1 + R.head + R.drift)) * 1000).toFixed(0)} mm`;
+    else $('hGap').textContent = `${(((K.MY0 + R.head + R.drift) - 0.1) * 1000).toFixed(0)} mm`;
+    $('hKnob').style.left = `${50 + (R.head - baseShift()) / 0.3 * 50}%`;
+    $('sDist').textContent = `${(R.dist / 1609.34).toFixed(2)} mi`;
+    $('sTime').textContent = `${fmtT(R.t)} elapsed, avg ${(R.t > 1 ? R.dist / R.t / MPH : 0).toFixed(1)} mph`;
+    $('sItems').textContent = R.items.toLocaleString();
+    $('sMass').textContent = `${R.mass < 1000 ? R.mass.toFixed(0) + ' kg' : (R.mass / 1000).toFixed(2) + ' t'} hauled`;
+    $('sBody').textContent = `${fill.toFixed(1)}%`;
+    $('mBody').style.width = fill + '%';
+    const rate = R.dist - bin.d0 > 50 ? bin.vol / (R.dist - bin.d0) : 0;
+    $('sToFull').textContent = rate > 0 ? `Range to full: about ${Math.max(0, (bin.geo * 0.9 - bin.vol) / rate / 1609.34).toFixed(1)} mi at this load` : 'Range to full: measuring';
+    const bf = Math.min(100, R.bio / CAP.bio * 100);
+    $('sBio').textContent = `${bf.toFixed(1)}%`;
+    $('mBio').style.width = bf + '%';
+    $('sBioN').textContent = `${R.bioN} carcass${R.bioN === 1 ? '' : 'es'} sealed`;
+    $('sMiss').textContent = R.miss;
+    $('sMissW').textContent = R.miss ? 'left behind: out of reach, or body full' : 'items left behind';
+    $('sTrips').textContent = R.trips;
+    const mx = Math.max(1, ...CATS.map(c => R.cat[c]));
+    $('mix').innerHTML = CATS.map(c => `<div><span>${c}</span><i style="width:${(R.cat[c] / mx * 100).toFixed(1)}%"></i><em>${R.cat[c]}</em></div>`).join('');
+}
+
+// ---------- loop
+const clock = new THREE.Clock();
+let visible = true;
+new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(stage);
+function loop() {
+    requestAnimationFrame(loop);
+    const dtReal = Math.min(0.05, clock.getDelta());
+    if (!visible) return;
+    if (ready && !S.paused) {
+        let rem = dtReal * S.ts;
+        while (rem > 1e-4) { const h = Math.min(0.04, rem); step(h); rem -= h; }
+    }
+    sync(dtReal);
+    updateCam(dtReal);
+    updateRain(dtReal * (S.paused ? 0 : 1));
+    if (S.quality === 'cinematic' && composer) composer.render(); else renderer.render(scene, camera);
+    renderFeeds();
+    hudT += dtReal;
+    if (hudT > 0.15) { hudT = 0; hud(); }
+}
+resize();
+buildEnv();
+setCam('orbit', true);
+loop();
+
+// ---------- controls
+const store = { get(k) { try { return localStorage.getItem('lancer.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('lancer.' + k, v); } catch (e) { /* storage unavailable */ } } };
+function pressSeg(seg, v) { if (!seg) return; for (const b of seg.querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
+function syncSpeed() { const v = Math.round(S.target); $('spd').max = S.transit ? 55 : 15; $('spd').value = v; $('spdO').textContent = `${v} mph`; }
+function setMode(v) { S.mode = v; R.drift = 0; R.nudge = 0; R.head = baseShift(); pressSeg(document.querySelector('[data-k=mode]'), v); applyConfig(true); }
+function setVariant(v) { S.variant = v; R.full = binNow().vol >= binNow().geo * 0.9; pressSeg(document.querySelector('[data-k=variant]'), v); applyConfig(false); }
+function setTransit(on) { S.transit = on; $('transit').setAttribute('aria-pressed', String(on)); if (!on && S.target > 15) S.target = 12; syncSpeed(); }
+function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-pressed', String(S.paused)); }
+for (const seg of document.querySelectorAll('.seg[data-k]')) {
+    const k = seg.dataset.k;
+    seg.addEventListener('click', e => {
+        const b = e.target.closest('button[data-v]');
+        if (!b) return;
+        const v = b.dataset.v;
+        if (k === 'mode') return setMode(v);
+        if (k === 'variant') return setVariant(v);
+        pressSeg(seg, v);
+        if (k === 'preset') { S.preset = v; store.set('preset', v); applyConfig(true); }
+        else if (k === 'cam') { if (tourI >= 0) { $('tour').hidden = true; $('tourOpen').hidden = false; tourI = -1; highlight(null); } setCam(v, true); }
+        else if (k === 'ts') S.ts = +v;
+        else if (k === 'quality') { applyQuality(v); store.set('quality', v); }
+        else if (k === 'weather') { S.rain = v === 'rain'; rain.visible = S.rain; scene.background.copy(S.rain ? SKY_RAIN : SKY); scene.fog.color.copy(scene.background); scene.fog.far = S.rain ? 170 : 260; applyWet(); }
+    });
+}
+$('spd').addEventListener('input', () => { S.target = +$('spd').value; $('spdO').textContent = `${$('spd').value} mph`; });
+$('pause').addEventListener('click', togglePause);
+$('assist').addEventListener('click', () => { S.assist = true; $('assist').setAttribute('aria-pressed', 'true'); $('manual').setAttribute('aria-pressed', 'false'); });
+$('manual').addEventListener('click', () => { S.assist = false; $('assist').setAttribute('aria-pressed', 'false'); $('manual').setAttribute('aria-pressed', 'true'); });
+$('transit').addEventListener('click', () => setTransit(!S.transit));
+$('dump').addEventListener('click', startDump);
+$('reset').addEventListener('click', () => { freshRun(); R.head = baseShift(); for (const b of Object.values(BINS)) { binClear(b); b.d0 = 0; } DUMP.on = false; S.target = 12; setTransit(false); applyConfig(true); });
+// held driving inputs: on-screen pad and keyboard
+for (const b of document.querySelectorAll('.pad button')) {
+    const k = b.dataset.k;
+    const on = e => { e.preventDefault(); IN[k] = true; b.classList.add('on'); if ((k === 'left' || k === 'right') && S.assist && R.v > 0) { /* nudge within assist */ } };
+    const off = () => { IN[k] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+}
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+let stageFocus = false;
+stage.addEventListener('pointerdown', () => { stageFocus = true; });
+document.addEventListener('pointerdown', e => { if (!stage.contains(e.target)) stageFocus = false; });
+function keyOk(e) {
+    if (e.target.closest && e.target.closest('input, textarea, select')) return false;
+    const r = stage.getBoundingClientRect();
+    return stageFocus || (r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.4);
+}
+addEventListener('keydown', e => {
+    if (!keyOk(e)) return;
+    const k = KEYMAP[e.code];
+    if (k) { IN[k] = true; if (e.code.startsWith('Arrow')) e.preventDefault(); }
+    if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) { const i = (CAMS.indexOf(S.cam) + 1) % CAMS.length; pressSeg(document.querySelector('[data-k=cam]'), CAMS[i]); setCam(CAMS[i], true); }
+    if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey) startTour(0);
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) IN[k] = false; });
+addEventListener('blur', () => { for (const k in IN) IN[k] = false; });
+
+// remembered conveniences, and the default quality by device
+{
+    const p = store.get('preset'); if (p && PRESETS[p]) { S.preset = p; pressSeg(document.querySelector('[data-k=preset]'), p); }
+    const q = store.get('quality');
+    S.quality = q === 'fast' || q === 'cinematic' ? q : (matchMedia('(pointer: fine)').matches && innerWidth > 900 ? 'cinematic' : 'fast');
+    pressSeg(document.querySelector('[data-k=quality]'), S.quality);
+}
+
+// ---------- feature cards: each one opens its tour step
+const FEATS = [
+    [1, 'The lance', 'Boom with a gutter broom and its own caster reaches the edge first.'],
+    [2, 'Barrier-riding rollers', 'Tilted polyurethane rollers and a shaped shoe clean the barrier corner.'],
+    [3, 'Bulky-item intake', 'Reel, lip and a hood that lifts for washers and plywood.'],
+    [4, 'Self-supporting floating head', 'Load wheels carry the head and belt foot; ±300 mm side float.'],
+    [5, 'Belt beside the half-cab', '30° cleated incline behind mesh guards; nothing crosses the windshield.'],
+    [6, 'Sort and seal', 'Camera and drop gate send carcasses to a sealed bio bin.'],
+    [7, 'Plow and tamper', 'The bucket fills evenly from the top and compacts itself.'],
+    [8, 'First-person cab', 'Drive from the seat with live head and bucket camera monitors.'],
+    [9, 'Right-shoulder module', 'Verge wing, auger and edge tracking for open shoulders.'],
+    [10, 'Towed trailer option', 'Belt runs on to a walking-floor trailer for storm season.'],
+    [11, 'Unload cycle', 'Rear doors lift and the moving floor walks the load out.'],
+    [12, 'Battery-electric', 'About 400 kWh, e-axles and electric body drives; zero tailpipe.'],
+    [13, 'Curves and ramps', 'Head and lower belt slew ±12° to hold the edge through curves.'],
+    [14, 'Transit fold', 'Lance tips fold up, wing folds, head lifts 600 mm for travel.']
+];
+$('featGrid').innerHTML = FEATS.map(([i, t, x]) => `<div class="feat"><h3>${t}</h3><p>${x}</p><button data-step="${i}">Show me</button></div>`).join('');
+$('featGrid').addEventListener('click', e => {
+    const b = e.target.closest('button[data-step]');
+    if (!b) return;
+    $('demo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    startTour(+b.dataset.step);
+});
+
+// ---------- curve geometry tool (truck frame: origin at the rear tandem, x forward, y toward the edge)
+{
+    const RX = 6.275, SW = [0.3 + RX, 0.6], TRAIL = [3.15 + RX, 1.37], CORNER = [4.4 + RX, 1.37], TIP = [6.35 + RX, 1.37], HINGE = [4.85 + RX, 1.22];
+    const LIM = { s: 0.3, th: 12 * Math.PI / 180 };
+    const gapAt = (pt, R, sg, edge) => ((R - sg * edge) - Math.hypot(pt[0], sg * R - pt[1])) * -sg;
+    const xf = (pt, s, th, pv) => { const dx = pt[0] - pv[0], dy = pt[1] - pv[1], c = Math.cos(th), si = Math.sin(th); return [pv[0] + c * dx - si * dy, pv[1] + s + si * dx + c * dy]; };
+    const head = (pt, s, th) => xf(xf(pt, 0, th, SW), s, 0, SW);
+    function newton2(F, v) {
+        for (let it = 0; it < 30; it++) {
+            const f = F(v), h = 1e-5;
+            const fa = F([v[0] + h, v[1]]), fb = F([v[0], v[1] + h]);
+            const J = [[(fa[0] - f[0]) / h, (fb[0] - f[0]) / h], [(fa[1] - f[1]) / h, (fb[1] - f[1]) / h]];
+            const det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+            if (Math.abs(det) < 1e-12) break;
+            v = [v[0] - (J[1][1] * f[0] - J[0][1] * f[1]) / det, v[1] - (-J[1][0] * f[0] + J[0][0] * f[1]) / det];
+        }
+        return v;
+    }
+    function solve(R, sg, art) {
+        let d = 0, s = 0, th = 0, trim = 0, body;
+        const bodyGap = edge => { let m = 1e9; for (let x = 0; x <= 7.25; x += 0.25) m = Math.min(m, gapAt([x, 1.25], R, sg, edge)); return m; };
+        if (art) { while (bodyGap(1.4 + d) < 0.1 && d < 3) d += 0.01; }
+        const edge = 1.4 + d;
+        body = bodyGap(edge);
+        if (art) {
+            [s, th] = newton2(v => [gapAt(head(TRAIL, v[0], v[1]), R, sg, edge) - 0.025, gapAt(head(CORNER, v[0], v[1]), R, sg, edge) - 0.025], [0, 0]);
+            const root = head(HINGE, s, th), tipH = head(TIP, s, th);
+            for (let it = 0; it < 30; it++) { const g = gapAt(xf(tipH, 0, trim, root), R, sg, edge) - 0.025, g2 = gapAt(xf(tipH, 0, trim + 1e-5, root), R, sg, edge) - 0.025; if (Math.abs(g2 - g) < 1e-12) break; trim -= g / ((g2 - g) / 1e-5); }
+        }
+        const pts = { trail: head(TRAIL, s, th), corner: head(CORNER, s, th), hinge: head(HINGE, s, th) };
+        pts.tip = art ? xf(head(TIP, s, th), 0, trim, pts.hinge) : TIP;
+        const gaps = { trail: gapAt(pts.trail, R, sg, edge), corner: gapAt(pts.corner, R, sg, edge), tip: gapAt(pts.tip, R, sg, edge) };
+        const ok = art ? Math.abs(s) <= LIM.s + 1e-3 && Math.abs(th) <= LIM.th + 1e-4 : Math.max(...Object.values(gaps).map(Math.abs)) < 0.15;
+        return { d, s, th, trim, edge, body, pts, gaps, ok };
+    }
+    const svg = $('cSvg');
+    let sg = 1, art = 1;
+    const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function draw() {
+        const R = +$('cR').value;
+        $('cRo').textContent = `${R} m`;
+        const r = solve(R, sg, art), rig = solve(R, sg, 0);
+        const W = svg.clientWidth || 600, H = svg.clientHeight || 360;
+        const x0 = -3, x1 = 14.5, k = W / (x1 - x0), ymid = 0.9, Y = y => H / 2 - (y - ymid) * k, X = x => (x - x0) * k;
+        const arc = (rad, cy, side) => { let a = ''; for (let x = x0; x <= x1 + 0.01; x += 0.25) { const q = rad * rad - x * x; if (q < 0) continue; const y = cy - side * Math.sqrt(q); a += `${a ? 'L' : 'M'}${X(x).toFixed(1)},${Y(y).toFixed(1)}`; } return a; };
+        const cy = sg * R;
+        const edgeR = R - sg * r.edge, laneR = edgeR + sg * 3.0;
+        const poly = pts => pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+        const truck = [[-2.2, -1.25], [6.5, -1.25], [6.5, 1.25], [-2.2, 1.25]];
+        const hd = (s, th) => [[3.15 + RX, -1.05], [4.5 + RX, -1.05], [4.5 + RX, 1.37], [3.15 + RX, 1.37]].map(p => head(p, s, th));
+        const belt = (s, th) => [[SW[0], -0.05], [3.4 + RX, -0.05], [3.4 + RX, 1.25], [SW[0], 1.25]].map(p => xf(p, 0, th, SW)).map(p => [p[0], p[1] + 0]);
+        const W2 = Math.max(1, k * 0.14);
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = `
+            <path d="${arc(edgeR - sg * 0.3, cy, sg)}" fill="none" stroke="#b3b1a9" stroke-width="${(k * 0.6).toFixed(1)}"/>
+            <path d="${arc(edgeR, cy, sg)}" fill="none" stroke="var(--mute)" stroke-width="2"/>
+            <path d="${arc(laneR, cy, sg)}" fill="none" stroke="#e8b923" stroke-width="2" stroke-dasharray="10 8"/>
+            <path d="${arc(R, cy, sg)}" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 5" opacity=".7"/>
+            <polygon points="${poly(truck)}" fill="var(--bg2)" stroke="var(--ink)" stroke-width="1.5"/>
+            ${art ? `<polygon points="${poly(hd(0, 0))}" fill="none" stroke="var(--mute)" stroke-dasharray="4 4"/><line x1="${X(HINGE[0])}" y1="${Y(HINGE[1])}" x2="${X(TIP[0])}" y2="${Y(TIP[1])}" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="2"/>` : ''}
+            <polygon points="${poly(belt(r.s, r.th))}" fill="#1b1c1e" opacity=".85"/>
+            <polygon points="${poly(hd(r.s, r.th))}" fill="#ff6a13" stroke="var(--ink)" stroke-width="1.2"/>
+            <line x1="${X(r.pts.hinge[0])}" y1="${Y(r.pts.hinge[1])}" x2="${X(r.pts.tip[0])}" y2="${Y(r.pts.tip[1])}" stroke="#01a982" stroke-width="${W2.toFixed(1)}" stroke-linecap="round"/>
+            <circle cx="${X(r.pts.tip[0])}" cy="${Y(r.pts.tip[1])}" r="5" fill="${Math.abs(r.gaps.tip) < 0.15 ? '#01a982' : '#d0161b'}" stroke="var(--ink)"/>
+            <circle cx="${X(SW[0])}" cy="${Y(SW[1])}" r="4" fill="var(--ink)"/>
+            <text x="${X(-2.6)}" y="${Y(2.3) - 4}" fill="var(--mute)" font-size="13" font-family="Archivo, sans-serif">${sg > 0 ? 'Barrier (inside of curve)' : 'Barrier (outside of curve)'}</text>
+            <text x="${X(-2.6)}" y="${Y(-1.25) + 34}" fill="var(--mute)" font-size="13" font-family="Archivo, sans-serif">Truck (front end at right), kingpin dot at the bumper</text>`;
+        const g = v => `${v >= 0 ? '' : '−'}${Math.abs(v * 1000).toFixed(0)} mm`;
+        const deg = v => `${(v * 180 / Math.PI).toFixed(1)}°`;
+        const cards = art ? [
+            [r.ok ? 'ok' : 'no', r.ok ? 'Within limits' : 'Beyond limits', r.ok ? 'lance and head stay on the edge' : 'use transit or head-only here'],
+            ['', deg(r.th), 'head and belt slew (limit ±12°)'],
+            ['', `${(r.s * 1000).toFixed(0)} mm`, 'side-shift (limit ±300 mm)'],
+            ['', deg(r.trim), 'lance trim'],
+            ['', `${(r.d * 1000).toFixed(0)} mm`, 'path offset from assist'],
+            ['', g(rig.gaps.tip), 'tip error if the front were rigid']
+        ] : [
+            [rig.ok ? 'ok' : 'no', rig.ok ? 'Holds the edge' : 'Loses the edge', sg > 0 ? 'rigid front swings away from the barrier' : 'rigid front swings into the barrier'],
+            ['', g(rig.gaps.tip), 'lance tip gap (negative is into the barrier)'],
+            ['', g(rig.gaps.corner), 'mouth corner gap'],
+            ['', g(rig.gaps.trail), 'trailing roller gap']
+        ];
+        $('cStats').innerHTML = cards.map(([c, b, sp]) => `<div class="${c}"><b>${esc(b)}</b><span>${esc(sp)}</span></div>`).join('');
+    }
+    $('cR').addEventListener('input', draw);
+    for (const [id, set] of [['cDir', v => { sg = +v; }], ['cArt', v => { art = +v; }]]) {
+        $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; set(b.dataset.v); for (const x of $(id).querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); draw(); });
+    }
+    const cro = new ResizeObserver(draw);
+    cro.observe($('cFig'));
+}
+
+// ---------- gallery
+const SHOTS = [
+    ['hero.jpg', 'Left shoulder, Option A: the battery-electric rig, belt climbing beside the half-cab with a washer and a plywood sheet on the 30° incline.'],
+    ['bucket_fill.jpg', 'The open bucket mid-shift: the plow drops debris where the pile is lowest; the tamper waits on its rails.'],
+    ['side_elevation_annotated.jpg', 'Side elevation from the traffic side, main parts named.'],
+    ['plan_annotated.jpg', 'Plan view: debris ahead, a clean shoulder behind.'],
+    ['lance_closeup.jpg', 'Barrier module: lance on its own caster, gutter broom and guide rollers.'],
+    ['transit_fold.jpg', 'Transit: lance tips folded up to vertical and the head lifted 600 mm for ramps and travel.'],
+    ['driver_view.jpg', 'Driver view from the offset half-cab.'],
+    ['variantB_trailer.jpg', 'Option B: the belt runs over the deck to a plow above an open walking-floor trailer.'],
+    ['right_hero.jpg', 'Right shoulder: head side-shifted to the pavement edge with the verge module.'],
+    ['right_verge_closeup.jpg', 'Verge module: fold-out wing, auger, edge-tracking wheel and broom.'],
+    ['right_plan.jpg', 'Right shoulder plan view: the wing reaches about a metre onto the gravel.']
+];
+const gal = $('gal');
+gal.innerHTML = SHOTS.map(([f, c]) => `<figure><img src="trashlancer/img/${f}" alt="${c.replace(/"/g, '&quot;')}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('');
+const go = d => { const w = gal.firstElementChild.getBoundingClientRect().width + 14; gal.scrollBy({ left: d * w, behavior: 'smooth' }); };
+$('gp').addEventListener('click', () => go(-1));
+$('gn').addEventListener('click', () => go(1));
+gal.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+$('print').addEventListener('click', () => window.print());
+}
+</script>
+</body>
+</html>
