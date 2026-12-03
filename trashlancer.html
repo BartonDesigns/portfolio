@@ -58,7 +58,12 @@ p { margin: 0 0 14px; max-width: 70ch; }
 .bar a { color: var(--ink); text-decoration: none; font: 600 14px var(--body); white-space: nowrap; }
 .bar .home { font-family: var(--head); font-weight: 700; flex: none; }
 .bar nav { display: flex; gap: 16px; overflow-x: auto; margin-left: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
-.bar nav a { color: var(--mute); padding: 8px 0; }
+.bar nav a { color: var(--mute); padding: 8px 0; flex: none; }
+.bar nav::-webkit-scrollbar { display: none; }
+@media (max-width: 760px) {
+    .bar { gap: 12px; }
+    .bar nav { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); padding: 0 24px 0 10px; }
+}
 .bar nav a:hover, .bar nav a:focus-visible { color: var(--ink); }
 .intro { padding-top: clamp(28px, 4vw, 56px); padding-bottom: 22px; }
 .intro .kicker { color: var(--or-ink); font-weight: 700; font-size: 14px; margin-bottom: 10px; }
