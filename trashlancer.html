@@ -138,6 +138,7 @@ kbd { font: 600 12px var(--head); border: 1px solid var(--line); border-bottom-w
 .feat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; }
 .feat p { font-size: 15px; color: var(--mute); flex: 1; }
 .feat button { align-self: flex-start; min-height: 40px; }
+.showme { min-height: 40px; background: var(--teal); border-color: var(--teal); color: #04140f; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px 32px; }
 .part { border-top: 3px solid var(--or); padding-top: 10px; }
 .part.t { border-top-color: var(--teal); }
@@ -221,7 +222,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#fixes">Revision 2</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
+        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
     </nav>
 </header>
 
@@ -307,23 +308,30 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <div class="grid" id="featGrid"></div>
 </div></section>
 
-<section class="band" id="fixes"><div class="wrap">
-    <h2>Revision 2: two weak spots, fixed</h2>
+<section class="band" id="design"><div class="wrap">
+    <h2>Built around the driver, the axle and the belt</h2>
     <div class="cols">
-        <div class="part"><h3>The driver can see the road</h3>
-            <p>Version 1 ran the conveyor up and over a full-width cab, which put the belt across the left half of the windshield. Now the cab is a narrow offset half-cab on the right, as on crane carriers, and the belt climbs beside it behind see-through mesh guards.</p>
+        <div class="part"><h3>A clear view from the seat</h3>
+            <p>The cab is a narrow offset half-cab on the right, as on crane carriers, and the belt climbs beside it behind see-through mesh guards, so nothing crosses the windshield.</p>
             <ul><li>Straight ahead and the whole right side are open glass, with a low chin window down at the head.</li>
             <li>A mast camera on the front-left corner and a bucket camera feed the dash monitors.</li>
-            <li>With no cab to clear, the incline drops from 44° to 30°, so washers and plywood ride up instead of tumbling.</li></ul></div>
-        <div class="part"><h3>The head carries its own weight</h3>
-            <p>A 6.4 m reach hanging off the front axle was the biggest engineering risk. Now the head rolls on its own load wheels, and the conveyor foot sits on a slide saddle on the head, so those wheels carry the belt too.</p>
-            <ul><li>The lance tip has its own caster, so the boom no longer cantilevers.</li>
-            <li>The push links only set height and transmit thrust; the front axle sees a drawbar load, not a dead weight.</li>
-            <li>Transit mode lifts the head off the road for travel between work sites.</li></ul></div>
+            <li>Running the belt beside the cab keeps the incline at a gentle 30°.</li></ul></div>
+        <div class="part"><h3>A head that carries itself</h3>
+            <p>The head rolls on its own load wheels, and the conveyor foot sits on a slide saddle on the head, so those wheels carry the belt too. The lance tip rides on its own caster.</p>
+            <ul><li>The push links only set height and transmit thrust; the front axle sees a drawbar load, not a dead weight.</li>
+            <li>Transit mode folds the lance and lifts the head off the road for travel between work sites.</li></ul></div>
+        <div class="part"><h3>Nothing rolls back down the belt</h3>
+            <p>A washer or a tire on a 30° incline wants to tip and tumble back. Five things stop it:</p>
+            <ul><li><b>Deep pockets.</b> 300 mm rubber flights with steel cores every 0.9 m, so every item rides in a pocket with a flight pushing from behind.</li>
+            <li><b>Hold-down gates.</b> Three weighted rubber rollers hang over the incline just above the flights. They ride up and over tall items and press them into their pocket.</li>
+            <li><b>Sidewalls.</b> Full-height mesh guards keep items from sliding off the sides.</li>
+            <li><b>Bulky mode.</b> When the sensors see a bulky item on the incline, the belt drops to half speed while the truck crawls.</li>
+            <li><b>Backstop and brake.</b> A ratchet backstop on the head pulley and a spring-applied motor brake stop the belt from running backward if it stops or loses power.</li></ul>
+            <p><button data-step="5" class="showme">Show me on the belt</button></p></div>
     </div>
     <div class="cols" style="margin-top:20px">
-        <figure><img src="trashlancer/img/driver_view_before.jpg" alt="Version 1 driver view, conveyor underside blocking the left windshield" loading="lazy"><figcaption>Version 1: the belt crosses the windshield.</figcaption></figure>
-        <figure><img src="trashlancer/img/driver_view.jpg" alt="Revision 2 driver view from the offset half-cab, road and barrier gutter visible through the mesh guard" loading="lazy"><figcaption>Revision 2: half-cab on the right, belt beside you behind a mesh guard.</figcaption></figure>
+        <figure><img src="trashlancer/img/driver_view.jpg" alt="Driver view from the offset half-cab, road and barrier gutter visible through the mesh guard" loading="lazy"><figcaption>From the half-cab: road, barrier gutter and head in view.</figcaption></figure>
+        <figure><img src="trashlancer/img/hero.jpg" alt="Washer and plywood riding the cleated incline under the hold-down gates" loading="lazy"><figcaption>A washer and a plywood sheet riding their pockets under the hold-down gates.</figcaption></figure>
     </div>
 </div></section>
 
@@ -346,7 +354,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <div class="toolctl">
             <div><label class="lbl" for="cR">Curve radius (truck path)</label><div class="row2"><input id="cR" type="range" min="30" max="400" step="5" value="80"><output id="cRo">80 m</output></div></div>
             <div><span class="lbl">Curve bends</span><div class="seg" id="cDir"><button data-v="1" aria-pressed="true">Toward the barrier</button><button data-v="-1">Away from the barrier</button></div></div>
-            <div><span class="lbl">Front end</span><div class="seg" id="cArt"><button data-v="1" aria-pressed="true">Slewing head</button><button data-v="0">Rigid (version 1)</button></div></div>
+            <div><span class="lbl">Front end</span><div class="seg" id="cArt"><button data-v="1" aria-pressed="true">Slewing head</button><button data-v="0">Rigid front, for comparison</button></div></div>
         </div>
         <div class="fig2" id="cFig"><svg id="cSvg" role="img" aria-label="Plan view of the rig in a curve"></svg></div>
         <div class="cstats" id="cStats"></div>
@@ -383,7 +391,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <li>Charge overnight at the maintenance yard: about 5 hours at 80 kW. An unload stop at a transfer station with a fast charger adds a midday top-up; the demo models this.</li>
             <li>Four frame-mounted packs between the axles, e-axles on the rear tandem, and a power-electronics pod where an engine would sit, under the belt beside the cab.</li>
             <li>The pack weighs on the order of 2.5 tonnes, which comes out of payload. Phase 1 sizes it against a real route's energy data.</li>
-            <li><b>Chassis partner.</b> The fastest route is an existing battery-electric refuse or vocational chassis. A Tesla collaboration is also worth pursuing: the Semi is rated at 1.7 kWh per mile fully loaded and charges at up to 1.2 MW<sup><a href="#r16">16</a></sup>. It is a tractor, though, so a Tesla version means a custom straight-truck chassis built from Semi drive units and packs, a bigger engineering ask.</li></ul></div>
+            <li><b>Chassis partner.</b> The fastest route is an existing battery-electric refuse or vocational chassis. A Tesla collaboration is also worth pursuing: the Semi is rated at 1.7 kWh per mile fully loaded and charges at up to 1.2 MW<sup><a href="#r16">16</a></sup>. It is a tractor, though, so a Tesla-based build means a custom straight-truck chassis built from Semi drive units and packs, a bigger engineering ask.</li></ul></div>
     </div>
     <div class="cols" style="margin-top:18px">
         <div class="part t"><h3>It is where public fleets are heading</h3><p>California's Advanced Clean Fleets rule moves state and local government fleets to zero-emission truck purchases; CARB's 2025 amendments pushed the 100% purchase requirement to 2030<sup><a href="#r17">17</a></sup>. Caltrans is already buying 18 battery-electric street sweepers and studying how they perform in service<sup><a href="#r18">18</a></sup>.</p></div>
@@ -577,16 +585,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- debris catalogue: loose volume m3, mass kg, height m
 const TYPES = {
-    leaves: { v: 0.06, m: 2.5, h: 0.08, cat: 'Leaves' },
-    can: { v: 0.002, m: 0.015, h: 0.07, cat: 'Litter' },
-    bottle: { v: 0.003, m: 0.03, h: 0.08, cat: 'Litter' },
-    bag: { v: 0.015, m: 0.08, h: 0.1, cat: 'Litter' },
-    cup: { v: 0.002, m: 0.01, h: 0.1, cat: 'Litter' },
-    brush: { v: 0.35, m: 6, h: 0.35, cat: 'Brush' },
-    plywood: { v: 0.06, m: 25, h: 0.02, cat: 'Bulky', bulky: true },
-    tire: { v: 0.04, m: 9, h: 0.12, cat: 'Bulky', bulky: true },
-    washer: { v: 0.33, m: 70, h: 0.7, cat: 'Bulky', bulky: true },
-    carcass: { v: 0.12, m: 55, h: 0.36, cat: 'Roadkill', bio: true }
+    leaves: { v: 0.06, m: 2.5, h: 0.08, L: 0.25, cat: 'Leaves' },
+    can: { v: 0.002, m: 0.015, h: 0.07, L: 0.07, cat: 'Litter' },
+    bottle: { v: 0.003, m: 0.03, h: 0.08, L: 0.12, cat: 'Litter' },
+    bag: { v: 0.015, m: 0.08, h: 0.1, L: 0.2, cat: 'Litter' },
+    cup: { v: 0.002, m: 0.01, h: 0.1, L: 0.07, cat: 'Litter' },
+    brush: { v: 0.35, m: 6, h: 0.35, L: 0.4, cat: 'Brush' },
+    plywood: { v: 0.06, m: 25, h: 0.02, L: 0.05, D: [1.22, 0.61], cat: 'Bulky', bulky: true, rigid: true, onTop: true },
+    tire: { v: 0.04, m: 9, h: 0.12, L: 0.35, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true },
+    washer: { v: 0.33, m: 70, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true },
+    carcass: { v: 0.12, m: 55, h: 0.36, L: 0.62, D: [0.62, 0.25], cat: 'Roadkill', bio: true, rigid: true }
 };
 const CATS = ['Leaves', 'Litter', 'Brush', 'Bulky', 'Roadkill'];
 const PRESETS = {
@@ -606,7 +614,7 @@ const S = { mode: 'left', variant: 'A', preset: 'mixed', target: 12, ts: 1, cam:
 const IN = { up: false, down: false, left: false, right: false };
 let R;
 function freshRun() {
-    R = { kwh: 400, kw: 0, x: -6, v: 0, drift: 0, nudge: 0, steer: 0, head: 0, hood: 0, dist: 0, t: 0, bio: 0, bioN: 0, items: 0, mass: 0, miss: 0, trips: 0,
+    R = { beltS: 0, bv: 2.0, kwh: 400, kw: 0, x: -6, v: 0, drift: 0, nudge: 0, steer: 0, head: 0, hood: 0, dist: 0, t: 0, bio: 0, bioN: 0, items: 0, mass: 0, miss: 0, trips: 0,
         cat: Object.fromEntries(CATS.map(c => [c, 0])), spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0 };
 }
 freshRun();
@@ -731,8 +739,6 @@ function buildEnv() {
     far.receiveShadow = true;
     if (S.mode === 'left') {
         env.add(extrude([[BT, 0], [BT, 0.075], [BT + 0.18, 0.33], [BT + 0.225, 0.9], [BT + 0.375, 0.9], [BT + 0.42, 0.33], [BT + 0.6, 0.075], [BT + 0.6, 0]], ENV_LEN, MT.concrete));
-        const opp = new THREE.Mesh(new THREE.PlaneGeometry(ENV_LEN, 14), roadMat);
-        opp.rotation.x = -Math.PI / 2; opp.position.copy(P(ENV_LEN / 2, 10.6, -0.002)); opp.receiveShadow = true; env.add(opp);
         far.position.set(ENV_LEN / 2, -0.32, 0);
     } else {
         env.add(extrude([[0, -0.001], [-1.6, -0.12]], ENV_LEN, MT.gravel));
@@ -958,6 +964,8 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     N.hoodRot0 = N.REEL_HOOD.rotation.z;
     N.plateY0 = N.TAMPER_PLATE.position.y;
     N.doorsY0 = N.Bucket_Rear_Doors ? N.Bucket_Rear_Doors.position.y : 0;
+    modelRoot.traverse(o => { if (o.isMesh && /^(Cleat|Holddown_Roller|Holddown_Arm)/.test(o.name)) o.visible = false; });
+    N.pulleys = ['Head_Pulley', 'Foot_Pulley'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
     N.cab = ['Cab', 'Cab_Stripe', 'Windshield', 'Chin_Window', 'Side_Window_R', 'Side_Window_L', 'Cab_Beacon_Bar', 'Sensor_Mast', 'Lidar_Camera_Pod'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
     $('load').remove();
     ready = true;
@@ -1019,6 +1027,26 @@ function binSurface(b) {
     b.surf.geometry.computeBoundingSphere();
     b.surf.visible = any && binNow() === b;
 }
+function footprint(b, x, y, D) {
+    const [i0, j0] = cellOf(b, x - D[0], y - D[1]), [i1, j1] = cellOf(b, x + D[0], y + D[1]);
+    const out = [];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) out.push(i * b.ny + j);
+    return out;
+}
+function binDepositRigid(b, x, y, T) {
+    const cells = footprint(b, x, y, T.D);
+    let base = 0;
+    for (const q of cells) base = Math.max(base, b.H[q]);
+    const thick = Math.max(T.h, 0.05);
+    for (const q of cells) b.H[q] = Math.max(b.H[q], base + thick * 0.92);
+    binVol(b);
+    b.tamp.since += T.v;
+    for (let n = b.items.length - 1; n >= 0; n--) {
+        const it = b.items[n];
+        if (!it.rigid && b.floor + b.H[it.k] - (it.z + it.h) > 0.3) { rig.remove(it.holder); b.items.splice(n, 1); }
+    }
+    return b.floor + base;
+}
 function binDeposit(b, x, y, vol) {
     const [i, j] = cellOf(b, x, y), k = i * b.ny + j;
     const z = b.floor + b.H[k];
@@ -1042,7 +1070,7 @@ function binDeposit(b, x, y, vol) {
     b.tamp.since += vol;
     for (let n = b.items.length - 1; n >= 0; n--) {
         const it = b.items[n];
-        if (b.floor + b.H[it.k] - (it.z + it.h) > 0.3 || b.items.length > 380) { rig.remove(it.holder); b.items.splice(n, 1); }
+        if ((!it.rigid && b.floor + b.H[it.k] - (it.z + it.h) > 0.3) || b.items.length > 380) { rig.remove(it.holder); b.items.splice(n, 1); }
     }
     return z;
 }
@@ -1085,7 +1113,10 @@ function binStep(b, dt) {
                 }
                 for (const it of b.items) {
                     const cx = b.x0 + (Math.floor(it.k / b.ny) + 0.5) * b.cw;
-                    if (Math.abs(cx - T.x) < 0.6) { it.z = b.floor + (it.z - b.floor) * 0.64; it.holder.position.copy(P(it.lx, it.ly, it.z)); }
+                    if (Math.abs(cx - T.x) < 0.6 && !it.rigid) { it.z = b.floor + (it.z - b.floor) * 0.64; it.holder.position.copy(P(it.lx, it.ly, it.z)); }
+                }
+                for (const it of b.items) {
+                    if (it.rigid && it.cells) for (const q of it.cells) b.H[q] = Math.max(b.H[q], it.z + it.h * 0.92 - b.floor);
                 }
                 binVol(b);
                 binSurface(b);
@@ -1189,13 +1220,17 @@ function step(dt) {
     const [y0, y1] = pickSpan();
     const bin = binNow();
     let limit = S.target * MPH, why = '';
-    let bulkyNear = false, beltMass = 0;
+    let bulkyNear = false, beltMass = 0, bulkyOnIncline = false;
     if (!S.transit) for (const d of debris) {
         if (d.phase === 0 && d.T.bulky && d.x - lip > -0.5 && d.x - lip < 9 && d.y >= y0 && d.y <= y1) bulkyNear = true;
-        if (d.phase === 1 && d.T.bulky && d.t < 1.2) bulkyNear = true;
+        if (d.phase === 1 && d.T.bulky && d.t < (d.dur || 0.4) + 0.8) bulkyNear = true;
         if (d.phase === 1) beltMass += d.T.m;
+        if (d.phase === 1 && d.T.bulky && d.bs !== undefined && d.bs < L1) bulkyOnIncline = true;
     }
-    if (bulkyNear) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item: hood up, crawling'; }
+    R.bv = (S.transit || DUMP.on) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
+    R.beltS += R.bv * dt;
+    if (bulkyOnIncline) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item climbing: belt at half speed, hold-down gates riding on it'; }
+    else if (bulkyNear) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item: hood up, crawling'; }
     else if (beltMass > 140) { limit = Math.min(limit, 5 * MPH); why = 'Belt loaded: slowing'; }
     if (DUMP.on) { limit = 0; why = S.variant === 'A' ? 'Unloading, plus a 15-minute fast-charge top-up' : 'Swapping the trailer, plus a fast-charge top-up'; }
     if (R.kwh < 40 && !DUMP.on) { why = 'Battery low: head back to charge'; limit = Math.min(limit, 8 * MPH); }
@@ -1246,19 +1281,46 @@ function step(dt) {
         if (d.phase === 0 && d.x <= lip) {
             if (S.transit || R.headLift > 0.05 || R.fold > 0.05) { d.phase = 9; continue; }
             if (!R.full && d.y >= y0 && d.y <= y1) {
-                d.phase = 1; d.t = 0; d.ly0 = d.y - R.drift; d.lyB = K.CCY + (d.T.h < 0.3 ? rnd(-0.38, 0.38) : 0);
+                d.phase = 1; d.t = 0; d.ly0 = d.y - R.drift; d.lyB = K.CCY + (d.T.rigid ? 0 : (d.T.h < 0.3 ? rnd(-0.38, 0.38) : 0));
+                // the funnel walls square a rigid item to the belt; mass sets how long the reel and walls take to turn it
+                d.dur = d.T.rigid ? 0.5 + d.T.m / 45 : 0.4;
+                if (d.T.rigid) {
+                    const hw = d.T.D[1] + 0.03;
+                    d.ly0 = clamp(d.ly0, K.MY0 + R.head + hw, K.MY1 + R.head - hw);
+                    d.yaw0 = d.mesh.rotation.y;
+                    d.yaw1 = Math.round(d.yaw0 / Math.PI) * Math.PI;
+                }
             } else { d.phase = 9; R.miss++; }
         }
         if (d.phase === 1) {
             d.t += dt;
             const T = d.T;
             let lx, ly, lz, tilt = 0;
-            if (d.t < 0.4) {
-                const u = d.t / 0.4;
-                lx = K.LIP + (K.FX - K.LIP) * u; ly = d.ly0 + (d.lyB - d.ly0) * u;
+            if (d.t < d.dur) {
+                const u = d.t / d.dur;
+                const e = u * u * (3 - 2 * u);
+                lx = K.LIP + (K.FX - K.LIP) * u; ly = d.ly0 + (d.lyB - d.ly0) * (T.rigid ? e : u);
+                if (T.rigid) d.mesh.rotation.y = d.yaw0 + (d.yaw1 - d.yaw0) * Math.min(1, e * 1.25);
                 lz = d.z + (K.FZ + K.BT / 2 - d.z) * u + (T.bulky ? 0 : 0.25 * Math.sin(u * Math.PI));
             } else {
-                const s = K.BV * (d.t - 0.4);
+                if (d.k0 === undefined) {
+                    // pick the flight that will push this item: the next one coming up past the foot
+                    const m = ((R.beltS % PITCH) + PITCH) % PITCH;
+                    d.off = 0.03 + (T.onTop ? 0.05 : T.L);
+                    d.c0 = m - PITCH;
+                    if (d.c0 + d.off > 0.05) d.c0 -= PITCH;
+                    // reserve belt space: a long sheet spans several pockets, so wait for the next clear flight
+                    d.occ = T.rigid ? T.D[0] : T.L;
+                    for (let tries = 0; tries < 6; tries++) {
+                        const sNew = d.c0 + d.off;
+                        const clash = debris.some(o => o !== d && o.phase === 1 && o.bs !== undefined && Math.abs((o.bs) - sNew) < (o.occ || o.T.L) + d.occ + 0.08);
+                        if (!clash) break;
+                        d.c0 -= PITCH;
+                    }
+                    d.k0 = R.beltS;
+                }
+                const s = Math.max(0, R.beltS - d.k0 + d.c0 + d.off);
+                d.bs = s;
                 ly = d.lyB;
                 if (s < L1) {
                     const u = s / L1;
@@ -1274,16 +1336,20 @@ function step(dt) {
                             R.items++; R.mass += T.m; R.cat[T.cat]++; R.bio += T.v; R.bioN++;
                             continue;
                         }
-                        d.phase = 2; d.t = 0; d.fx = clamp(lx + rnd(-0.25, 0.25), bin.x0 + 0.15, bin.x1 - 0.15);
-                        d.fy0 = ly; d.fy = rnd(bin.y0 + 0.2, bin.y1 - 0.2);
-                        d.fz = binDeposit(bin, d.fx, d.fy, T.v);
+                        d.phase = 2; d.t = 0;
+                        const hx = T.rigid ? T.D[0] + 0.05 : 0.15, hy2 = T.rigid ? T.D[1] + 0.05 : 0.2;
+                        d.fx = clamp(lx + (T.rigid ? 0 : rnd(-0.25, 0.25)), bin.x0 + hx, bin.x1 - hx);
+                        d.fy0 = ly; d.fy = T.rigid ? clamp(ly + rnd(-0.5, 0.5), bin.y0 + hy2, bin.y1 - hy2) : rnd(bin.y0 + 0.2, bin.y1 - 0.2);
+                        d.fz = T.rigid ? binDepositRigid(bin, d.fx, d.fy, T) : binDeposit(bin, d.fx, d.fy, T.v);
                         const [ci, cj] = cellOf(bin, d.fx, d.fy);
                         d.k = ci * bin.ny + cj;
+                        d.cells = T.rigid ? footprint(bin, d.fx, d.fy, T.D) : null;
                         d.bin = bin;
                     }
                 }
             }
             if (d.phase === 1) {
+                if (T.onTop && d.bs !== undefined) { lx += Math.sin(tilt) * FH; lz += Math.cos(tilt) * FH; }
                 d.holder.position.copy(P(R.x + lx, R.drift + ly, lz));
                 d.holder.rotation.set(0, 0, -tilt);
             }
@@ -1294,14 +1360,15 @@ function step(dt) {
         d.t += dt;
         const u = Math.min(1, d.t / 0.55), b2 = d.bin, top = K.TZ + K.BT / 2 + 0.2;
         d.holder.position.copy(P(R.x + d.fx, R.drift + d.fy0 + (d.fy - d.fy0) * u, top + (d.fz - top) * u * u));
-        d.holder.rotation.set(0, d.t * 3, u * 0.6);
+        if (d.T.rigid) d.holder.rotation.set(0, 0, 0);
+        else d.holder.rotation.set(0, d.t * 3, u * 0.6);
         if (u >= 1) {
             d.phase = 8;
             dGroup.remove(d.holder);
             rig.add(d.holder);
             d.holder.position.copy(P(d.fx, d.fy, d.fz));
             d.holder.visible = binNow() === b2;
-            b2.items.push({ holder: d.holder, k: d.k, z: d.fz, h: d.T.h, lx: d.fx, ly: d.fy });
+            b2.items.push({ holder: d.holder, k: d.k, z: d.fz, h: d.T.h, lx: d.fx, ly: d.fy, rigid: !!d.T.rigid, cells: d.cells || null });
             R.items++; R.mass += d.T.m; R.cat[d.T.cat]++;
             binSurface(b2);
             if (b2.vol >= b2.geo * 0.9) R.full = true;
@@ -1322,6 +1389,69 @@ function step(dt) {
     else { R.status = R.v > 0.5 ? 'Collecting' : 'Stopped'; R.lvl = ''; }
 }
 
+// ---------- moving belt: rubber flights, hold-down gates, pulleys
+const PITCH = 0.9, FH = 0.3, GATES = [1.4, 4.6, 6.3];
+const DIR = new THREE.Vector2(K.TX - K.FX, K.TZ - K.FZ).normalize();
+function beltPoint(s) {
+    // surface point and tilt (rig-local blender x, z) at belt distance s from the foot
+    if (s < L1) return [K.FX + DIR.x * s + Math.sin(TILT) * K.BT / 2, K.FZ + DIR.y * s + Math.cos(TILT) * K.BT / 2, TILT];
+    return [K.TX - (s - L1), K.TZ + K.BT / 2, 0];
+}
+const flightMat = new THREE.MeshStandardMaterial({ color: 0x3b3f43, roughness: 0.75 });
+const FLN = 30;
+const flights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, FH, 1.24), flightMat, FLN);
+flights.castShadow = true;
+flights.frustumCulled = false;
+rig.add(flights);
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+function updateFlights() {
+    const end = L1 + (K.TX - (S.variant === 'A' ? K.HA : K.HB)) - 0.1;
+    const m = ((R.beltS % PITCH) + PITCH) % PITCH;
+    for (let i = 0; i < FLN; i++) {
+        const sv = m + i * PITCH;
+        if (sv > end) { tmpM.compose(ZERO, tmpQ.identity(), ZERO); flights.setMatrixAt(i, tmpM); continue; }
+        const [x, z, t] = beltPoint(sv);
+        const pos = P(x + Math.sin(t) * FH / 2, K.CCY, z + Math.cos(t) * FH / 2);
+        tmpQ.setFromEuler(tmpE.set(0, 0, -t));
+        tmpM.compose(pos, tmpQ, ONE);
+        flights.setMatrixAt(i, tmpM);
+    }
+    flights.instanceMatrix.needsUpdate = true;
+}
+const gateRollers = GATES.map(sg => {
+    const g = { s: sg, h: 0.42, roll: new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.22, 20).rotateX(Math.PI / 2), MT.black), arms: [] };
+    for (let k = 0; k < 2; k++) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8), MT.trim); g.arms.push(a); rig.add(a); }
+    g.roll.castShadow = true;
+    rig.add(g.roll);
+    return g;
+});
+const UPV = new THREE.Vector3(0, 1, 0);
+function updateGates(dt) {
+    for (const g of gateRollers) {
+        let want = 0.42;
+        for (const d of debris) {
+            if (d.phase !== 1 || d.bs === undefined || d.bs >= L1) continue;
+            if (Math.abs(d.bs - g.s) < d.T.L + 0.14) want = Math.max(want, d.T.h + (d.T.onTop ? FH : 0) + 0.12);
+        }
+        g.h += (want - g.h) * Math.min(1, dt * 10);
+        const [x, z, t] = beltPoint(g.s);
+        const nx = Math.sin(t), nz = Math.cos(t);
+        const rc = P(x + nx * g.h, K.CCY, z + nz * g.h);
+        g.roll.position.copy(rc);
+        g.spin = (g.spin || 0) - R.bv * dt / 0.12;
+        g.roll.rotation.set(0, 0, -t + g.spin);
+        const [px, pz] = beltPoint(g.s - 0.55);
+        g.arms.forEach((a, k) => {
+            const y = k ? K.CCY + 0.63 : K.CCY - 0.63;
+            const p0 = P(px + nx * 1.15, y, pz + nz * 1.15), p1 = P(x + nx * g.h, y, z + nz * g.h);
+            const d = p1.clone().sub(p0);
+            a.position.copy(p0).addScaledVector(d, 0.5);
+            a.scale.set(1, d.length(), 1);
+            a.quaternion.setFromUnitVectors(UPV, d.normalize());
+        });
+    }
+}
+
 // ---------- per-frame visuals
 function sync(dtReal) {
     rig.position.copy(P(R.x, R.drift, 0));
@@ -1339,6 +1469,11 @@ function sync(dtReal) {
         N.REEL.rotation.z -= 2 * Math.PI * 1.6 * dtReal * spin * run;
         if (N.BROOM) N.BROOM.rotateY(9.4 * dtReal * spin * run);
         if (N.BROOM_R) N.BROOM_R.rotateY(-9.4 * dtReal * spin * run);
+    }
+    if (ready) {
+        updateFlights();
+        updateGates(dtReal * run);
+        if (N.pulleys) for (const pu of N.pulleys) pu.rotateY(-R.bv * dtReal * run / 0.2);
     }
     if (wheel) { wheel.rotation.set(0, Math.PI / 2, 0); wheel.rotateX(-0.9); wheel.rotateZ(R.steer * 1.6); }
     env.position.x = Math.floor((R.x - 200) / 60) * 60;
@@ -1468,7 +1603,7 @@ const TOUR = [
     { t: 'Riding the barrier', x: 'Three polyurethane rollers are tilted to match the barrier\'s lower slope and held on with constant hydraulic force. A UHMW shoe shaped like the barrier toe runs about 25 mm off the face, so the corner where debris piles up gets cleaned.', hl: ['Guide_Roller', 'Barrier_Shoe'], cam: (X) => [P(X + 7.5, 4.3 + R.drift, 2.1), P(X + 4.6, 2.75 + R.drift, 0.2)], mode: 'left' },
     { t: 'The intake', x: 'A 2.4 m mouth with a hardened lip on skid shoes. A six-bar reel with rubber tines rolls material back onto the belt. When the sensors see something bulky, the hood lifts for about 1.9 m of clearance and the truck crawls at 3 mph.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar'], act: () => { FORCE.hood = 6; }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
     { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the conveyor foot, which rests on a slide saddle. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
-    { t: 'Belt beside the cab', x: 'The 1.3 m cleated belt climbs 30° beside a narrow offset half-cab, behind see-through mesh guards. Nothing crosses the windshield, and the shallow angle lets washers and plywood ride up instead of tumbling.', hl: ['Conveyor_Incline', 'Incline_Wall', 'Cab', 'Windshield', 'Chin_Window'], cam: (X, hy, s) => [P(X + 6, hy + s * 9, 4.5), P(X + 0.5, hy, 1.8)] },
+    { t: 'Rubber flights carry everything up', x: 'The 1.3 m belt climbs 30° beside the half-cab. Every 0.9 m a 300 mm rubber flight forms a pocket, and each item rides in a pocket with a flight pushing it from behind. Three weighted hold-down rollers ride up and over tall items and press them into their pocket. When something bulky is on the incline the belt drops to half speed, and a backstop on the head pulley stops it from ever running backward. Watch a bulky item climb.', hl: ['Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('washer', lip + 1.4, 2.4); makeItem('plywood', lip + 5, 1.5); makeItem('tire', lip + 8.5, 2.6); }, cam: (X, hy, s) => [P(X + 3.2, hy + s * 4.6, 5.4), P(X + 0.6, K.CCY + R.drift, 1.6)] },
     { t: 'Sort and seal', x: 'A camera at the top of the incline flags carcasses and biohazards. A drop gate sends them into a sealed, lined bio bin, so roadkill never mixes with general waste.', hl: ['Sort_Camera', 'BioBin', 'Head_Pulley'], cam: (X, hy, s) => [P(X - 1, hy + s * 6, 6.5), P(X - 2.9, hy, 3.2)] },
     { t: 'The bucket fills from the top', x: 'A plow rides the belt and pushes debris off wherever the pile is lowest, so the bucket fills evenly. When the pile gets high, the tamper plate rolls over it and presses it down. Watch a tamp cycle now.', hl: ['Plow', 'Tamper', 'Bucket_Wall'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
     { t: 'The driver\'s seat', x: 'First person, from the half-cab. The road ahead and the barrier gutter are in direct view through the windshield and chin window. The dash monitors show the head camera and the bucket camera live. Try steering with ◀ ▶.', camName: 'cab' },
@@ -1651,7 +1786,7 @@ const FEATS = [
     [2, 'Barrier-riding rollers', 'Tilted polyurethane rollers and a shaped shoe clean the barrier corner.'],
     [3, 'Bulky-item intake', 'Reel, lip and a hood that lifts for washers and plywood.'],
     [4, 'Self-supporting floating head', 'Load wheels carry the head and belt foot; ±300 mm side float.'],
-    [5, 'Belt beside the half-cab', '30° cleated incline behind mesh guards; nothing crosses the windshield.'],
+    [5, 'Flights and hold-down gates', 'Rubber flights carry items up; rollers and a backstop stop rollback.'],
     [6, 'Sort and seal', 'Camera and drop gate send carcasses to a sealed bio bin.'],
     [7, 'Plow and tamper', 'The bucket fills evenly from the top and compacts itself.'],
     [8, 'First-person cab', 'Drive from the seat with live head and bucket camera monitors.'],
@@ -1663,6 +1798,7 @@ const FEATS = [
     [14, 'Transit fold', 'Lance tips fold up, wing folds, head lifts 600 mm for travel.']
 ];
 $('featGrid').innerHTML = FEATS.map(([i, t, x]) => `<div class="feat"><h3>${t}</h3><p>${x}</p><button data-step="${i}">Show me</button></div>`).join('');
+document.querySelectorAll('.showme').forEach(b => b.addEventListener('click', () => { $('demo').scrollIntoView({ behavior: 'smooth', block: 'start' }); startTour(+b.dataset.step); }));
 $('featGrid').addEventListener('click', e => {
     const b = e.target.closest('button[data-step]');
     if (!b) return;

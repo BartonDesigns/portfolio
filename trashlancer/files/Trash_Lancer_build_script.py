@@ -98,6 +98,7 @@ M = {
     "pole": mat("Pole_Galv", srgb("#8d9297"), 0.4, 0.7),
     "chev": mat("Chevron_Black", srgb("#151515"), 0.6),
     "gravel": mat("Gravel_Verge", srgb("#8a7f6c"), 0.95),
+    "flight": mat("Rubber_Flight", srgb("#3b3f43"), 0.75),
     "pack": mat("Battery_Pack", srgb("#2a3138"), 0.45, 0.4),
     "volt": mat("HV_Orange_Cable", srgb("#ff8a1f"), 0.5),
     "guard": mat("Guard_Mesh_SeeThrough", srgb("#ff6a13"), 0.4, 0.3, 0, 0.28),
@@ -320,16 +321,32 @@ for side, yy in (("R", CY0 - 0.04), ("L", CY1 + 0.04)):
 box("OverBody_Wall_L", HEND_A, TOPI.x + 0.05, CY1 + 0.01, CY1 + 0.07, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], CONV)
 box("OverBody_Wall_R_Front", -3.55, TOPI.x + 0.05, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], CONV)
 box("OverBody_Lip_R", HEND_A, -3.55, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], CONV)
-n = int(L_inc / 0.45)
+# 300 mm rubber flights with steel cores at 0.9 m pitch: a washer always sits in one pocket
+FLIGHT_H, PITCH = 0.3, 0.9
+n = int(L_inc / PITCH)
+DIRV = d_inc.normalized()
 for i in range(n):
-    p = FOOT + d_inc * ((i + 0.5) / n)
-    c0 = p + NRM * (BELT_T / 2 + 0.11)
-    o = box("Cleat", c0.x - 0.03, c0.x + 0.03, CY0 + 0.03, CY1 - 0.03, c0.z - 0.11, c0.z + 0.11, M["steel"], SWING if p.x > SLEW_X else CONV)
+    p = FOOT + DIRV * (0.45 + i * PITCH)
+    c0 = p + NRM * (BELT_T / 2 + FLIGHT_H / 2)
+    o = box("Cleat", c0.x - 0.025, c0.x + 0.025, CY0 + 0.03, CY1 - 0.03, c0.z - FLIGHT_H / 2, c0.z + FLIGHT_H / 2, M["flight"], SWING if p.x > SLEW_X else CONV)
     o.rotation_euler = (0, INC, 0)
-x = TOPI.x - 0.3
+x = TOPI.x - 0.45
 while x > HEND_A + 0.2:
-    box("Cleat", x - 0.03, x + 0.03, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + 0.22, M["steel"], CONV)
-    x -= 0.45
+    box("Cleat", x - 0.025, x + 0.025, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + FLIGHT_H, M["flight"], CONV)
+    x -= PITCH
+# anti-rollback hold-down roller gates: weighted rubber rollers ride on top of tall items so they cannot tip back down the incline
+for k, sst in enumerate((1.4, 4.6, 6.3)):
+    par = SWING if (FOOT + DIRV * sst).x > SLEW_X else CONV
+    def at(sv, hn, yy):
+        q = FOOT + DIRV * sv + NRM * (BELT_T / 2 + hn)
+        return Vector((q.x, yy, q.z))
+    for yy in (CY0 - 0.05, CY1 + 0.05):
+        beam("Holddown_Post", tuple(at(sst - 0.55, 0.55, yy)), tuple(at(sst - 0.55, 1.15, yy)), 0.035, M["steel"], par)
+    beam("Holddown_Beam", tuple(at(sst - 0.55, 1.15, CY0 - 0.08)), tuple(at(sst - 0.55, 1.15, CY1 + 0.08)), 0.05, M["orange"], par)
+    for yy in (CY0 + 0.02, CY1 - 0.02):
+        beam("Holddown_Arm", tuple(at(sst - 0.55, 1.15, yy)), tuple(at(sst, 0.42, yy)), 0.03, M["steel"], par)
+    rc = at(sst, 0.42, CCY)
+    cyl("Holddown_Roller", 0.12, CY1 - CY0 - 0.08, tuple(rc), M["rubber_flap"], rot=(math.pi / 2, 0, 0), parent=par, verts=20)
 # supports from the chassis (nothing rests on the cab)
 for yy in (CY0 + 0.1, CY1 - 0.1):
     pass
@@ -339,6 +356,7 @@ for yy in (CY0 + 0.1, CY1 - 0.1):
     for xx in (-0.9, -2.2):
         beam("Conveyor_Post", (xx, yy, 1.45 if yy > CAB_Y1 else 0.92), (xx, yy, inc_z(xx) - 0.17), 0.05, M["steel"], CONV)
 cyl("Head_Pulley", 0.2, CY1 - CY0, (TOPI.x, CCY, TOPI.z), M["steel"], rot=(math.pi / 2, 0, 0), parent=CONV)
+cyl("Belt_Backstop", 0.26, 0.12, (TOPI.x, CY0 - 0.12, TOPI.z), M["teal"], rot=(math.pi / 2, 0, 0), parent=CONV, verts=24)
 cyl("Foot_Pulley", 0.2, CY1 - CY0, (FOOT.x, CCY, FOOT.z), M["steel"], rot=(math.pi / 2, 0, 0), parent=SWING)
 beam("Slew_Cylinder", (-0.05, TY0 + 0.25, 0.9), (1.2, CY0 - 0.1, inc_z(1.2) - 0.2), 0.045, M["rim"], CONV)
 box("Belt_Electric_Drive", TOPI.x - 0.3, TOPI.x + 0.2, CY1 + 0.08, CY1 + 0.35, TOPI.z - 0.2, TOPI.z + 0.2, M["teal"], CONV, bevel=0.04)
@@ -603,8 +621,8 @@ PLOW_B = empty("PLOW_B", (-14.5, CCY, TOPI.z + BELT_T / 2), BODY_B, c=C_B)
 plow(PLOW_B, -14.5, C_B)
 x = HEND_A - 0.2
 while x > HEND_B + 0.2:
-    box("Cleat", x - 0.03, x + 0.03, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + 0.22, M["steel"], BODY_B, c=C_B)
-    x -= 0.45
+    box("Cleat", x - 0.025, x + 0.025, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + FLIGHT_H, M["flight"], BODY_B, c=C_B)
+    x -= PITCH
 for xx in (-3.5, -7.6):
     for yy in (CY0 + 0.1, CY1 - 0.1):
         beam("Transfer_Post", (xx, yy, 1.05), (xx, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_B, c=C_B)
