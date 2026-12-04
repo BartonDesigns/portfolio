@@ -295,36 +295,49 @@ for xx in (-5.6, -6.95):
     box("E_Axle_Motor", xx - 0.28, xx + 0.28, TCY - 0.3, TCY + 0.3, 0.32, 0.72, M["teal"], TRUCK, bevel=0.04)
 beam("HV_Cable", (-3.0, TY0 + 0.3, 0.55), (-5.4, TCY, 0.5), 0.025, M["volt"], TRUCK, verts=6)
 # head camera on a short mast at the front-left corner: covers the part of the head the conveyor hides
-beam("Head_Cam_Mast", (0.1, TY1 - 0.1, 0.72), (0.1, TY1 - 0.1, 1.9), 0.035, M["steel"], TRUCK)
-box("Head_Cam", 0.02, 0.24, TY1 - 0.2, TY1, 1.9, 2.05, M["steel"], TRUCK, bevel=0.02)
+beam("Head_Cam_Mast", (0.05, CAB_Y1 - 0.08, 2.9), (0.05, CAB_Y1 - 0.08, 3.35), 0.035, M["steel"], TRUCK)
+box("Head_Cam", -0.03, 0.19, CAB_Y1 - 0.18, CAB_Y1 + 0.02, 3.35, 3.5, M["steel"], TRUCK, bevel=0.02)
 
-# ---------------- conveyor (fixed to truck): 30 deg cleated incline beside the cab, then over the body
+# ---------------- conveyor (fixed to truck): one 15 deg cleated incline from the head to the back of the body.
+# It climbs beside the cab, then runs over the bins, which sit beside and under it and get deeper toward the rear,
+# so each stream drops off the side a little higher than the one before.
 CONV = empty("CONVEYOR", (0, 0, 0), RIG)
 FOOT = Vector((3.4, CCY, 0.3))
-TOPI = Vector((-2.6, CCY, 3.75))
-HEND_A = -8.1
+INC_DEG = 15.0
+TOPI = Vector((-7.9, CCY, 0.3 + (3.4 + 7.9) * math.tan(math.radians(INC_DEG))))
+HEND_A = TOPI.x
 BELT_T = 0.3
 d_inc = (TOPI - FOOT)
 L_inc = d_inc.length
 INC = math.atan2(d_inc.z, -d_inc.x)          # incline angle
 NRM = Vector((math.sin(INC), 0, math.cos(INC)))
 def inc_z(x):
-    return FOOT.z + (FOOT.x - x) / (FOOT.x - TOPI.x) * (TOPI.z - FOOT.z)
+    return FOOT.z + (FOOT.x - x) * math.tan(INC)
+def surf(x):
+    return inc_z(x) + BELT_T / 2
+def sloped_box(name, x0, x1, y0, y1, zb, ztop, m, parent=None, c=None):
+    """box whose top follows ztop(x) linearly between x0 and x1 (x0 < x1)"""
+    a, b = ztop(x0), ztop(x1)
+    v = [(x0, y0, zb), (x1, y0, zb), (x1, y1, zb), (x0, y1, zb), (x0, y0, a), (x1, y0, b), (x1, y1, b), (x0, y1, a)]
+    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return mesh_from(name, v, f, m, parent, c)
+BIN_FRONT = -2.4
 # the lower belt section and the whole head slew together on a kingpin at the bumper (curves and ramps)
 SLEW_X = 0.3
 QZ = inc_z(SLEW_X)
 SWING = empty("HEAD_SWING", (SLEW_X, CCY, QZ), RIG)
 obox("Conveyor_Tail_Slewing", (FOOT.x, CCY, FOOT.z), (SLEW_X, CCY, QZ), CY1 - CY0, BELT_T, M["belt"], SWING)
 obox("Conveyor_Incline_Bed", (SLEW_X - 0.02, CCY, QZ), (TOPI.x, CCY, TOPI.z), CY1 - CY0, BELT_T, M["belt"], CONV)
-box("Conveyor_OverBody_Bed", HEND_A, TOPI.x, CY0, CY1, TOPI.z - BELT_T / 2, TOPI.z + BELT_T / 2, M["belt"], CONV)
+# expanded-metal guard walls: full height on the left the whole way and on the right up to the bins;
+# over the bins the right side is a low lip so the paddles can sweep items off into them
+obox("Incline_Wall_L", (SLEW_X - 0.02, CY1 + 0.04, QZ + 0.3), (TOPI.x, CY1 + 0.04, TOPI.z + 0.3), 0.03, 0.5, M["guard"], CONV)
+obox("Incline_Wall_Rail_L", (SLEW_X - 0.02, CY1 + 0.04, QZ + 0.55), (TOPI.x, CY1 + 0.04, TOPI.z + 0.55), 0.05, 0.05, M["orange"], CONV)
+obox("Incline_Wall_R", (SLEW_X - 0.02, CY0 - 0.04, QZ + 0.3), (BIN_FRONT, CY0 - 0.04, inc_z(BIN_FRONT) + 0.3), 0.03, 0.5, M["guard"], CONV)
+obox("Incline_Wall_Rail_R", (SLEW_X - 0.02, CY0 - 0.04, QZ + 0.55), (BIN_FRONT, CY0 - 0.04, inc_z(BIN_FRONT) + 0.55), 0.05, 0.05, M["orange"], CONV)
+obox("Ramp_Lip_R", (BIN_FRONT, CY0 - 0.04, inc_z(BIN_FRONT) + 0.2), (TOPI.x, CY0 - 0.04, TOPI.z + 0.2), 0.05, 0.1, M["orange"], CONV)
 for side, yy in (("R", CY0 - 0.04), ("L", CY1 + 0.04)):
-    # expanded-metal guard walls: the driver sees through them
-    obox("Incline_Wall_" + side, (SLEW_X - 0.02, yy, QZ + 0.3), (TOPI.x, yy, TOPI.z + 0.3), 0.03, 0.5, M["guard"], CONV)
-    obox("Incline_Wall_Rail_" + side, (SLEW_X - 0.02, yy, QZ + 0.55), (TOPI.x, yy, TOPI.z + 0.55), 0.05, 0.05, M["orange"], CONV)
     obox("Tail_Wall_" + side, (FOOT.x, yy, FOOT.z + 0.3), (SLEW_X + 0.02, yy, QZ + 0.3), 0.03, 0.5, M["guard"], SWING)
     obox("Tail_Wall_Rail_" + side, (FOOT.x, yy, FOOT.z + 0.55), (SLEW_X + 0.02, yy, QZ + 0.55), 0.05, 0.05, M["orange"], SWING)
-box("OverBody_Wall_L", HEND_A, TOPI.x + 0.05, CY1 + 0.01, CY1 + 0.07, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], CONV)
-box("OverBody_Lip_R", HEND_A, TOPI.x + 0.05, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], CONV)
 # 300 mm rubber flights with steel cores at 0.9 m pitch: a washer always sits in one pocket
 FLIGHT_H, PITCH = 0.3, 0.9
 n = int(L_inc / PITCH)
@@ -334,16 +347,14 @@ for i in range(n):
     c0 = p + NRM * (BELT_T / 2 + FLIGHT_H / 2)
     o = box("Cleat", c0.x - 0.025, c0.x + 0.025, CY0 + 0.03, CY1 - 0.03, c0.z - FLIGHT_H / 2, c0.z + FLIGHT_H / 2, M["flight"], SWING if p.x > SLEW_X else CONV)
     o.rotation_euler = (0, INC, 0)
-x = TOPI.x - 0.45
-while x > HEND_A + 0.2:
-    box("Cleat", x - 0.025, x + 0.025, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + FLIGHT_H, M["flight"], CONV)
-    x -= PITCH
-# anti-rollback hold-down roller gates: weighted rubber rollers ride on top of tall items so they cannot tip back down the incline
-for k, sst in enumerate((1.4, 4.6, 6.3)):
+def at0(sv, hn, yy):
+    q = FOOT + DIRV * sv + NRM * (BELT_T / 2 + hn)
+    return Vector((q.x, yy, q.z))
+# hold-down roller gates, all before the bins: gas-strut rollers ride on top of bulky items so they cannot tip back
+GATES = (1.4, 2.8, 5.4)
+for k, sst in enumerate(GATES):
     par = SWING if (FOOT + DIRV * sst).x > SLEW_X else CONV
-    def at(sv, hn, yy):
-        q = FOOT + DIRV * sv + NRM * (BELT_T / 2 + hn)
-        return Vector((q.x, yy, q.z))
+    at = at0
     for yy in (CY0 - 0.05, CY1 + 0.05):
         beam("Holddown_Post", tuple(at(sst - 0.55, 0.55, yy)), tuple(at(sst - 0.55, 1.15, yy)), 0.035, M["steel"], par)
     beam("Holddown_Beam", tuple(at(sst - 0.55, 1.15, CY0 - 0.08)), tuple(at(sst - 0.55, 1.15, CY1 + 0.08)), 0.05, M["orange"], par)
@@ -354,11 +365,8 @@ for k, sst in enumerate((1.4, 4.6, 6.3)):
     # gas strut per side: preloads the roller to 650-850 N down-force instead of relying on its own weight
     for yy in (CY0 - 0.05, CY1 + 0.05):
         beam("Holddown_Gas_Strut", tuple(at(sst - 0.55, 0.75, yy)), tuple(at(sst - 0.25, 0.78, yy)), 0.028, M["teal"], par, verts=10)
-# lay-down bar: a sprung cross bar 0.7 m over the belt just past the foot. An upright tall item hits it at the top
-# while its base keeps moving, so it tips onto its long side before it reaches the incline gates.
-def at0(sv, hn, yy):
-    q = FOOT + DIRV * sv + NRM * (BELT_T / 2 + hn)
-    return Vector((q.x, yy, q.z))
+# lay-down bar: a sprung cross bar 0.7 m over the belt about a metre up from the foot. An upright tall item hits it
+# at the top while its base keeps moving, so it tips onto its long side before it reaches the first gate.
 LD_S, OH_S = 1.0, 1.2
 for yy in (CY0 - 0.16, CY1 + 0.16):
     beam("Laydown_Bar_Post", tuple(at0(LD_S, -0.05, yy)), tuple(at0(LD_S, 0.95, yy)), 0.04, M["steel"], SWING)
@@ -370,39 +378,49 @@ for yy in (CY0 - 0.16, CY1 + 0.16):
 for yy in (CY0 - 0.24, CY1 + 0.24):
     beam("Overheight_Curtain_Post", tuple(at0(OH_S, -0.05, yy)), tuple(at0(OH_S, 1.15, yy)), 0.03, M["poly"], SWING, verts=8)
 beam("Overheight_Curtain_Beam", tuple(at0(OH_S, 1.0, CY0 - 0.24)), tuple(at0(OH_S, 1.0, CY1 + 0.24)), 0.015, M["laser"], SWING, verts=6)
-# supports from the chassis (nothing rests on the cab)
-for yy in (CY0 + 0.1, CY1 - 0.1):
-    pass
-beam("Slew_Post", (SLEW_X, CCY, 0.72), (SLEW_X, CCY, QZ - 0.32), 0.11, M["steel"], CONV, verts=16)
+# supports from the chassis (nothing rests on the cab); over the bins the bulkheads carry the belt
+beam("Slew_Post", (SLEW_X, CCY, 0.72), (SLEW_X, CCY, max(0.82, QZ - 0.32)), 0.11, M["steel"], CONV, verts=16)
 cyl("Slew_Bearing", 0.32, 0.12, (SLEW_X, CCY, QZ - 0.26), M["teal"], parent=CONV, verts=28)
 for yy in (CY0 + 0.1, CY1 - 0.1):
-    for xx in (-0.9, -2.2):
-        beam("Conveyor_Post", (xx, yy, 1.45 if yy > CAB_Y1 else 0.92), (xx, yy, inc_z(xx) - 0.17), 0.05, M["steel"], CONV)
+    for xx in (-0.55, -2.3):
+        beam("Conveyor_Post", (xx, yy, 0.92), (xx, yy, inc_z(xx) - 0.17), 0.05, M["steel"], CONV)
+# front-left wheel runs under the belt: a fender keeps spray and stones off the belt underside
+sloped_box("Front_Fender_L", -1.95, -0.75, TY1 - 0.5, TY1, 1.1, lambda x: 1.16, M["steel"], CONV)
 cyl("Head_Pulley", 0.2, CY1 - CY0, (TOPI.x, CCY, TOPI.z), M["steel"], rot=(math.pi / 2, 0, 0), parent=CONV)
 cyl("Belt_Backstop", 0.26, 0.12, (TOPI.x, CY0 - 0.12, TOPI.z), M["teal"], rot=(math.pi / 2, 0, 0), parent=CONV, verts=24)
 cyl("Foot_Pulley", 0.2, CY1 - CY0, (FOOT.x, CCY, FOOT.z), M["steel"], rot=(math.pi / 2, 0, 0), parent=SWING)
 beam("Slew_Cylinder", (-0.05, TY0 + 0.25, 0.9), (1.2, CY0 - 0.1, inc_z(1.2) - 0.2), 0.045, M["rim"], CONV)
 box("Belt_Electric_Drive", TOPI.x - 0.3, TOPI.x + 0.2, CY1 + 0.08, CY1 + 0.35, TOPI.z - 0.2, TOPI.z + 0.2, M["teal"], CONV, bevel=0.04)
-box("Sort_Camera", -2.2, -2.0, CY0 - 0.3, CY0 - 0.1, TOPI.z + 0.55, TOPI.z + 0.85, M["steel"], CONV, bevel=0.02)
-beam("Sort_Camera_Arm", (-2.1, CY0 - 0.2, inc_z(-2.1)), (-2.1, CY0 - 0.2, TOPI.z + 0.55), 0.03, M["steel"], CONV)
-box("Sort_Light_Bar", -2.25, -1.95, CY0 + 0.05, CY1 - 0.05, TOPI.z + 0.95, TOPI.z + 0.99, M["sortlight"], CONV)
-box("Sort_Hood", -2.35, -1.85, CY0 - 0.12, CY1 + 0.08, TOPI.z + 0.99, TOPI.z + 1.03, M["steel"], CONV)
-for yy in (CY0 - 0.1, CY1 + 0.06):
-    beam("Sort_Hood_Post", (-2.1, yy, inc_z(-2.1)), (-2.1, yy, TOPI.z + 1.0), 0.025, M["steel"], CONV)
-box("Edge_AI_Computer", -1.95, -1.55, CY1 - 0.45, CY1 - 0.1, 1.5, 1.8, M["pack"], CONV, bevel=0.03)
-# swing-arm diverter paddles: pivot on the left wall, parked flat against it, swing across in about 0.3 s and
-# sweep the item the camera picked off the right edge into its bin. Anything not diverted rides to the plow.
+# AI sort camera under a hood beside the cab, before the first bin: RGB + near-infrared + thermal, with a light bar
+SC0, SC1 = -1.04, -0.08
+def hood_z(x):
+    return surf(x) + 1.0
+obox("Sort_Hood", (SC1, CCY - 0.1, hood_z(SC1) + 0.02), (SC0, CCY - 0.1, hood_z(SC0) + 0.02), CY1 - CY0 + 0.4, 0.04, M["steel"], CONV)
+obox("Sort_Light_Bar", (SC1 - 0.1, CCY, hood_z(SC1 - 0.1) - 0.03), (SC0 + 0.1, CCY, hood_z(SC0 + 0.1) - 0.03), CY1 - CY0 - 0.1, 0.03, M["sortlight"], CONV)
+box("Sort_Camera", -0.66, -0.46, CCY - 0.1, CCY + 0.1, hood_z(-0.56) - 0.3, hood_z(-0.56) - 0.04, M["steel"], CONV, bevel=0.02)
+box("Thermal_Camera", -0.66, -0.5, CCY + 0.25, CCY + 0.4, hood_z(-0.56) - 0.22, hood_z(-0.56) - 0.04, M["teal"], CONV, bevel=0.02)
+for xx in (SC0 + 0.05, SC1 - 0.05):
+    for yy in (CY0 - 0.08, CY1 + 0.06):
+        beam("Sort_Hood_Post", (xx, yy, inc_z(xx)), (xx, yy, hood_z(xx)), 0.025, M["steel"], CONV)
+box("Edge_AI_Computer", -1.9, -1.5, TY0 + 0.2, TY0 + 0.6, 3.05, 3.25, M["pack"], CONV, bevel=0.03)
+# swing-arm diverter paddles: pivot on the left wall, parked flat against it, swing across the belt in about 0.3 s
+# and sweep the item the camera picked off the right edge into its bin. Each pivot is tilted to the belt slope.
 PADDLES = {}
 def paddle(key, px, L, parent, c=None):
-    piv = empty("SORT_PADDLE_" + key, (px, CY1 - 0.1, TOPI.z + BELT_T / 2 + 0.17), parent, c=c)
-    cyl("Paddle_Pivot", 0.05, 0.5, (px, CY1 - 0.1, TOPI.z + BELT_T / 2 + 0.25), M["steel"], parent=piv, c=c, verts=12)
-    box("Paddle_Blade", px - L, px, CY1 - 0.12, CY1 - 0.08, TOPI.z + BELT_T / 2 + 0.03, TOPI.z + BELT_T / 2 + 0.3, M["poly"], piv, c=c)
-    box("Paddle_Face", px - L + 0.02, px - 0.02, CY1 - 0.125, CY1 - 0.12, TOPI.z + BELT_T / 2 + 0.05, TOPI.z + BELT_T / 2 + 0.28, M["rubber_flap"], piv, c=c)
-    box("Paddle_Actuator", px - 0.15, px + 0.15, CY1 + 0.06, CY1 + 0.2, TOPI.z + 0.2, TOPI.z + 0.4, M["teal"], CONV if parent is CONV else parent, c=c)
+    pz = surf(px) + 0.17
+    tilt = empty("SORT_TILT_" + key, (px, CY1 - 0.1, pz), parent, c=c)
+    piv = empty("SORT_PADDLE_" + key, (px, CY1 - 0.1, pz), tilt, c=c)
+    cyl("Paddle_Pivot", 0.05, 0.5, (px, CY1 - 0.1, pz + 0.08), M["steel"], parent=piv, c=c, verts=12)
+    box("Paddle_Blade", px - L, px, CY1 - 0.12, CY1 - 0.08, pz - 0.14, pz + 0.13, M["poly"], piv, c=c)
+    box("Paddle_Face", px - L + 0.02, px - 0.02, CY1 - 0.125, CY1 - 0.12, pz - 0.12, pz + 0.11, M["rubber_flap"], piv, c=c)
+    box("Paddle_Actuator", px - 0.15, px + 0.15, CY1 + 0.06, CY1 + 0.2, pz - 0.05, pz + 0.15, M["teal"], tilt, c=c)
+    tilt.rotation_euler = (0, INC, 0)
     PADDLES[key] = piv
     return piv
-paddle("HAZ", -2.62, 0.45, CONV)
-paddle("BIO", -2.92, 0.6, CONV)
+# bins along the ramp, front to back, each deeper than the last: hazmat tote, bio bin, then (option A) three bays
+BINS_X = {"haz": (-2.9, -2.42), "bio": (-4.0, -2.95), "recycle": (-4.6, -4.05), "organic": (-6.75, -4.65), "landfill": (-8.24, -6.8)}
+paddle("HAZ", -2.43, 0.42, CONV)
+paddle("BIO", -2.97, 0.95, CONV)
 
 # ---------------- Lancer head: floats vertically (parallel link) and laterally (side-shift) as one unit
 HEAD = empty("LANCER_HEAD", (3.4, TCY, 0.4), SWING)
@@ -584,68 +602,83 @@ WFOLD = empty("WING_FOLD", (LIP, MY0, 0.04), MOD_R)
 regroup(["Verge_Wing", "Verge_Wing_Squeegee", "VERGE_AUGER", "Wing_Brace", "Wing_Fold_Cylinder"], WFOLD)
 bpy.context.view_layer.update()
 
-# ================================================================ VARIANT A: open-top bucket body + top tamper + sealed bio bin
+# ================================================================ VARIANT A: stepped bins under and beside the ramp
 CUR[0] = C_A
 BODY_A = empty("BODY_A", (0, 0, 0), RIG, c=C_A)
-BK = dict(x0=-8.3, x1=-3.55, y0=TY0, y1=TY1, z0=0.95, floor=1.05, top=3.25, t=0.06)
-def bio_module(parent, c, sfx=""):
-    # sealed, lined, leakproof bin for animal remains: self-closing hatch opens only when the bio paddle fires
-    box("BioBin_Sealed" + sfx, -3.45, -2.9, TY0, TY1, 0.95, 3.3, M["bio"], parent, bevel=0.05, c=c)
-    box("BioBin_Sealed_Lower" + sfx, -2.9, -2.4, TY0, TY1, 0.95, 2.75, M["bio"], parent, bevel=0.05, c=c)
-    box("BioBin_Lid" + sfx, -3.4, -2.95, CY0, TY1 - 0.05, 3.3, 3.36, M["steel"], parent, c=c)
-    hz = empty("BIO_HATCH" + sfx, (-3.18, TY0 + 0.05, 3.32), parent, c=c)
-    box("BioBin_Hatch" + sfx, -3.4, -2.95, TY0 + 0.05, CY0 + 0.05, 3.3, 3.35, M["bio"], hz, c=c)
-    cyl("BioBin_Hatch_Hinge" + sfx, 0.03, 0.45, (-3.18, TY0 + 0.05, 3.33), M["steel"], rot=(0, math.pi / 2, 0), parent=hz, c=c, verts=10)
-    box("BioBin_Drain_Valve" + sfx, -3.3, -3.1, TY0 + 0.3, TY0 + 0.5, 0.82, 0.95, M["steel"], parent, c=c)
-    box("BioBin_Wash_Port" + sfx, -3.47, -3.44, TY0 + 1.0, TY0 + 1.2, 2.3, 2.5, M["teal"], parent, c=c)
-    # hazmat and sharps tote: locked steel box on top of the bio module front, own small hatch
-    box("Hazmat_Tote" + sfx, -2.88, -2.42, TY0 + 0.05, CY0 + 0.05, 2.78, 3.3, M["poly"], parent, bevel=0.02, c=c)
-    for i in range(4):
-        box("Hazmat_Tote_Stripe" + sfx, -2.89, -2.41, TY0 + 0.1 + i * 0.3, TY0 + 0.22 + i * 0.3, 3.0, 3.06, M["chev"], parent, c=c)
-    box("Hazmat_Tote_Lid" + sfx, -2.86, -2.44, TY0 + 0.07, CY0 + 0.03, 3.3, 3.33, M["steel"], parent, c=c)
+BK = dict(x0=-8.3, x1=-4.0, y0=TY0, y1=TY1, z0=0.95, floor=1.05, t=0.06)
+def lip_top(x):        # outer right wall: stands above the belt edge so nothing bounces out
+    return surf(x) + 0.35
+def under_top(x):      # anything under the belt stops just below its underside
+    return surf(x) - 0.33
+def front_bins(parent, c, sfx=""):
+    # ---- hazmat tote: first stop on the ramp, lowest drop. The paddle pushes the item onto a rubber-lined chute;
+    # it slides about half a metre onto a foam-lined floor. Locked steel tote, vented low through a flame arrester
+    # (propane is heavier than air), thermal sensor in the lid, swapped whole at a hazardous waste facility.
+    x0, x1 = BINS_X["haz"]
+    box("Hazmat_Tote" + sfx, x0, x1, TY0 + 0.05, CY0 - 0.08, 1.0, 1.62, M["poly"], parent, bevel=0.02, c=c)
+    box("Hazmat_Foam_Liner" + sfx, x0 + 0.04, x1 - 0.04, TY0 + 0.09, CY0 - 0.12, 1.04, 1.1, M["rubber_flap"], parent, c=c)
+    for i in range(3):
+        box("Hazmat_Tote_Stripe" + sfx, x0 - 0.01, x1 + 0.01, TY0 + 0.12 + i * 0.32, TY0 + 0.26 + i * 0.32, 1.35, 1.42, M["chev"], parent, c=c)
+    box("Hazmat_Tote_Lid" + sfx, x0 + 0.02, x1 - 0.02, TY0 + 0.07, CY0 - 0.55, 1.62, 1.65, M["steel"], parent, c=c)
+    box("Hazmat_Tote_Flap" + sfx, x0 + 0.04, x1 - 0.04, CY0 - 0.55, CY0 - 0.1, 1.63, 1.66, M["rubber_flap"], parent, c=c)
+    xa, xb = x0 + 0.04, x1 - 0.04
+    mesh_from("Hazmat_Chute" + sfx, [(xa, CY0 - 0.05, surf(xa) - 0.02), (xb, CY0 - 0.05, surf(xb) - 0.02), (xb, CY0 - 0.45, 1.72), (xa, CY0 - 0.45, 1.72)],
+              [(0, 1, 2, 3)], M["rubber_flap"], parent, c)
+    beam("Hazmat_Vent_Arrester" + sfx, ((x0 + x1) / 2, TY0 + 0.05, 1.08), ((x0 + x1) / 2, TY0 - 0.12, 1.08), 0.04, M["steel"], parent, c=c)
+    box("Hazmat_Thermal_Sensor" + sfx, x0 + 0.1, x0 + 0.22, TY0 + 0.15, TY0 + 0.27, 1.65, 1.72, M["teal"], parent, c=c)
+    # ---- sealed bio bin: lined and leakproof, under and beside the belt; hatch opens only as the bio paddle fires
+    x0, x1 = BINS_X["bio"]
+    sloped_box("BioBin_Sealed" + sfx, x0, x1, TY0, TY1, 0.95, under_top, M["bio"], parent, c)
+    xm = (x0 + x1) / 2
+    zt = under_top(xm) + 0.02
+    tilt = empty("BIO_HATCH_TILT" + sfx, (xm, TY0 + 0.05, zt), parent, c=c)
+    hz = empty("BIO_HATCH" + sfx, (xm, TY0 + 0.05, zt), tilt, c=c)
+    box("BioBin_Hatch" + sfx, x0 + 0.05, x1 - 0.05, TY0 + 0.05, CY0 + 0.05, zt - 0.02, zt + 0.03, M["steel"], hz, c=c)
+    cyl("BioBin_Hatch_Hinge" + sfx, 0.03, x1 - x0 - 0.1, (xm, TY0 + 0.05, zt), M["teal"], rot=(0, math.pi / 2, 0), parent=hz, c=c, verts=10)
+    tilt.rotation_euler = (0, INC, 0)
+    box("BioBin_Drain_Valve" + sfx, xm - 0.1, xm + 0.1, TY0 + 0.3, TY0 + 0.5, 0.82, 0.95, M["steel"], parent, c=c)
+    box("BioBin_Wash_Port" + sfx, x0 - 0.02, x0 + 0.01, TY0 + 0.6, TY0 + 0.8, 1.4, 1.6, M["teal"], parent, c=c)
     return hz
-BIO_HATCH_A = bio_module(BODY_A, C_A)
+BIO_HATCH_A = front_bins(BODY_A, C_A)
 box("Bucket_Floor_MovingSlats", BK["x0"], BK["x1"], TY0, TY1, BK["z0"], BK["floor"], M["steel"], BODY_A, c=C_A)
 for i in range(7):
     yy = TY0 + 0.2 + i * 0.35
     box("Floor_Slat_Line", BK["x0"] + 0.1, BK["x1"] - 0.1, yy, yy + 0.03, BK["floor"], BK["floor"] + 0.005, M["belt"], BODY_A, c=C_A)
-box("Bucket_Wall_R", BK["x0"], BK["x1"], TY0, TY0 + BK["t"], BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
-box("Bucket_Wall_L", BK["x0"], BK["x1"], TY1 - BK["t"], TY1, BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
-box("Bucket_Wall_Front", BK["x1"] - BK["t"], BK["x1"], TY0, TY1, BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
-box("Bucket_Rear_Doors", BK["x0"], BK["x0"] + BK["t"], TY0, TY1, BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
-for yy in (TY0 - 0.012, TY1 - 0.003):
-    box("Bucket_Stripe", BK["x0"], BK["x1"], yy, yy + 0.015, 1.6, 1.78, M["teal"], BODY_A, c=C_A)
-    xx = BK["x0"] + 0.45
-    while xx < BK["x1"]:
-        box("Bucket_Rib", xx, xx + 0.08, yy - 0.03, yy + 0.045, BK["floor"], BK["top"], M["truck"], BODY_A, c=C_A)
-        xx += 0.95
-# three bays: recyclables (front), organics (middle), landfill and bulky (rear). The bulkheads hinge up so the
-# walking floor unloads one stream at a time through the rear doors at the transfer station.
-BAYS = {"recycle": (-4.5, BK["x1"] - BK["t"]), "organic": (-6.4, -4.56), "landfill": (BK["x0"] + BK["t"], -6.46)}
-for bx in (-4.53, -6.43):
-    box("Bay_Bulkhead_Hinged", bx - 0.03, bx + 0.03, TY0 + BK["t"], TY1 - BK["t"], BK["floor"], BK["top"] - 0.05, M["truck"], BODY_A, c=C_A)
-    box("Bay_Bulkhead_Cap", bx - 0.05, bx + 0.05, TY0 + BK["t"], TY1 - BK["t"], BK["top"] - 0.1, BK["top"] - 0.05, M["steel"], BODY_A, c=C_A)
+sloped_box("Bucket_Wall_R", BK["x0"], BK["x1"], TY0, TY0 + BK["t"], BK["floor"], lip_top, M["truck"], BODY_A, C_A)
+sloped_box("Bucket_Wall_L", BK["x0"], BK["x1"], TY1 - BK["t"], TY1, BK["floor"], under_top, M["truck"], BODY_A, C_A)
+box("Bucket_Rear_Doors", BK["x0"], BK["x0"] + BK["t"], TY0, TY1, BK["floor"], 3.3, M["truck"], BODY_A, c=C_A)
+# three bays down the ramp, each deeper than the one before: recyclables, organics, landfill and bulky.
+# The bulkheads hinge up so the walking floor unloads one stream at a time through the rear doors.
+BAYS = {k: BINS_X[k] for k in ("recycle", "organic", "landfill")}
+for bx in (-4.025, -4.625, -6.775):
+    sloped_box("Bay_Bulkhead_Hinged", bx - 0.03, bx + 0.03, TY0 + BK["t"], CY0, BK["floor"], lambda x, b=bx: surf(b) + 0.12, M["truck"], BODY_A, C_A)
+    sloped_box("Bay_Bulkhead_Hinged", bx - 0.03, bx + 0.03, CY0, TY1 - BK["t"], BK["floor"], lambda x, b=bx: under_top(b), M["truck"], BODY_A, C_A)
+    for yy in (CY0 + 0.1, CY1 - 0.1):
+        beam("Ramp_Post", (bx, yy, BK["floor"]), (bx, yy, inc_z(bx) - BELT_T / 2), 0.05, M["steel"], BODY_A, c=C_A)
 for key, mk in (("recycle", "recycle"), ("organic", "organic"), ("landfill", "landfill")):
     a, b = BAYS[key]
     for yy in (TY0 - 0.02, TY1 + 0.005):
-        box("Bay_Sign_" + key, a + 0.25, b - 0.25, yy, yy + 0.015, 2.05, 2.65, M[mk], BODY_A, c=C_A)
-    box("Bay_Top_Band_" + key, a + 0.04, b - 0.04, TY0 - 0.015, TY0 + 0.005, BK["top"] - 0.12, BK["top"] - 0.02, M[mk], BODY_A, c=C_A)
-paddle("REC", -3.62, 0.85, BODY_A, c=C_A)
-paddle("ORG", -4.62, 1.2, BODY_A, c=C_A)
-for yy in (TY0, TY1 - 0.08):
-    box("Tamper_Rail", BK["x0"], BK["x1"], yy, yy + 0.08, BK["top"], BK["top"] + 0.06, M["steel"], BODY_A, c=C_A)
-# tamper: trolley rides the wall-top rails, plate presses the pile down from above
-TAMP = empty("TAMPER_TROLLEY", (-7.4, TCY, BK["top"] + 0.12), BODY_A, c=C_A)
-box("Tamper_Beam", -7.55, -7.25, TY0 - 0.02, TY1 + 0.02, BK["top"] + 0.06, BK["top"] + 0.22, M["teal"], TAMP, c=C_A)
-for yy in (TY0 + 0.05, TY1 - 0.05):
-    cyl("Tamper_Trolley_Wheel", 0.07, 0.06, (-7.4, yy, BK["top"] + 0.11), M["steel"], rot=(math.pi / 2, 0, 0), parent=TAMP, c=C_A, verts=12)
-PLATE = empty("TAMPER_PLATE", (-7.4, TCY, BK["top"] - 0.25), TAMP, c=C_A)
-box("Tamper_Plate", -7.85, -6.95, TY0 + 0.12, TY1 - 0.12, BK["top"] - 0.3, BK["top"] - 0.22, M["steel"], PLATE, bevel=0.02, c=C_A)
-for yy in (TY0 + 0.6, TY1 - 0.6):
-    cyl("Tamper_Rod", 0.04, 0.5, (-7.4, yy, BK["top"] - 0.0), M["rim"], parent=PLATE, c=C_A, verts=10)
-    cyl("Tamper_Cylinder", 0.07, 0.3, (-7.4, yy, BK["top"] + 0.08), M["teal"], parent=TAMP, c=C_A, verts=12)
-# plow (tripper): V blade on a carriage that slides along the over-body belt and pushes material off into the bucket
-PLOW_A = empty("PLOW_A", (-7.3, CCY, TOPI.z + BELT_T / 2), BODY_A, c=C_A)
+        box("Bay_Sign_" + key, a + 0.2, b - 0.2, yy, yy + 0.015, 1.55, 2.05, M[mk], BODY_A, c=C_A)
+    sloped_box("Bay_Top_Band_" + key, a + 0.04, b - 0.04, TY0 - 0.015, TY0 + 0.005, BK["floor"] + 1.15, lambda x: lip_top(x) - 0.02, M[mk], BODY_A, C_A)
+for yy in (TY0 - 0.012, TY1 - 0.003):
+    box("Bucket_Stripe", BK["x0"], -2.4, yy, yy + 0.015, 1.25, 1.4, M["teal"], BODY_A, c=C_A)
+paddle("REC", -4.07, 0.5, BODY_A, c=C_A)
+paddle("ORG", -4.67, 1.6, BODY_A, c=C_A)
+paddle("LND", -6.82, 1.3, BODY_A, c=C_A)
+# tamper: works the open strip beside the belt over the organics and landfill bays, on rails that follow the slope
+obox("Tamper_Rail", (-4.65, TY0 + 0.04, lip_top(-4.65) + 0.03), (BK["x0"], TY0 + 0.04, lip_top(BK["x0"]) + 0.03), 0.08, 0.06, M["steel"], BODY_A, c=C_A)
+obox("Tamper_Rail", (-4.65, CY0 - 0.14, lip_top(-4.65) + 0.03), (BK["x0"], CY0 - 0.14, lip_top(BK["x0"]) + 0.03), 0.08, 0.06, M["steel"], BODY_A, c=C_A)
+TX0 = -7.4
+TZ0 = lip_top(TX0) + 0.12
+TAMP = empty("TAMPER_TROLLEY", (TX0, (TY0 + CY0) / 2, TZ0), BODY_A, c=C_A)
+box("Tamper_Beam", TX0 - 0.15, TX0 + 0.15, TY0 - 0.02, CY0 - 0.08, TZ0 - 0.05, TZ0 + 0.1, M["teal"], TAMP, c=C_A)
+for yy in (TY0 + 0.04, CY0 - 0.14):
+    cyl("Tamper_Trolley_Wheel", 0.07, 0.06, (TX0, yy, TZ0 - 0.02), M["steel"], rot=(math.pi / 2, 0, 0), parent=TAMP, c=C_A, verts=12)
+PLATE = empty("TAMPER_PLATE", (TX0, (TY0 + CY0) / 2, TZ0 - 0.4), TAMP, c=C_A)
+box("Tamper_Plate", TX0 - 0.45, TX0 + 0.45, TY0 + 0.1, CY0 - 0.18, TZ0 - 0.45, TZ0 - 0.38, M["steel"], PLATE, bevel=0.02, c=C_A)
+for yy in (TY0 + 0.35, CY0 - 0.42):
+    cyl("Tamper_Rod", 0.04, 0.4, (TX0, yy, TZ0 - 0.2), M["rim"], parent=PLATE, c=C_A, verts=10)
+    cyl("Tamper_Cylinder", 0.07, 0.25, (TX0, yy, TZ0 + 0.05), M["teal"], parent=TAMP, c=C_A, verts=12)
 def plow(parent, x, c):
     p0 = Vector((x + 0.35, CY1 - 0.05, TOPI.z + BELT_T / 2 + 0.16))
     p1 = Vector((x - 0.55, CY0 + 0.02, TOPI.z + BELT_T / 2 + 0.16))
@@ -659,56 +692,53 @@ def plow(parent, x, c):
     box("Plow_Carriage", x - 0.6, x + 0.4, CY0 - 0.1, CY1 + 0.1, TOPI.z + 0.62, TOPI.z + 0.7, M["steel"], parent, c=c)
     for yy in (CY0 - 0.08, CY1 + 0.08):
         beam("Plow_Hanger", (x - 0.1, yy, TOPI.z + 0.62), (x - 0.1, yy, TOPI.z + 0.3), 0.025, M["steel"], parent, c=c)
-plow(PLOW_A, -7.3, C_A)
-# conveyor supports at both ends of the bucket (the bucket unloads through its rear doors on its moving floor, no tipping)
 for yy in (CY0 + 0.1, CY1 - 0.1):
-    beam("Bucket_Conveyor_Post_F", (-3.5, yy, 1.0), (-3.5, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_A, c=C_A)
-    beam("Bucket_Conveyor_Post_R", (-8.4, yy, 1.0), (-8.4, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_A, c=C_A)
+    beam("Head_Post", (BK["x0"] + 0.4, yy, BK["floor"]), (BK["x0"] + 0.4, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_A, c=C_A)
 for yy in (TY0 + 0.15, TY1 - 0.15):
     box("Tail_Lamp", -8.36, -8.32, yy - 0.1, yy + 0.1, 1.3, 1.5, M["redlamp"], BODY_A, c=C_A)
-box("Rear_Arrow_Board", -8.5, -8.45, TY0 + 0.3, TY1 - 0.3, TOPI.z + 0.3, TOPI.z + 1.15, M["chev"], BODY_A, c=C_A)
+box("Rear_Arrow_Board", -8.5, -8.45, TY0 + 0.3, TY1 - 0.3, 3.0, 3.85, M["chev"], BODY_A, c=C_A)
 for i in range(5):
-    box("Arrow_Lamp", -8.52, -8.5, TY0 + 0.45 + i * 0.33, TY0 + 0.6 + i * 0.33, TOPI.z + 0.65, TOPI.z + 0.8, M["amber"], BODY_A, c=C_A)
+    box("Arrow_Lamp", -8.52, -8.5, TY0 + 0.45 + i * 0.33, TY0 + 0.6 + i * 0.33, 3.35, 3.5, M["amber"], BODY_A, c=C_A)
 box("Water_Tank_Mist", -3.5, -2.45, TY0 - 0.02, TY0 + 0.5, 0.45, 0.9, M["teal"], BODY_A, bevel=0.05, c=C_A)
 
 # ================================================================ VARIANT B: transfer conveyor to towed trailer
 CUR[0] = C_B
 BODY_B = empty("BODY_B", (0, 0, 0), RIG, c=C_B)
 HEND_B = -19.2
-BIO_HATCH_B = bio_module(BODY_B, C_B, "_B")
+BIO_HATCH_B = front_bins(BODY_B, C_B, "_B")
 box("Flat_Deck", -8.4, -2.4, TY0, TY1, 0.92, 1.05, M["steel"], BODY_B, c=C_B)
-box("Battery_Module_B", -5.4, -3.7, TY0 + 0.1, TY1 - 0.1, 1.05, 2.3, M["pack"], BODY_B, bevel=0.08, c=C_B)
-box("Battery_Module_B_Band", -5.41, -3.69, TY0 + 0.09, TY1 - 0.09, 1.55, 1.7, M["teal"], BODY_B, c=C_B)
-box("Water_Tank_B", -8.2, -5.7, TY0 + 0.15, TY1 - 0.15, 1.05, 2.2, M["teal"], BODY_B, bevel=0.25, c=C_B)
+box("Battery_Module_B", -5.4, -4.1, TY0 + 0.1, TY1 - 0.1, 1.05, 1.95, M["pack"], BODY_B, bevel=0.08, c=C_B)
+box("Battery_Module_B_Band", -5.41, -4.09, TY0 + 0.09, TY1 - 0.09, 1.45, 1.6, M["teal"], BODY_B, c=C_B)
+box("Water_Tank_B", -7.6, -5.7, TY0 + 0.15, TY1 - 0.15, 1.05, 2.2, M["teal"], BODY_B, bevel=0.25, c=C_B)
+for bx in (-4.6, -6.6):
+    for yy in (CY0 + 0.1, CY1 - 0.1):
+        beam("Ramp_Post", (bx, yy, 1.05), (bx, yy, inc_z(bx) - BELT_T / 2), 0.05, M["steel"], BODY_B, c=C_B)
 box("Transfer_Conveyor_Bed", HEND_B, HEND_A, CY0, CY1, TOPI.z - BELT_T / 2, TOPI.z + BELT_T / 2, M["belt"], BODY_B, c=C_B)
 box("Transfer_Wall_L", HEND_B, HEND_A, CY1 + 0.01, CY1 + 0.07, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], BODY_B, c=C_B)
 box("Transfer_Lip_R", HEND_B, HEND_A, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], BODY_B, c=C_B)
-box("Deck_Wall_R", HEND_A, -3.55, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.2, TOPI.z + 0.65, M["orange"], BODY_B, c=C_B)
 PLOW_B = empty("PLOW_B", (-14.5, CCY, TOPI.z + BELT_T / 2), BODY_B, c=C_B)
 plow(PLOW_B, -14.5, C_B)
 x = HEND_A - 0.2
 while x > HEND_B + 0.2:
     box("Cleat", x - 0.025, x + 0.025, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + FLIGHT_H, M["flight"], BODY_B, c=C_B)
     x -= PITCH
-for xx in (-3.5, -7.6):
-    for yy in (CY0 + 0.1, CY1 - 0.1):
-        beam("Transfer_Post", (xx, yy, 1.05), (xx, yy, TOPI.z - BELT_T / 2), 0.055, M["steel"], BODY_B, c=C_B)
 beam("Transfer_Cantilever_Brace", (-8.2, CCY, 1.05), (-9.6, CCY, TOPI.z - 0.2), 0.06, M["steel"], BODY_B, c=C_B)
 # the trailer section of the conveyor sits on the trailer and hinges over the hitch
 for xx in (-10.25, -19.5):
     for yy in (CY0 + 0.1, CY1 - 0.1):
         beam("Trailer_Conveyor_Post", (xx, yy, 1.1), (xx, yy, TOPI.z - BELT_T / 2), 0.05, M["steel"], BODY_B, c=C_B)
 cyl("Transfer_Hinge", 0.12, CY1 - CY0 + 0.3, (-9.7, CCY, TOPI.z - 0.2), M["teal"], rot=(math.pi / 2, 0, 0), parent=BODY_B, c=C_B)
-# trailer: open-top walking-floor, pintle hitch
+# trailer: open-top walking-floor, pintle hitch; walls stop under the transfer belt
 TR0, TR1 = -19.6, -10.2
+TRT = 2.95
 box("Trailer_Floor", TR0, TR1, TY0, TY1, 0.95, 1.1, M["steel"], BODY_B, c=C_B)
 for yy in (TY0, TY1 - 0.08):
-    box("Trailer_Wall", TR0, TR1, yy, yy + 0.08, 1.1, 3.3, M["truck"], BODY_B, c=C_B)
-box("Trailer_Front_Wall", TR1 - 0.08, TR1, TY0, TY1, 1.1, 3.3, M["truck"], BODY_B, c=C_B)
-box("Trailer_Rear_Doors", TR0, TR0 + 0.08, TY0, TY1, 1.1, 3.3, M["truck"], BODY_B, c=C_B)
+    box("Trailer_Wall", TR0, TR1, yy, yy + 0.08, 1.1, TRT, M["truck"], BODY_B, c=C_B)
+box("Trailer_Front_Wall", TR1 - 0.08, TR1, TY0, TY1, 1.1, TRT, M["truck"], BODY_B, c=C_B)
+box("Trailer_Rear_Doors", TR0, TR0 + 0.08, TY0, TY1, 1.1, TRT, M["truck"], BODY_B, c=C_B)
 box("Trailer_Stripe_R", TR0, TR1, TY0 - 0.01, TY0, 1.6, 1.8, M["teal"], BODY_B, c=C_B)
 box("Trailer_Stripe_L", TR0, TR1, TY1, TY1 + 0.01, 1.6, 1.8, M["teal"], BODY_B, c=C_B)
-box("Trailer_Net_Frame", TR0, TR1, TY0, TY1, 3.3, 3.34, M["steel"], BODY_B, c=C_B).display_type = 'WIRE'
+box("Trailer_Net_Frame", TR0, TR1, TY0, TY1, TRT, TRT + 0.04, M["steel"], BODY_B, c=C_B).display_type = 'WIRE'
 beam("Trailer_Drawbar", (TR1, TCY - 0.5, 0.9), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
 beam("Trailer_Drawbar", (TR1, TCY + 0.5, 0.9), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
 for ax in (-16.8, -18.1):
@@ -957,11 +987,8 @@ def lerp(a, b, t):
 PATH = [FOOT, TOPI, Vector((HEND_A, CCY, TOPI.z))]
 SEG = [(PATH[0] - PATH[1]).length, (PATH[1] - PATH[2]).length]
 def belt_point(s):
-    if s <= SEG[0]:
-        p = PATH[0].lerp(PATH[1], s / SEG[0]); tilt = INC
-    else:
-        p = PATH[1].lerp(PATH[2], min(1, (s - SEG[0]) / SEG[1])); tilt = 0.0
-    return p, tilt
+    p = PATH[0].lerp(PATH[1], min(1, s / SEG[0]))
+    return p, INC
 
 # ---- bucket heightfield: debris piles up where the plow drops it
 NX, NY = 10, 5
@@ -980,9 +1007,6 @@ def deposit(x, y, vol):
         if 0 <= a < NX and 0 <= b < NY:
             HF[a][b] += dh * 0.125
     return z
-def plow_x(f):
-    # the plow only works the landfill and bulky bay; the other streams leave the belt at their paddles
-    return lerp(BAYS["landfill"][0] + 0.45, BAYS["landfill"][1] - 0.35, 0.5 + 0.5 * math.sin(f / 37.0))
 def stream_of(o, kind):
     if kind == "bio":
         return "bio"
@@ -992,7 +1016,7 @@ def stream_of(o, kind):
         return "recycle"
     return "landfill"
 # where each diverted stream leaves the belt (x along the over-body run) and which paddle does it
-DIVERT = {"bio": ("BIO", -3.17), "recycle": ("REC", -4.05), "organic": ("ORG", -5.2)}
+DIVERT = {"bio": ("BIO", -3.45), "recycle": ("REC", -4.33), "organic": ("ORG", -5.6), "landfill": ("LND", -7.4)}
 PADDLE_FIRES = {k: [] for k in PADDLES}
 VOL = {"litter": 0.01, "leaves": 0.06, "brush": 0.3, "bulky": 0.2, "bio": 0.12}
 
@@ -1000,12 +1024,12 @@ VOL = {"litter": 0.01, "leaves": 0.06, "brush": 0.3, "bulky": 0.2, "bio": 0.12}
 for i in range(NX):
     for j in range(NY):
         xc = BX0 + (i + 0.5) * CW
-        base = 0.42 if xc > -4.53 else (0.95 if xc > -6.43 else 0.78)
-        HF[i][j] = base + 0.1 * math.sin(i * 1.7 + j * 2.3) + random.uniform(0, 0.08)
+        frac = 0.3 if xc > -4.63 else (0.5 if xc > -6.78 else 0.42)
+        HF[i][j] = frac * (under_top(xc) - BK["floor"]) + 0.06 * math.sin(i * 1.7 + j * 2.3) + random.uniform(0, 0.05)
 CUR[0] = C_A
 PRE = []
 for k in range(170):
-    bay = random.choices(["recycle", "organic", "landfill"], [0.25, 0.4, 0.35])[0]
+    bay = random.choices(["recycle", "organic", "landfill"], [0.15, 0.45, 0.4])[0]
     a, b = BAYS[bay]
     x = random.uniform(a + 0.15, b - 0.15)
     y = random.uniform(BY0 + 0.15, BY1 - 0.15)
@@ -1059,11 +1083,6 @@ pile.modifiers.new("Smooth", 'SUBSURF').levels = 1
 pile.matrix_parent_inverse = Matrix.Identity(4)
 CUR[0] = C_RIG
 
-# plow sweeps the length of the bucket
-for f in range(1, scn.frame_end + 1, 3):
-    PLOW_A.location.x = plow_x(f)
-    PLOW_A.keyframe_insert("location", index=0, frame=f)
-PLOW_A_X0 = -7.3
 
 pick_log = []
 for (o, kind, h, bio) in DEB:
@@ -1096,9 +1115,7 @@ for (o, kind, h, bio) in DEB:
     st = stream_of(o, kind)
     while f <= scn.frame_end:
         p, tilt = belt_point(s)
-        if st in DIVERT and s >= SEG[0] + (TOPI.x - DIVERT[st][1]):
-            break
-        if st == "landfill" and s > SEG[0] and p.x <= plow_x(f):
+        if p.x <= DIVERT[st][1]:
             break
         if s >= SEG[0] + SEG[1]:
             break
@@ -1116,7 +1133,7 @@ for (o, kind, h, bio) in DEB:
             dxb = DIVERT["bio"][1]
             for t in (0.4, 0.75, 1.0):
                 ff = f + int(t * 10)
-                o.location = (truck_x(ff) + dxb, lerp(ly_belt, CY0 - 0.4, min(1, t * 1.4)), lerp(TOPI.z + 0.3, 2.9, t * t))
+                o.location = (truck_x(ff) + dxb, lerp(ly_belt, CY0 - 0.4, min(1, t * 1.4)), lerp(p.z + 0.3, 1.45, t * t))
                 o.keyframe_insert("location", frame=ff)
             o.scale = sc0
             o.keyframe_insert("scale", frame=f + 9)
@@ -1124,18 +1141,15 @@ for (o, kind, h, bio) in DEB:
             o.keyframe_insert("scale", frame=f + 10)
         else:
             # phase 3: swept off by its paddle (or the plow for landfill), falls into its bay and stays there
-            if st in DIVERT:
-                a, b = BAYS[st]
-                dx = min(b - 0.2, max(a + 0.2, DIVERT[st][1] + random.uniform(-0.35, 0.35)))
-            else:
-                dx = plow_x(f)
+            a, b = BAYS[st]
+            dx = min(b - 0.2, max(a + 0.2, DIVERT[st][1] + random.uniform(-0.35, 0.35)))
             ly_land = random.uniform(BY0 + 0.2, BY1 - 0.2)
             zl = deposit(dx, ly_land, VOL[kind]) + h / 2
             o.rotation_euler = (r0.x, r0.y, rz + random.uniform(-1, 1))
             o.keyframe_insert("rotation_euler", frame=f + 4)
             for t in (0.35, 0.7, 1.0):
                 ff = f + int(t * 12)
-                o.location = (truck_x(ff) + dx, lerp(ly_belt, ly_land, t), lerp(TOPI.z + 0.3, zl, t * t))
+                o.location = (truck_x(ff) + dx, lerp(ly_belt, ly_land, t), lerp(p.z + 0.3, zl, t * t))
                 o.keyframe_insert("location", frame=ff)
             ff = f + 12
             while ff <= scn.frame_end:
