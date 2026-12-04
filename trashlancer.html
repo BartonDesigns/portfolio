@@ -126,6 +126,79 @@ html.capture #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-
 .mon span { position: absolute; left: 6px; top: 4px; font: 700 11px var(--head); color: #2fd3a8; background: rgba(0,0,0,.6); padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 700px) { .pip { left: 12px; transform: none; bottom: auto; top: 118px; } .mon { width: 38vw; } }
 .tourbtn button { background: var(--teal); color: #04140f; border-color: var(--teal); }
+/* ---------- overlay controls: a dock along the bottom of the demo, panels open above it */
+#stage { --glass: rgba(14, 16, 18, .84); --gline: rgba(255, 255, 255, .16); }
+.dock { position: absolute; left: 12px; right: 204px; bottom: 12px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 16px;
+    background: var(--glass); border: 1px solid var(--gline); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow-x: auto; scrollbar-width: none; color: #f1f0ec; }
+.dock::-webkit-scrollbar { display: none; }
+.dock > * { flex-shrink: 0; }
+#stage .dock button, #stage .panel button, #stage .toast button { min-height: 40px; padding: 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, .07); color: #f1f0ec; border: 1px solid var(--gline); font-size: 14px; flex: none; transition: background .15s, border-color .15s, transform .1s; }
+#stage .dock button:hover, #stage .panel button:hover { background: rgba(255, 255, 255, .14); }
+#stage .dock button:active, #stage .panel button:active { transform: scale(.97); }
+#stage .dock button[aria-pressed=true], #stage .panel button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #04140f; }
+#stage .panel button.go { background: var(--or); border-color: var(--or); color: #1a0d04; }
+.dock .ico { width: 42px; padding: 0; font-size: 15px; }
+.dock .seg.ts { flex-wrap: nowrap; gap: 4px; }
+.dock .seg.ts button { padding: 6px 10px; }
+.dock .spd { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 150px; font-size: 12px; color: #b9bdc0; font-weight: 700; }
+.dock .spd input { height: 32px; accent-color: var(--teal); min-width: 70px; }
+.dock .spd output { font: 700 16px var(--head); color: #fff; white-space: nowrap; min-width: 6.4ch; text-align: right; }
+.dock .sep { width: 1px; align-self: stretch; background: var(--gline); flex: none; }
+#stage .dock .tab { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; padding: 5px 12px; text-align: left; max-width: 220px; }
+.dock .tab span { font-weight: 700; }
+.dock .tab small { font-size: 11.5px; color: #a9b0b4; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+#stage .dock .tab[aria-expanded=true] { background: rgba(1, 169, 130, .22); border-color: var(--teal); }
+#stage .dock .tourgo { background: var(--teal); border-color: var(--teal); color: #04140f; justify-content: center; }
+.panel { position: absolute; left: 12px; bottom: 74px; z-index: 7; width: min(400px, calc(100% - 24px)); max-height: calc(100% - 150px); overflow: auto; display: flex; flex-direction: column; gap: 14px;
+    padding: 14px 16px 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--gline); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #f1f0ec;
+    animation: panelIn .18s ease-out; }
+.panel[hidden] { display: none; }
+.panel.wide { width: min(560px, calc(100% - 24px)); }
+@keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.panel h4 { margin: 0; font: 700 12px var(--head); letter-spacing: .08em; text-transform: uppercase; color: #9fe3cf; display: flex; justify-content: space-between; gap: 10px; }
+.panel h4 small { text-transform: none; letter-spacing: 0; font: 500 12px var(--body); color: #a9b0b4; }
+.panel .lbl { color: #b9bdc0; font-size: 12px; }
+.panel .seg { gap: 6px; }
+.panel .seg.cams { grid-template-columns: repeat(4, 1fr); }
+.panel .keys { color: #a9b0b4; font-size: 12.5px; margin: 0; line-height: 1.6; }
+.panel kbd { background: rgba(255, 255, 255, .08); border-color: var(--gline); color: #fff; }
+.panel .stats { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.panel .stat { background: rgba(255, 255, 255, .05); border-color: var(--gline); padding: 9px 11px; }
+.panel .stat span, .panel .stat small { color: #a9b0b4; font-size: 12px; }
+.panel .stat b { font-size: 20px; color: #fff; }
+.panel .stat:has(.mix) { grid-column: span 2; }
+.stat.flash { animation: statFlash .9s ease-out; }
+@keyframes statFlash { from { box-shadow: 0 0 0 2px var(--teal); } to { box-shadow: 0 0 0 2px transparent; } }
+.toast { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 8; width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px;
+    padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--teal); color: #f1f0ec; backdrop-filter: blur(10px); animation: panelIn .2s ease-out; }
+.toast[hidden] { display: none; }
+.toast p { margin: 0; font-size: 14px; line-height: 1.4; flex: 1; }
+.toast p b { color: #9fe3cf; }
+#stage .toast #toastGo { background: var(--teal); border-color: var(--teal); color: #04140f; }
+#stage .toast .x { width: 34px; min-height: 34px; padding: 0; font-size: 18px; }
+#stage .tour { bottom: 74px; }
+#stage .pip { bottom: 74px; }
+#stage:fullscreen { height: 100vh; width: 100vw; }
+#stage:-webkit-full-screen { height: 100vh; width: 100vw; }
+html.capture .dock, html.capture .panel, html.capture .toast { display: none !important; }
+#controls.slim { padding-top: 14px; padding-bottom: 6px; }
+@media (max-width: 700px) {
+    .dock { right: 8px; left: 8px; bottom: 8px; flex-wrap: wrap; overflow: visible; gap: 6px; }
+    .dock .spd span { display: none; }
+    .dock .sep { flex-basis: 100%; height: 0; width: auto; background: none; }
+    .dock .spd { flex: 1 1 120px; min-width: 120px; }
+    #stage .dock .tab, #stage .dock .tourgo { flex: 1 1 0; min-width: 0; padding: 5px 4px; font-size: 13px; align-items: center; }
+    .dock .tab small { display: none; }
+    #tourOpen { flex: 1 1 0; display: flex; }
+    #tourOpen button { width: 100%; }
+    .pad { bottom: 120px; right: 8px; }
+    .panel, .panel.wide { width: calc(100% - 16px); left: 8px; bottom: 116px; max-height: calc(100% - 140px); }
+    .panel .stats { grid-template-columns: 1fr 1fr; }
+    #stage .tour { bottom: 116px; }
+    #stage .pip { bottom: 116px; }
+    .toast { top: auto; bottom: 246px; }
+    #stage .stroke { bottom: 248px; }
+}
 
 /* ---------- controls */
 button { font: 600 15px var(--body); min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
@@ -277,56 +350,45 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <div class="chip sortfeed" id="hSortC"><span>AI sort camera</span><b id="hSort">Waiting for items</b><small id="hSortS"></small></div>
         </div>
         <div class="stroke chip"><span id="hEdgeL">Barrier gap</span> <b id="hGap" style="font-size:17px">25 mm</b><div class="meterbar"><div class="mid"></div><div class="knob" id="hKnob" style="left:50%"></div></div><span style="font-size:12px">Head float stroke</span></div>
-        <div class="tourbtn" id="tourOpen"><button>Start the guided tour</button></div>
         <div class="tour" id="tour" hidden aria-live="polite">
             <h3 id="tTitle"></h3>
             <p id="tText"></p>
             <div class="row"><span id="tStep"></span><button id="tPrev">Back</button><button id="tNext" class="go">Next</button><button id="tExit">Exit</button></div>
         </div>
         <div class="pip" id="pip" hidden><div class="mon"><span>Head cam</span></div><div class="mon"><span>Bucket cam</span></div></div>
-        <div class="pad" aria-label="Driving controls">
-            <button class="up" data-k="up" aria-label="Accelerate">▲</button>
-            <button class="lt" data-k="left" aria-label="Steer left">◀</button>
-            <button class="dn" data-k="down" aria-label="Brake">▼</button>
-            <button class="rt" data-k="right" aria-label="Steer right">▶</button>
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden><p id="toastT"></p><button id="toastGo" hidden>Show me</button><button id="toastX" class="x" aria-label="Dismiss">×</button></div>
+        <div class="panel" id="pScn" hidden aria-label="Scenario">
+            <h4>Scenario <small>changes apply live</small></h4>
+            <div><span class="lbl">Shoulder</span><div class="seg" data-k="mode">
+                <button data-v="left" aria-pressed="true">Median barrier</button><button data-v="right">Open right edge</button></div></div>
+            <div><span class="lbl">Collection</span><div class="seg" data-k="variant">
+                <button data-v="A" aria-pressed="true">A: sorted bays</button><button data-v="B">B: swap trailers</button></div></div>
+            <div><span class="lbl">Debris load</span><div class="seg" data-k="preset">
+                <button data-v="light">Leaves</button><button data-v="litter">Litter</button><button data-v="mixed" aria-pressed="true">Mixed + bulky</button><button data-v="storm">After a storm</button></div></div>
+            <div><span class="lbl">Weather</span><div class="seg" data-k="weather">
+                <button data-v="dry" aria-pressed="true">Overcast</button><button data-v="rain">Rain</button></div></div>
+            <div><span class="lbl">Drop an item ahead of the truck</span><div class="seg" id="dropSeg">
+                <button data-drop="cooler">Water cooler</button><button data-drop="heater">Water heater</button><button data-drop="washer">Washer</button><button data-drop="plywood">Plywood</button><button data-drop="carcass">Roadkill</button><button data-drop="tank20">Propane tank</button></div></div>
         </div>
-    </div>
-</section>
-
-<section class="band" id="controls"><div class="wrap">
-    <div class="ctl3">
-        <div class="grp">
+        <div class="panel" id="pDrive" hidden aria-label="Drive">
             <h4>Drive</h4>
-            <div><span class="lbl">Run</span><div class="seg" data-k="ts">
-                <button id="pause">Pause</button><button data-v="1" aria-pressed="true">1x</button><button data-v="4">4x</button><button data-v="12">12x</button></div></div>
-            <div><label class="lbl" for="spd">Cruise speed</label><div class="row2"><input id="spd" type="range" min="0" max="15" step="1" value="12"><output id="spdO">12 mph</output></div></div>
             <div><span class="lbl">Steering</span><div class="seg">
                 <button id="assist" aria-pressed="true">Edge-follow assist</button><button id="manual" aria-pressed="false">Manual</button></div></div>
             <div><span class="lbl">Operations</span><div class="seg">
                 <button id="dump" class="go">Unload at yard</button><button id="transit" aria-pressed="false">Transit mode</button><button id="reset">Reset pass</button></div></div>
+            <p class="keys"><kbd>W</kbd>/<kbd>↑</kbd> throttle, <kbd>S</kbd>/<kbd>↓</kbd> brake, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd> pause, <kbd>C</kbd> camera, <kbd>F</kbd> full screen, <kbd>T</kbd> tour. Drag to orbit, scroll or pinch to zoom. In Manual you hold the line yourself.</p>
         </div>
-        <div class="grp">
-            <h4>Scenario</h4>
-            <div><span class="lbl">Shoulder</span><div class="seg" data-k="mode">
-                <button data-v="left" aria-pressed="true">Left: median barrier</button><button data-v="right">Right: open edge</button></div></div>
-            <div><span class="lbl">Collection</span><div class="seg" data-k="variant">
-                <button data-v="A" aria-pressed="true">A: sorted bays</button><button data-v="B">B: swap trailers</button></div></div>
-            <div><span class="lbl">Debris load</span><div class="seg" data-k="preset">
-                <button data-v="light">Leaves and tree fall</button><button data-v="litter">Litter patches</button><button data-v="mixed" aria-pressed="true">Mixed with bulky</button><button data-v="storm">After a storm</button></div></div>
-            <div><span class="lbl">Weather</span><div class="seg" data-k="weather">
-                <button data-v="dry" aria-pressed="true">Overcast</button><button data-v="rain">Rain</button></div></div>
-        </div>
-        <div class="grp">
-            <h4>View</h4>
-            <div><span class="lbl">Camera</span><div class="seg cams" data-k="cam">
-                <button data-v="orbit" aria-pressed="true">Orbit</button><button data-v="chase">Chase</button><button data-v="cab">Cab</button><button data-v="showcase">Showcase</button><button data-v="bucket">Bins</button><button data-v="lance">Lance</button><button data-v="side">Side</button><button data-v="top">Top</button></div></div>
+        <div class="panel" id="pView" hidden aria-label="Camera">
+            <h4>Camera</h4>
+            <div class="seg cams" data-k="cam">
+                <button data-v="orbit" aria-pressed="true">Orbit</button><button data-v="chase">Chase</button><button data-v="cab">Cab</button><button data-v="lance">Head</button><button data-v="side">Side</button><button data-v="bucket">Bins</button><button data-v="top">Top</button><button data-v="showcase">Showcase</button></div>
             <div><span class="lbl">Render quality</span><div class="seg" data-k="quality">
                 <button data-v="fast">Fast</button><button data-v="cinematic">Cinematic</button></div>
-                <p class="note" style="margin-top:6px">Cinematic adds ambient occlusion, bloom, sky reflections and soft shadows.</p></div>
+                <p class="keys">Cinematic adds ambient occlusion, bloom, sky reflections and soft shadows.</p></div>
         </div>
-    </div>
-    <p class="keys">Drag the view to orbit the truck (one finger on a phone), scroll or pinch to zoom. Keyboard: <kbd>W</kbd>/<kbd>↑</kbd> throttle, <kbd>S</kbd>/<kbd>↓</kbd> brake, <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> steer, <kbd>C</kbd> cycles cameras, <kbd>T</kbd> starts the tour. In Manual you hold the line yourself; hit the barrier or drift into the lane and the status tells you.</p>
-    <div class="stats">
+        <div class="panel wide" id="pStats" hidden aria-label="Live stats">
+            <h4>Live stats <small><span id="sTripsL">Unload trips</span>: <b id="sTrips">0</b></small></h4>
+            <div class="stats">
         <div class="stat"><span>Shoulder cleaned</span><b id="sDist">0.00 mi</b><small id="sTime">0:00 elapsed</small></div>
         <div class="stat"><span>Items collected</span><b id="sItems">0</b><small id="sMass">0 kg hauled</small></div>
         <div class="stat"><span id="sBodyL">Bays under the ramp (about 17 yd³)</span><b id="sBody">0%</b><div class="meter"><i id="mBody"></i></div><small id="sToFull">Range to full: measuring</small></div>
@@ -336,7 +398,30 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <div class="stat"><span>What came in</span><div class="mix" id="mix"></div></div>
         <div class="stat"><span>Where the AI sorted it</span><div class="mix sort" id="sortMix"></div><small id="sortW">Bay fill: measuring</small></div>
     </div>
-    <p class="note">Debris rates, volumes, masses and capacities in the demo are planning assumptions, not measured data. <span id="sTripsL">Unload trips</span>: <b id="sTrips">0</b>.</p>
+        </div>
+        <div class="dock" role="toolbar" aria-label="Demo controls">
+            <button id="pause" class="ico" aria-pressed="false" aria-label="Pause" title="Pause (Space)">❚❚</button>
+            <div class="seg ts" data-k="ts" aria-label="Simulation speed"><button data-v="1" aria-pressed="true">1x</button><button data-v="4">4x</button><button data-v="12">12x</button></div>
+            <label class="spd"><span>Cruise</span><input id="spd" type="range" min="0" max="15" step="1" value="12" aria-label="Cruise speed"><output id="spdO">12 mph</output></label>
+            <span class="sep" aria-hidden="true"></span>
+            <button class="tab" data-panel="pScn" aria-expanded="false"><span>Scenario</span><small id="sumScn">Median · Mixed · Overcast</small></button>
+            <button class="tab" data-panel="pView" aria-expanded="false"><span>Camera</span><small id="sumCam">Orbit</small></button>
+            <button class="tab" data-panel="pDrive" aria-expanded="false"><span>Drive</span><small id="sumDrive">Assist</small></button>
+            <button class="tab" data-panel="pStats" aria-expanded="false"><span>Stats</span><small id="sumStats">0 items</small></button>
+            <span id="tourOpen"><button class="tab tourgo">Tour</button></span>
+            <button id="fsBtn" class="ico" aria-label="Full screen" title="Full screen (F)">⛶</button>
+        </div>
+        <div class="pad" aria-label="Driving controls">
+            <button class="up" data-k="up" aria-label="Accelerate">▲</button>
+            <button class="lt" data-k="left" aria-label="Steer left">◀</button>
+            <button class="dn" data-k="down" aria-label="Brake">▼</button>
+            <button class="rt" data-k="right" aria-label="Steer right">▶</button>
+        </div>
+    </div>
+</section>
+
+<section class="band slim" id="controls"><div class="wrap">
+    <p class="note">The controls sit on the demo itself: open a panel from the bar along the bottom and watch the change happen. Debris rates, volumes, masses and capacities in the demo are planning assumptions, not measured data.</p>
 </div></section>
 
 <section class="band" id="film"><div class="wrap">
@@ -2384,10 +2469,10 @@ loop();
 const store = { get(k) { try { return localStorage.getItem('lancer.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('lancer.' + k, v); } catch (e) { /* storage unavailable */ } } };
 function pressSeg(seg, v) { if (!seg) return; for (const b of seg.querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
 function syncSpeed() { const v = Math.round(S.target); $('spd').max = S.transit ? 55 : 15; $('spd').value = v; $('spdO').textContent = `${v} mph`; }
-function setMode(v) { S.mode = v; R.drift = 0; R.nudge = 0; R.head = baseShift(); pressSeg(document.querySelector('[data-k=mode]'), v); applyConfig(true); }
-function setVariant(v) { S.variant = v; R.full = binFull(binNow()); pressSeg(document.querySelector('[data-k=variant]'), v); applyConfig(false); }
-function setTransit(on) { S.transit = on; $('transit').setAttribute('aria-pressed', String(on)); if (!on && S.target > 15) S.target = 12; syncSpeed(); }
-function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-pressed', String(S.paused)); }
+function setMode(v) { S.mode = v; R.drift = 0; R.nudge = 0; R.head = baseShift(); pressSeg(document.querySelector('[data-k=mode]'), v); applyConfig(true); onChange('mode', v); }
+function setVariant(v) { S.variant = v; R.full = binFull(binNow()); pressSeg(document.querySelector('[data-k=variant]'), v); applyConfig(false); onChange('variant', v); }
+function setTransit(on) { S.transit = on; $('transit').setAttribute('aria-pressed', String(on)); if (!on && S.target > 15) S.target = 12; syncSpeed(); onChange('transit', on); }
+function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? '▶' : '❚❚'; $('pause').setAttribute('aria-label', S.paused ? 'Resume' : 'Pause'); $('pause').setAttribute('aria-pressed', String(S.paused)); }
 for (const seg of document.querySelectorAll('.seg[data-k]')) {
     const k = seg.dataset.k;
     seg.addEventListener('click', e => {
@@ -2402,12 +2487,13 @@ for (const seg of document.querySelectorAll('.seg[data-k]')) {
         else if (k === 'ts') S.ts = +v;
         else if (k === 'quality') { applyQuality(v); store.set('quality', v); }
         else if (k === 'weather') { S.rain = v === 'rain'; rain.visible = S.rain; scene.background.copy(S.rain ? SKY_RAIN : SKY); scene.fog.color.copy(scene.background); scene.fog.far = S.rain ? 170 : 260; applyWet(); }
+        onChange(k, v);
     });
 }
 $('spd').addEventListener('input', () => { S.target = +$('spd').value; $('spdO').textContent = `${$('spd').value} mph`; });
 $('pause').addEventListener('click', togglePause);
-$('assist').addEventListener('click', () => { S.assist = true; $('assist').setAttribute('aria-pressed', 'true'); $('manual').setAttribute('aria-pressed', 'false'); });
-$('manual').addEventListener('click', () => { S.assist = false; $('assist').setAttribute('aria-pressed', 'false'); $('manual').setAttribute('aria-pressed', 'true'); });
+$('assist').addEventListener('click', () => { S.assist = true; $('assist').setAttribute('aria-pressed', 'true'); $('manual').setAttribute('aria-pressed', 'false'); onChange('steer', 'assist'); });
+$('manual').addEventListener('click', () => { S.assist = false; $('assist').setAttribute('aria-pressed', 'false'); $('manual').setAttribute('aria-pressed', 'true'); onChange('steer', 'manual'); });
 $('transit').addEventListener('click', () => setTransit(!S.transit));
 $('dump').addEventListener('click', startDump);
 $('reset').addEventListener('click', () => { freshRun(); R.head = baseShift(); for (const b of Object.values(BINS)) { binClear(b); b.d0 = 0; } DUMP.on = false; S.target = 12; setTransit(false); applyConfig(true); });
@@ -2434,11 +2520,117 @@ addEventListener('keydown', e => {
     if (!keyOk(e)) return;
     const k = KEYMAP[e.code];
     if (k) { IN[k] = true; if (e.code.startsWith('Arrow')) e.preventDefault(); }
-    if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) { const i = (CAMS.indexOf(S.cam) + 1) % CAMS.length; pressSeg(document.querySelector('[data-k=cam]'), CAMS[i]); setCam(CAMS[i], true); }
+    if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) { const i = (CAMS.indexOf(S.cam) + 1) % CAMS.length; pressSeg(document.querySelector('[data-k=cam]'), CAMS[i]); setCam(CAMS[i], true); onChange('cam', CAMS[i]); }
     if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey) startTour(0);
+    if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); togglePause(); }
+    if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey) toggleFull();
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) IN[k] = false; });
 addEventListener('blur', () => { for (const k in IN) IN[k] = false; });
+
+// ---------- overlay controls: panels, live summaries, and a toast that says what to watch after each change
+const PANELS = ['pScn', 'pView', 'pDrive', 'pStats'];
+function openPanel(id) {
+    for (const p of PANELS) {
+        const on = p === id && $(p).hidden;
+        $(p).hidden = !on;
+        const t = document.querySelector(`.dock .tab[data-panel=${p}]`);
+        if (t) t.setAttribute('aria-expanded', String(on));
+    }
+}
+function closePanels() { for (const p of PANELS) { $(p).hidden = true; const t = document.querySelector(`.dock .tab[data-panel=${p}]`); if (t) t.setAttribute('aria-expanded', 'false'); } }
+for (const t of document.querySelectorAll('.dock .tab[data-panel]')) t.addEventListener('click', () => openPanel(t.dataset.panel));
+$('tourOpen').addEventListener('click', closePanels, true);
+document.addEventListener('pointerdown', e => {
+    if (e.target.closest('.panel, .dock, .toast')) return;
+    // a tap on the 3D view closes panels so the truck is visible again, except Stats, which stays open to watch
+    for (const p of ['pScn', 'pView', 'pDrive']) if (!$(p).hidden) closePanels();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { closePanels(); hideToast(); } });
+const LABEL = {
+    mode: { left: 'Median', right: 'Right edge' }, preset: { light: 'Leaves', litter: 'Litter', mixed: 'Mixed', storm: 'Storm' },
+    cam: { orbit: 'Orbit', chase: 'Chase', cab: 'Cab', lance: 'Head', side: 'Side', bucket: 'Bins', top: 'Top', showcase: 'Showcase' }
+};
+function summarize() {
+    $('sumScn').textContent = `${LABEL.mode[S.mode]} · ${S.variant === 'A' ? 'Bays' : 'Trailer'} · ${LABEL.preset[S.preset]} · ${S.rain ? 'Rain' : 'Overcast'}`;
+    $('sumCam').textContent = `${LABEL.cam[S.cam] || 'Tour'}${S.quality === 'cinematic' ? ' · Cinematic' : ''}`;
+    $('sumDrive').textContent = S.transit ? 'Transit' : DUMP.on ? 'Unloading' : S.assist ? 'Assist' : 'Manual';
+    $('sumStats').textContent = `${R.items} items · ${(R.dist / 1609.34).toFixed(2)} mi`;
+}
+let toastTimer = 0, toastAct = null;
+function hideToast() { $('toast').hidden = true; toastAct = null; }
+function toast(html, act, ms) {
+    $('toastT').innerHTML = html;
+    toastAct = act || null;
+    $('toastGo').hidden = !act;
+    if (act) $('toastGo').textContent = act.label;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, ms || 6500);
+}
+$('toastX').addEventListener('click', hideToast);
+$('toastGo').addEventListener('click', () => { if (toastAct) toastAct.run(); hideToast(); });
+function look(cam) { return () => { pressSeg(document.querySelector('[data-k=cam]'), cam); setCam(cam, true); summarize(); }; }
+const show = (label, cam) => ({ label, run: look(cam) });
+// each change says what just happened and, where it helps, offers the camera that shows it
+function onChange(k, v) {
+    summarize();
+    const T = {
+        mode: v === 'left' ? ['<b>Median barrier.</b> The lance rides the wall on tilted rollers and its broom cleans the gutter.', show('Look at the head', 'lance')]
+            : ['<b>Open right edge.</b> The lance swaps for a verge wing and an auger that pull debris off the dirt edge.', show('Look at the head', 'lance')],
+        variant: v === 'A' ? ['<b>Option A.</b> Each stream drops into its own bay under the belt.', show('Look at the bins', 'bucket')]
+            : ['<b>Option B.</b> Everything but hazmat and remains rides on to a swap trailer.', show('Look at the trailer', 'bucket')],
+        preset: { light: '<b>Leaves and tree fall.</b> Light, bulky loads: watch the belt fill by volume, not weight.', litter: '<b>Litter patches.</b> Cans, bottles, bags and cups in clusters: watch the AI sort feed.', mixed: '<b>Mixed with bulky.</b> Expect washers, tires, plywood, water coolers and heaters. Tall items get knocked over first.', storm: '<b>After a storm.</b> Heavy leaves and brush: the belt slows when it is loaded.' }[v],
+        weather: v === 'rain' ? ['<b>Rain.</b> Wet road, so an item on the shoulder has less grip. The tip bar still pushes high enough to tip, not slide, a water heater.', show('Look at the head', 'lance')]
+            : '<b>Overcast and dry.</b> Normal grip on the shoulder.',
+        transit: v ? '<b>Transit mode.</b> Lance folds up, head lifts 600 mm, intake off. Cruise goes up to 55 mph.' : '<b>Back to work.</b> Lance down, head floating on the edge, intake on.',
+        steer: v === 'manual' ? '<b>Manual.</b> You hold the line with <b>A</b> and <b>D</b>. Watch the barrier gap meter top right.' : '<b>Edge-follow assist.</b> The head tracks the edge on its own.',
+        ts: +v > 1 ? `<b>${v}x time.</b> Good for watching bays fill and the battery drain.` : null,
+        quality: v === 'cinematic' ? '<b>Cinematic.</b> Soft shadows, reflections and bloom. Switch back to Fast if it stutters.' : null
+    }[k];
+    if (!T) return;
+    if (Array.isArray(T)) toast(T[0], T[1]); else toast(T);
+}
+// drop a chosen item a few metres ahead, in the working lane, and frame the head so the change is visible
+$('dropSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-drop]');
+    if (!b || !ready) return;
+    const kind = b.dataset.drop, lip = R.x + K.LIP;
+    const y = kind === 'tank20' ? 1.9 : (pickSpan()[0] + pickSpan()[1]) / 2;
+    makeItem(kind, lip + (kind === 'tank20' ? 14 : 6), y);
+    if (S.target < 3) { S.target = 6; syncSpeed(); }
+    closePanels();
+    const what = {
+        cooler: 'A <b>water cooler</b> is 6 m ahead. The tip bar drops to about 0.9 m and pushes it over before the apron.',
+        heater: 'A <b>water heater</b> is 6 m ahead. At 1.45 m tall it cannot go in standing, so the tip bar knocks it onto its side.',
+        washer: 'A <b>washer</b> is 6 m ahead. It is short enough to go in standing: the hood lifts and the truck crawls.',
+        plywood: 'A <b>plywood sheet</b> is 6 m ahead. It rides the flight tips up the belt.',
+        carcass: '<b>Animal remains</b> 6 m ahead. They go through a hatch into the sealed bio bin.',
+        tank20: 'A <b>20 lb propane tank</b> ahead. Too risky to take aboard: the head lifts over it and a crew is called.'
+    }[kind];
+    toast(what, show(kind === 'carcass' ? 'Look at the bins' : 'Watch the head', kind === 'carcass' ? 'bucket' : 'lance'), 8000);
+    look(kind === 'carcass' ? 'side' : 'lance')();
+});
+// full screen keeps every control on top of the 3D view
+function toggleFull() {
+    const st = $('stage');
+    if (document.fullscreenElement) document.exitFullscreen(); else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
+}
+$('fsBtn').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { $('fsBtn').setAttribute('aria-pressed', String(!!document.fullscreenElement)); });
+if (!document.fullscreenEnabled) $('fsBtn').hidden = true;
+// live events: when something worth seeing starts and the camera is far away, offer to look
+let lastTip = '', lastItems = 0;
+setInterval(() => {
+    if (!ready) return;
+    summarize();
+    const tw = R.tipWhy || '';
+    if (tw.startsWith('Tip bar pushing') && !lastTip.startsWith('Tip bar pushing') && S.cam !== 'lance' && tourI < 0 && $('toast').hidden)
+        toast('<b>Tip bar engaged.</b> ' + tw.replace('Tip bar ', '') + '.', show('Watch it', 'lance'), 5000);
+    lastTip = tw;
+    if (R.items > lastItems && !$('pStats').hidden) { const c = $('sItems').closest('.stat'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+    lastItems = R.items;
+}, 400);
 
 // remembered conveniences, and the default quality by device
 {
