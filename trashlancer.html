@@ -248,30 +248,14 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#physics">Physics</a><a href="#rootbed">Root bed</a><a href="#sorting">Sorting</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#operations">Operations</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
+        <a href="#demo">Drive it</a><a href="#film">Film</a><a href="#features">Features</a><a href="#design">Design</a><a href="#physics">Physics</a><a href="#rootbed">Root bed</a><a href="#sorting">Sorting</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#operations">Operations</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
     </nav>
 </header>
 
 <section class="band intro"><div class="wrap">
-    <figure class="herovid">
-        <video id="heroVid" muted playsinline loop autoplay controls preload="metadata" poster="trashlancer/video/poster-16x9.jpg" aria-describedby="vidTx"></video>
-        <script>
-// hero video: square cut on phones and portrait screens, landscape everywhere else; only one file downloads
-{
-    const v = document.getElementById('heroVid');
-    if (v) {
-        const sq = matchMedia('(max-width: 700px), (max-aspect-ratio: 1/1)').matches;
-        v.poster = `trashlancer/video/poster-${sq ? '1x1' : '16x9'}.jpg`;
-        v.src = `trashlancer/video/trashlancer-${sq ? '1x1' : '16x9'}.mp4`;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
-    }
-}
-</script>
-        <details id="vidTx"><summary>What the video says</summary><p>A storm at night. Leaves and trash have sealed a storm drain at the edge of the shoulder, and water is backing up across it. Caltrans spent more than $102 million in fiscal year 2018-19 clearing litter and debris off state highways: 359,154 cubic yards, enough to fill about 110 Olympic swimming pools, and every storm washes more into the drains. 195 Caltrans workers have been killed on the job since 1921, and litter pickup puts crews on foot a few feet from live traffic. Then the Trash Lancer arrives: one battery-electric truck that clears the shoulder in the rain with no crew on foot. Its head eats the debris dam and the drain runs again. A belt lays items down, holds them down and carries them up, and an AI camera sorts every item into its own bin. When a trailer is full, it is dropped and an empty one is hooked on, about 24 cubic yards per trailer, swapped in about five minutes. Every load goes somewhere real: weighed and ticketed at landfills, compost sites and recyclers Caltrans already contracts with, covering landfill, organics, recycling, tires, hazardous waste and animal remains.</p></details>
-    </figure>
     <div class="kicker">Concept study by Josh Barton · freeway maintenance equipment</div>
     <h1>Trash Lancer: one slow pass, a clean shoulder.</h1>
-    <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. A short feeder hands everything to one gentle belt that runs the length of the truck, an AI camera sorts each item into its own open bin, and the whole truck runs on batteries. Drive it, take the tour, then read the funding proposal.</p>
+    <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. A short feeder hands everything to one gentle belt that runs the length of the truck, an AI camera sorts each item into its own open bin, and the whole truck runs on batteries. Drive it first, take the tour, watch the film, then read the funding proposal.</p>
     <div class="figs">
         <div class="fig"><b>2.4 m</b><span>mouth: the full width of a typical inside shoulder</span></div>
         <div class="fig"><b>10–15 mph</b><span>working speed, crawls to 3 mph for bulky items</span></div>
@@ -355,6 +339,29 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p class="note">Debris rates, volumes, masses and capacities in the demo are planning assumptions, not measured data. <span id="sTripsL">Unload trips</span>: <b id="sTrips">0</b>.</p>
 </div></section>
 
+<section class="band" id="film"><div class="wrap">
+    <h2>The film: how it works</h2>
+    <figure class="herovid">
+        <video id="heroVid" muted playsinline loop controls preload="none" poster="trashlancer/video/film-poster-16x9.jpg" aria-describedby="vidTx"></video>
+        <script>
+// hero video: square cut on phones and portrait screens, landscape everywhere else; only one file downloads
+{
+    const v = document.getElementById('heroVid');
+    if (v) {
+        const sq = matchMedia('(max-width: 700px), (max-aspect-ratio: 1/1)').matches;
+        v.poster = `trashlancer/video/film-poster-${sq ? '1x1' : '16x9'}.jpg`;
+        v.src = `trashlancer/video/trashlancer-film-${sq ? '1x1' : '16x9'}.mp4`;
+        // it sits below the demo now, so it only loads and plays once it scrolls into view
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+            new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.35 }).observe(v);
+        }
+    }
+}
+</script>
+        <details id="vidTx"><summary>What the video says</summary><p>A storm at night. Leaves and trash have sealed a storm drain at the edge of the shoulder. Caltrans spent more than $102 million in fiscal year 2018-19 clearing 359,154 cubic yards of litter and debris off state highways, and 195 Caltrans workers have been killed on the job since 1921; litter pickup puts crews on foot a few feet from live traffic. The rain clears and the sun comes out as the Trash Lancer arrives: one battery-electric truck, no crew on foot. Then seven steps show how it works, on the current model from the demo above. 1: a padded tip bar drops to 85% of a tall item's height and knocks it over before the apron; a water cooler tips instead of sliding when push height times grip is more than half its base, about 29 N for a 15 kg cooler. 2: urethane fingers on the mouth bend as a water heater lying on its side passes, and the reel pulls it in. 3: a feeder belt at about 20° hands off over the bumper kingpin to the 15° main belt, where fold-down flights form pockets and hold-down rollers press bulky items in. 4: like a tree pulling water from its leaves, a fan at the top end pulls air down through a perforated belt so bags and film stay put. 5: an AI camera classifies every item and swing paddles push each one into its bin. 6: an expanded aluminum lid and a rubber strip curtain keep litter from blowing out while bulky items still get in. 7: option B drops a full trailer of about 24 cubic yards and hooks an empty one in about five minutes. Every load is weighed and ticketed at landfills, compost sites and recyclers Caltrans already contracts with, covering landfill, organics, recycling, tires, hazardous waste and animal remains.</p></details>
+    </figure>
+</div></section>
+
 <section class="band alt" id="features"><div class="wrap">
     <h2>Everything it does</h2>
     <p>Each card jumps the demo to that feature and explains it in place.</p>
@@ -397,10 +404,23 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <div class="part"><h3>Braking is the real load</h3>
             <p>On a 15° belt, a stopped truck is not the problem. A hard stop at work speed is: at 0.3 g, the item gets pushed toward the bottom of the belt as if the incline were about 32°. An item tips when that effective slope beats its width-to-height ratio.</p>
             <ul><li><b>Lying on its side</b> (washer, fridge, water heater): stable at every angle we checked, even in a 0.3 g stop.</li>
-            <li><b>Standing upright</b>: at 15°, a washer now stays put in a 0.3 g stop. A mini fridge and a water heater still tip, so the lay-down bar stays.</li>
+            <li><b>Standing upright</b>: at 15°, a washer now stays put in a 0.3 g stop. A mini fridge and a water heater still tip, so nothing that tall rides up standing: the tip bar lays it down before the head, and the lay-down bar on the belt catches anything that rights itself.</li>
             <li><b>Plywood and tires</b>: always stable. A round item would need a radius over about 1.1 m to roll back over a 300 mm flight in a hard stop.</li></ul></div>
+        <div class="part"><h3>Knocked over before it gets in</h3>
+            <p>A water heater or water cooler standing on the shoulder is taller than the intake mouth, so it cannot be swallowed upright. A padded tip bar on two arms reaches ahead of the apron. As the truck creeps forward at 1.5 mph, the bar meets the item high up and pushes it over, away from the truck, so it lands on its side in front of the apron and goes in lying down.</p>
+            <p>Pushed at height <i>h<sub>b</sub></i>, an item standing on a base <i>b</i> deep tips instead of sliding when <i>h<sub>b</sub></i> × grip &gt; <i>b</i> ÷ 2. Once its centre of mass passes over its front edge, gravity finishes the job. The bar sets its height to 85% of the item's height, read by the look-ahead camera.</p>
+            <div class="scroll"><table>
+                <thead><tr><th>Item</th><th>Size and weight</th><th>Push at</th><th>Grip needed to tip</th><th>Force on the bar</th></tr></thead>
+                <tbody>
+                    <tr><td>40 gal water heater</td><td>1.45 m tall, 0.58 m wide, 55 kg</td><td>1.23 m</td><td>over 0.24</td><td>about 127 N</td></tr>
+                    <tr><td>Bottom-load water cooler</td><td>1.07 m tall, 0.36 m deep, 15 kg</td><td>0.91 m</td><td>over 0.20</td><td>about 29 N</td></tr>
+                </tbody>
+            </table></div>
+            <p class="note">Sizes follow typical retail specs: tall 40 gal heaters run about 47 to 58 in high and 95 to 138 lb shipped, and bottom-load coolers about 41 to 44 in high on a 12 by 13 to 14 in base, 32 to 45 lb.<sup><a href="#r55">55</a>, <a href="#r56">56</a>, <a href="#r57">57</a>, <a href="#r58">58</a></sup> We found no published friction value for an appliance base on asphalt, so the demo assumes 0.5 dry and 0.3 wet. Common tables list wet tyre-on-road friction as low as 0.2,<sup><a href="#r59">59</a></sup> and at that grip a heater would slide rather than tip. The demo handles that case honestly: the truck stops and tags the item for a crew. Phase 1 friction tests settle the real number.</p>
+            <p><b>A flexible mouth.</b> Strips of semi-rigid urethane hang from the hood lip and line the traffic-side funnel wall. Anything that clips an edge bends them aside instead of catching on steel, and they spring back once it has passed, so the item lines itself up with the feeder belt.</p>
+            <p><button data-step="3" class="showme">Watch the tip bar knock a cooler over</button></p></div>
         <div class="part"><h3>So the design lays everything down</h3>
-            <p>That is why the lay-down bar comes first and the rollers come second. The rollers are sized for upright washers and fridges with margin, at 650 to 850 N each. Nothing taller than 1.0 m is allowed to reach them standing, because the overheight curtain stops the belt. In work mode the truck limits ordinary braking to about 0.15 g; emergency stops still use full braking.</p>
+            <p>That is why the tip bar and the lay-down bar come first and the rollers come second. The rollers are sized for upright washers and fridges with margin, at 650 to 850 N each. Nothing taller than 1.0 m is allowed to reach them standing, because the overheight curtain stops the belt. In work mode the truck limits ordinary braking to about 0.15 g; emergency stops still use full braking.</p>
             <p><button data-step="5" class="showme">Watch a water heater get laid down</button></p></div>
         <div class="part"><h3>One gentle ramp, the length of the truck</h3>
             <p>A steep belt has to climb to full height before it can drop anything, so a gentler slope would have meant a much longer truck. Instead the belt never stops climbing: it runs at 15° from the head to the back of the body, and the bins sit beside and under it. Each stream leaves the belt a little higher than the one before, so the truck is no longer and every drop is shorter.</p>
@@ -624,7 +644,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems, each shown working in the demo above:</p>
     <ul>
         <li><b>Edge-following head.</b> A sloped capture apron that funnels debris into a 2.4 m intake, a rubber-tined pickup reel and a hood that lifts for bulky items. It rides on its own load wheels and floats ±300 mm sideways on hydraulics, held against the barrier by polyurethane guide rollers (left module) or tracking the pavement edge with a verge wing (right module).</li>
-        <li><b>Conveyor and sorting.</b> A short feeder belt climbs about 20° from the head and drops onto the main belt over the bumper kingpin; the main belt climbs a gentle 15° beside an offset half-cab to the back of the body. Every 1.2 m a 300 mm fold-down flight forms a pocket: a fixed 50 mm base cleat plus a hinged blade that rails hold upright on the climb. A sprung lay-down bar tips tall items onto their side, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. An AI camera beside the cab classifies each item. Cams fold the blades flat before the first bin, and four swing paddles sweep items to a hazmat tote, a sealed and lined bio bin, or a recyclables or organics bay; everything else rides over the top into the landfill bay. Each bin sits a little higher than the one before, so drops stay short. Large hazards are flagged by the look-ahead camera and left for a crew.</li>
+        <li><b>Conveyor and sorting.</b> A short feeder belt climbs about 20° from the head and drops onto the main belt over the bumper kingpin; the main belt climbs a gentle 15° beside an offset half-cab to the back of the body. Every 1.2 m a 300 mm fold-down flight forms a pocket: a fixed 50 mm base cleat plus a hinged blade that rails hold upright on the climb. A tip bar on the head knocks tall items such as water heaters and coolers onto their side before they reach the apron, urethane fingers on the mouth flex aside as items pass, a sprung lay-down bar on the belt re-tips anything that stands back up, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. An AI camera beside the cab classifies each item. Cams fold the blades flat before the first bin, and four swing paddles sweep items to a hazmat tote, a sealed and lined bio bin, or a recyclables or organics bay; everything else rides over the top into the landfill bay. Each bin sits a little higher than the one before, so drops stay short. Large hazards are flagged by the look-ahead camera and left for a crew.</li>
         <li><b>Open collection body.</b> About 17 yd³ in three bays beside and under the ramp. A tamper plate compacts the open strip over the organics and landfill bays, and a moving-slat floor unloads one stream at a time. Option B adds swap trailers for long corridors and storm cleanup.</li>
         <li><b>Battery-electric drive.</b> About 400 kWh usable on a battery-electric chassis, drum motors in the belt head pulleys, electric drives for the reel and brooms, overnight charging at the yard and fast-charge top-ups at unload stops. Zero tailpipe emissions and quiet enough for night work.</li>
         <li><b>Operating concept.</b> A moving operation at 10 to 15 mph with a truck-mounted attenuator shadow vehicle, one pass a day or every other day on targeted corridors.</li>
@@ -663,7 +683,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records.</p>
 
     <h2>5. Work plan</h2>
-    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, a fold-down flight prototype run through fold cycles in wet leaves and grit, friction tests of belt rubber against wet leaves, plastic film and appliance steel, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
+    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, a fold-down flight prototype run through fold cycles in wet leaves and grit, friction tests of belt rubber against wet leaves, plastic film and appliance steel, friction of appliance bases on wet and dry asphalt for the tip bar, tip-bar and flexible-finger prototypes run against real heaters, coolers and fridges, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
     <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> First, a full-width belt section on a test rig runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops. Then one full-scale unit on a commercial cab-chassis: pickup rates by debris class, sort accuracy by stream, barrier contact forces, side-shift response, bio-bin sealing and washdown, unloading, and a crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
     <div class="phase"><b>Phase 3<br>12 months</b><div><p><b>Two-district pilot.</b> One urban, median-heavy district and one rural, open-shoulder district. Measure cost per cubic yard, crew exposure hours and residual debris against each district's baseline. Exit: pilot report and procurement specification.</p></div></div>
 
@@ -702,7 +722,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <ul>
         <li><b>Barrier contact and damage.</b> Polyurethane rollers, constant-force hydraulics, breakaway pins and a speed governor; contact forces measured on closed-course barrier sections before any live-road work.</li>
         <li><b>Rig length, curves and ramps.</b> The head and feeder belt slew ±12° on a bumper kingpin to hold the edge through curves down to about 55 m radius; the lance tips fold up and the head lifts 600 mm for transit. Phase 1 checks turning envelopes at district turnaround locations.</li>
-        <li><b>Tall items tipping on the belt.</b> Hand calculations show upright tall items can tip in a hard stop, while the same items lying on their side do not. The lay-down bar, sprung rollers, overheight stop and a work-mode braking limit address this; Phase 1 simulation and the Phase 2 test rig must prove it.</li>
+        <li><b>Tall items tipping on the belt.</b> Hand calculations show upright tall items can tip in a hard stop, while the same items lying on their side do not. The tip bar ahead of the apron, the lay-down bar, sprung rollers, overheight stop and a work-mode braking limit address this; Phase 1 simulation and the Phase 2 test rig must prove it.</li>
         <li><b>Hazardous items and disease.</b> The sort camera sends propane canisters, batteries and sharps to a locked hazmat tote, and carcasses to a sealed, lined bio bin with washdown. Deer in chronic wasting disease zones are flagged for crew pickup. Phase 1 confirms with wildlife and agriculture agencies which handling, transport and disposal permits apply.</li>
         <li><b>Lower body capacity.</b> Dropping each stream off a gentle full-length ramp keeps the truck short and the drops low, but the bays only fill to just below the belt. About 17 yd³ means more unload trips than a full-height bucket; Phase 1 sizes the bays against real district debris volumes.</li>
         <li><b>Sharps.</b> No camera reliably finds needles in mixed roadside litter. Operating procedures assume sharps in every stream: no hand sorting on the truck, mechanical unloading, puncture-resistant gloves and tools.</li>
@@ -775,6 +795,11 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li id="r52">Elgin Sweeper, RegenX regenerative air sweeper brochure, 2023. <a href="https://www.federalsignal.com/hubfs/RegenX%20Brochure%202023%2006%20Web.pdf">federalsignal.com</a></li>
         <li id="r53">California Vehicle Code section 23115. <a href="https://california.public.law/codes/ca_veh_code_section_23115">california.public.law</a></li>
         <li id="r54">McNichols, Expanded Metal, Aluminum 3003-H14, 3/4 in. No. .081 Standard. <a href="https://www.mcnichols.com/expanded-metal/standard/aluminum-al-47003481">mcnichols.com</a></li>
+        <li id="r55">Royal Sovereign, RWD-1800B bottom-load water dispenser sell sheet. <a href="https://cdn.shopify.com/s/files/1/0616/7710/9438/files/RWD-1800B_Sell_Sheet.pdf">cdn.shopify.com</a></li>
+        <li id="r56">Avalon A4 bottom loading bottled water cooler, weights and dimensions. <a href="https://www.globalindustrial.com/p/a4-bottom-loading-bottled-water-cooler-dispenser-black">globalindustrial.com</a></li>
+        <li id="r57">GE Appliances, Hotpoint 40 gal tall gas water heater HG40T01AVG02 specifications. <a href="https://products.geappliances.com/appliance/hotpoint-specs/HG40T01AVG02">products.geappliances.com</a></li>
+        <li id="r58">State Water Heaters, GSX-40-BCUS 400 specifications. <a href="https://www.statewaterheaters.com/products/ultra-low-nox-atmospheric-vent-proline/gsx-40-bcus-400/100273796.html">statewaterheaters.com</a></li>
+        <li id="r59">Engineering ToolBox, Friction coefficients for common materials and surfaces. <a href="https://engineeringtoolbox.com/friction-coefficients-d_778.html">engineeringtoolbox.com</a></li>
     </ol>
     <div class="dl noprint"><button id="print">Print or save the proposal as PDF</button></div>
 </div></section>
@@ -836,6 +861,9 @@ const S_FOLD = S_MAIN0 + 2.12;                   // main-belt flights are folded
 const F_ZONES = [0.15, 0.55, 2.62, 2.92], M_ZONES = [0.15, 0.5, 1.946, 2.122];
 const GATE_F = [1.85, 2.50], GATE_M = 1.8324, LD_S = 0.85, OH_S = 1.05;
 const MPH = 0.44704;
+// tip bar on the head (rig coordinates): arms pivot at PX, PZ and carry a padded roller at length L; A0 is the arm's
+// angle below level as modelled. TALL is the standing height above which nothing may enter the head upright.
+const TB = { PX: 4.33, PZ: 1.42, L: 1.262, A0: Math.atan2(0.52, 1.15), RR: 0.075, TALL: 0.7, G: 9.81 };
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -851,8 +879,10 @@ const TYPES = {
     plywood: { v: 0.06, m: 25, h: 0.02, L: 0.05, D: [1.22, 0.61], cat: 'Bulky', bulky: true, rigid: true, onTop: true, st: 'landfill', lab: 'Plywood sheet' },
     tire: { v: 0.04, m: 9, h: 0.12, L: 0.35, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Tire tread' },
     washer: { v: 0.33, m: 70, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Washer' },
-    // stands 1.45 m upright: the lay-down bar tips it onto its side before the incline
+    // stands 1.45 m upright: the tip bar pushes it over before the apron reaches it (tall = its lying shape)
     heater: { v: 0.17, m: 55, h: 1.45, L: 0.3, D: [0.29, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water heater', tall: { h: 0.56, L: 0.76, D: [0.74, 0.29] } },
+    // bottom-load water cooler, about 42 in tall on a 12 x 14 in base, about 33 lb
+    cooler: { v: 0.12, m: 15, h: 1.07, L: 0.36, D: [0.18, 0.155], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water cooler', tall: { h: 0.36, L: 1.07, D: [0.535, 0.155] } },
     carcass: { v: 0.12, m: 55, h: 0.36, L: 0.62, D: [0.62, 0.25], cat: 'Roadkill', bio: true, rigid: true, st: 'bio', lab: 'Animal remains' },
     canister: { v: 0.003, m: 0.9, h: 0.2, L: 0.1, cat: 'Hazmat', st: 'haz', lab: 'Propane canister' },
     // too big to take aboard: the look-ahead camera flags it, the head lifts over it and a crew picks it up
@@ -1050,6 +1080,7 @@ const G = {
     washer: new THREE.BoxGeometry(0.98, 0.69, 0.72),
     tire: new THREE.TorusGeometry(0.5, 0.07, 6, 16, Math.PI * 1.1).rotateX(Math.PI / 2).scale(1.3, 0.6, 0.5),
     heater: new THREE.CylinderGeometry(0.28, 0.28, 1.45, 22),
+    cooler: new THREE.BoxGeometry(0.36, 0.95, 0.31).translate(0, -0.06, 0),
     canister: new THREE.CylinderGeometry(0.06, 0.06, 0.2, 14).rotateZ(Math.PI / 2),
     tank20: new THREE.CylinderGeometry(0.155, 0.155, 0.46, 18)
 };
@@ -1117,6 +1148,14 @@ function makeItem(kind, x, y) {
             cap.position.y = 0.7; mesh.add(cap);
             break;
         }
+        case 'cooler': {
+            mesh = new THREE.Mesh(G.cooler, MT.white);
+            const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.12, 16), MT.glass);
+            bottle.position.y = 0.475; mesh.add(bottle);
+            const tray = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.2), MT.trim);
+            tray.position.set(0.19, 0.18, 0); mesh.add(tray);
+            break;
+        }
         case 'canister': mesh = new THREE.Mesh(G.canister, MT.hazY); break;
         case 'tank20': mesh = new THREE.Mesh(G.tank20, MT.heater); break;
     }
@@ -1124,7 +1163,8 @@ function makeItem(kind, x, y) {
     const holder = new THREE.Group();
     holder.add(mesh);
     mesh.position.y = T.h / 2;
-    mesh.rotation.y = Math.random() * 6.28;
+    // a cooler sits square to the road; the tip check uses its depth along the direction of travel
+    mesh.rotation.y = kind === 'cooler' ? rnd(-0.2, 0.2) : Math.random() * 6.28;
     const z = gz(y);
     holder.position.copy(P(x, y, z));
     dGroup.add(holder);
@@ -1150,7 +1190,7 @@ function spawnUpTo(xEnd) {
         if (roll(pr.leaves)) makeItem('leaves', x + rnd(0, 1), laneY('leaves'));
         if (roll(pr.litter * patch)) makeItem(['can', 'bottle', 'bag', 'cup'][Math.floor(Math.random() * 4)], x + rnd(0, 1), laneY('litter'));
         if (roll(pr.brush)) makeItem('brush', x + rnd(0, 1), laneY('brush'));
-        if (roll(pr.bulky)) { const r = Math.random(); makeItem(r < 0.35 ? 'plywood' : r < 0.65 ? 'tire' : r < 0.85 ? 'washer' : 'heater', x + rnd(0, 1), laneY('bulky')); }
+        if (roll(pr.bulky)) { const r = Math.random(); makeItem(r < 0.3 ? 'plywood' : r < 0.55 ? 'tire' : r < 0.75 ? 'washer' : r < 0.88 ? 'cooler' : 'heater', x + rnd(0, 1), laneY('bulky')); }
         if (roll(pr.bio)) makeItem('carcass', x + rnd(0, 1), laneY('bio'));
         if (roll(pr.haz)) makeItem('canister', x + rnd(0, 1), laneY('litter'));
         if (roll(pr.haz * 0.25)) makeItem('tank20', x + rnd(0, 1), laneY('bulky'));
@@ -1242,8 +1282,9 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     modelRoot = gltf.scene;
     modelRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     rig.add(modelRoot);
-    for (const n of ['LANCER_HEAD', 'HEAD_YAW', 'FEEDER_LUFF', 'LIFT_LINK_UL', 'LIFT_LINK_LL', 'LIFT_LINK_UR', 'LIFT_LINK_LR', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING', 'SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'BIO_HATCH', 'BIO_HATCH_B'])
+    for (const n of ['LANCER_HEAD', 'HEAD_YAW', 'FEEDER_LUFF', 'LIFT_LINK_UL', 'LIFT_LINK_LL', 'LIFT_LINK_UR', 'LIFT_LINK_LR', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING', 'SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'BIO_HATCH', 'BIO_HATCH_B', 'TIP_BAR'])
         N[n] = modelRoot.getObjectByName(n);
+    setupFingers();
     N.headZ0 = N.LANCER_HEAD.position.z;
     N.headY0 = N.LANCER_HEAD.position.y;
     N.headX0 = N.LANCER_HEAD.position.x;
@@ -1553,7 +1594,9 @@ function step(dt) {
     const ovh = R.overheight;
     R.bv = (S.transit || DUMP.on || ovh) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
     R.beltS += R.bv * dt;
-    if (skipAhead && !ovh) { limit = Math.min(limit, 3 * MPH); why = 'Look-ahead camera: 20 lb propane tank ahead. Head lifts over it; spot GPS-tagged for a crew'; }
+    if (R.tipHold) { limit = 0; why = R.tipWhy; }
+    else if (R.tipWhy && !ovh) { limit = Math.min(limit, 1.5 * MPH); why = R.tipWhy; }
+    else if (skipAhead && !ovh) { limit = Math.min(limit, 3 * MPH); why = 'Look-ahead camera: 20 lb propane tank ahead. Head lifts over it; spot GPS-tagged for a crew'; }
     else if (ovh) { limit = 0; why = 'Overheight stop: an item is still standing above 1.0 m past the lay-down bar'; }
     else if (R.laying) { limit = Math.min(limit, 3 * MPH); why = 'Lay-down bar tipping a tall item onto its side'; }
     else if (bulkyOnIncline) { limit = Math.min(limit, 3 * MPH); why = 'Bulky item climbing: belt at half speed, hold-down gates riding on it'; }
@@ -1616,9 +1659,83 @@ function step(dt) {
     // sort paddles swing out and back (0.6 s); the bio hatch opens just before a carcass arrives
     for (const k of Object.keys(R.pad)) R.pad[k] = Math.max(0, R.pad[k] - dt);
     R.hatch = Math.max(0, R.hatch - dt);
+    // ---------- tip bar: rigid-body tipping of tall items before the apron reaches them
+    // Pushed at height hb, an item standing on base depth b tips (rather than slides) when hb > b / (2 mu).
+    // It rotates about its front bottom edge with I = m (b^2 + h^2) / 3, so once its centre of mass passes over
+    // that edge gravity alone carries it down: theta'' = (3 g / 2 d) sin(theta - theta_c), d = sqrt(b^2 + h^2).
+    // The roller is a one-sided contact: it can push the item forward but never pull it back.
+    const MU = S.rain ? 0.3 : 0.5;
+    if (R.tipA === undefined) R.tipA = TB.A0;
+    R.tipWhy = ''; R.tipHold = false;
+    let tipT = null;
+    if (!S.transit && R.headLift < 0.05 && R.fold < 0.05) for (const d of debris) {
+        if (d.phase !== 0 || !d.T.tall || d.tp === 'down' || d.tp === 'slid' || d.y < y0 || d.y > y1) continue;
+        if (d.x - lip > -0.6 && d.x - lip < 8 && (!tipT || d.x < tipT.x)) tipT = d;
+    }
+    // push high (85% of height) so even low grip tips it; low enough that the roller stays on the face until it falls
+    const hbOf = d => Math.min(0.85 * d.T.h, TB.PZ - 0.08);
+    // bar height: set for the next tall item, parked at the modelled height otherwise, folded up in transit
+    const aGoal = S.transit ? TB.A0 - 1.22 : tipT ? Math.asin((TB.PZ - hbOf(tipT)) / TB.L) : TB.A0;
+    R.tipA += clamp(aGoal - R.tipA, -0.8 * dt, 0.8 * dt);
+    const rollX = R.x + R.headDX + TB.PX + TB.L * Math.cos(R.tipA) + TB.RR;   // front face of the roller
+    const rollZ = R.headLift + TB.PZ - TB.L * Math.sin(R.tipA);
+    if (tipT) {
+        const d = tipT, T = d.T;
+        const b = 2 * T.D[0], h = T.h, hb = hbOf(d);
+        if (!d.tp) { d.tp = 'stand'; d.th = 0; d.om = 0; d.xE = d.x + b / 2; }
+        const settled = Math.abs(aGoal - R.tipA) < 0.01;
+        const rel = rollX - d.xE;
+        const fx = th => -b * Math.cos(th) + ((hb - b * Math.sin(th)) / Math.cos(th)) * Math.sin(th);
+        const F = T.m * TB.G * b / (2 * hb);
+        if (d.tp === 'stand' && rel >= -b) {
+            if (!settled) { R.tipHold = true; R.tipWhy = 'Tip bar setting its height for a ' + T.lab.toLowerCase(); }
+            else if (hb <= b / (2 * MU)) { d.tp = 'slide'; d.ts = 0; }
+            else d.tp = 'push';
+        }
+        if (d.tp === 'slide') {
+            // too little grip for the push to tip it: it would only slide ahead of the bar, so stop and leave it for a crew
+            d.ts += dt; R.tipHold = true;
+            R.tipWhy = 'Tip bar: ' + T.lab.toLowerCase() + ' would slide, not tip (needs grip over ' + (b / (2 * hb)).toFixed(2) + '). Left for a crew';
+            if (d.ts > 1.2) { d.tp = 'slid'; R.flagged++; }
+        } else if (d.tp === 'push' || d.tp === 'fall') {
+            const thc = Math.atan2(b, h), dd = Math.hypot(b, h);
+            d.om += (3 * TB.G / (2 * dd)) * Math.sin(d.th - thc) * dt;
+            d.th = Math.max(0, d.th + d.om * dt);
+            if (d.th < 1.3 && fx(d.th) < rel) {
+                // roller still in contact: advance the tilt until the face is back at the roller
+                let lo = d.th, hi = 1.3;
+                for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (fx(m) < rel) lo = m; else hi = m; }
+                d.om = Math.max(d.om, (hi - d.th) / Math.max(dt, 1e-4)); d.th = hi; d.tp = 'push';
+            } else if (d.th > thc) d.tp = 'fall';
+            R.tipWhy = d.tp === 'push'
+                ? 'Tip bar pushing a ' + T.lab.toLowerCase() + ' over: about ' + Math.round(F) + ' N at ' + hb.toFixed(2) + ' m'
+                : 'Tip bar: ' + T.lab.toLowerCase() + ' falling forward onto its side';
+            if (d.xE - lip < 0.35) R.tipHold = true;
+            if (d.th >= Math.PI / 2) {
+                // lands on its side, long axis along the road, ready for the apron
+                d.th = Math.PI / 2; d.tp = 'down';
+                d.x = d.xE + h / 2;
+                d.T = Object.assign({}, T, { h: T.tall.h, L: T.tall.L, D: T.tall.D, tall: null });
+                d.holder.rotation.set(0, 0, 0);
+                d.mesh.rotation.order = 'ZYX';
+                d.mesh.rotation.z = -Math.PI / 2;
+                d.mesh.position.y = b / 2;
+                d.holder.position.copy(P(d.x, d.y, d.z));
+                R.tipped = (R.tipped || 0) + 1;
+            }
+        }
+        if (d.tp === 'push' || d.tp === 'fall') {
+            const xc = d.xE - b / 2;
+            d.holder.rotation.set(0, 0, -d.th);
+            d.holder.position.copy(P(xc + (b / 2) * (1 - Math.cos(d.th)), d.y, d.z + (b / 2) * Math.sin(d.th)));
+        }
+    }
+    R.rollZ = rollZ;
     // intake
     for (const d of debris) {
+        if (d.phase === 0 && d.T.tall && d.tp !== 'slid' && d.x <= lip + 0.3 && d.y >= y0 && d.y <= y1) continue;
         if (d.phase === 0 && d.x <= lip) {
+            if (d.tp === 'slid') { d.phase = 9; continue; }
             if (d.T.skip) { d.phase = 9; R.flagged++; continue; }
             if (S.transit || R.headLift > 0.05 || R.fold > 0.05) { d.phase = 9; continue; }
             if (!R.full && d.y >= y0 && d.y <= y1) {
@@ -1890,6 +2007,51 @@ function updateGates(dt) {
     }
 }
 
+// ---------- flexible intake edges
+// Urethane fingers hang from the hood lip and line the traffic-side funnel wall. Each one is re-pivoted on its fixed
+// edge so it can bend: anything that clips an edge pushes the fingers aside and they spring back once it has passed.
+const FING = [];
+function setupFingers() {
+    FING.length = 0;
+    modelRoot.traverse(o => {
+        if (!o.isMesh || !/^Flex_Finger_(Hood|Wall)/.test(o.name)) return;
+        const hood = o.name.startsWith('Flex_Finger_Hood');
+        o.geometry = o.geometry.clone();
+        o.geometry.computeBoundingBox();
+        const bb = o.geometry.boundingBox, c = new THREE.Vector3();
+        bb.getCenter(c);
+        // hood fingers hinge on their top edge; wall fingers hinge on their rear edge
+        const piv = hood ? new THREE.Vector3(c.x, bb.max.y, c.z) : new THREE.Vector3(bb.min.x, c.y, c.z);
+        o.geometry.translate(-piv.x, -piv.y, -piv.z);
+        o.position.add(piv.clone().multiply(o.scale).applyQuaternion(o.quaternion));
+        FING.push({ o, hood, len: hood ? bb.max.y - bb.min.y : bb.max.x - bb.min.x, r0: o.rotation.clone(), b: 0, w: new THREE.Vector3() });
+    });
+}
+function bendFingers(dt) {
+    if (!FING.length) return;
+    const items = debris.filter(d => (d.phase === 0 && d.x - (R.x + K.LIP) < 1.2) || (d.phase === 1 && d.t < (d.dur || 0.4) + 0.4));
+    for (const f of FING) {
+        f.o.getWorldPosition(f.w);
+        let goal = 0;
+        for (const d of items) {
+            const T = d.T, hp = d.holder.position;
+            const hx = T.rigid ? T.D[0] : T.L / 2, hz = T.rigid ? T.D[1] : T.L / 2;
+            if (f.hood) {
+                // hanging finger: bent back by anything taller than its free end, inside its width and close in front
+                const pen = hp.y + T.h - (f.w.y - f.len);
+                if (pen > 0 && Math.abs(hp.z - f.w.z) < hz + 0.06 && Math.abs(hp.x - f.w.x) < hx + 0.2) goal = Math.max(goal, Math.min(1.2, 0.3 + pen * 4));
+            } else {
+                // wall finger: pushed outward by anything whose side reaches the wall line
+                const pen = hz + 0.04 - Math.abs(hp.z - f.w.z);
+                if (pen > 0 && hp.x > f.w.x - hx - 0.1 && hp.x < f.w.x + f.len + hx + 0.1) goal = Math.max(goal, Math.min(1.0, pen * 8));
+            }
+        }
+        f.b += (goal - f.b) * Math.min(1, dt * (goal > f.b ? 14 : 5));
+        if (f.hood) f.o.rotation.z = f.r0.z - f.b;
+        else f.o.rotation.y = f.r0.y - f.b;
+    }
+}
+
 // ---------- per-frame visuals
 function sync(dtReal) {
     rig.position.copy(P(R.x, R.drift, 0));
@@ -1902,6 +2064,8 @@ function sync(dtReal) {
         if (N.FEEDER_LUFF) N.FEEDER_LUFF.rotation.z = -R.luffA;
         for (const k of ['LIFT_LINK_UL', 'LIFT_LINK_LL', 'LIFT_LINK_UR', 'LIFT_LINK_LR']) if (N[k]) N[k].rotation.z = R.linkRot;
         N.REEL_HOOD.rotation.z = N.hoodRot0 + R.hood;
+        if (N.TIP_BAR && R.tipA !== undefined) N.TIP_BAR.rotation.z = -(R.tipA - TB.A0);
+        bendFingers(Math.min(0.05, dtReal * run));
         const fk = R.fold * R.fold * (3 - 2 * R.fold);
         if (N.LANCE_FOLD_L) N.LANCE_FOLD_L.rotation.z = fk * Math.PI / 2;
         if (N.LANCE_FOLD_R) N.LANCE_FOLD_R.rotation.z = fk * Math.PI / 2;
@@ -2050,9 +2214,9 @@ const TOUR = [
     { t: 'Meet the Trash Lancer', x: 'A battery-electric maintenance truck that cleans the shoulder in one slow pass. The lance up front finds the edge, the head swallows the debris, a gentle belt carries it beside the cab to the back of the truck, and a camera sorts each item into its own bin on the way. Drive on as we go.', cam: (X, hy, s) => [P(X + 13, hy + s * 9, 6), P(X - 1, hy, 1.2)] },
     { t: 'The lance', x: 'A boom on the working edge reaches about 6.4 m ahead of the bumper. Its gutter broom spins against the barrier toe and flicks debris into the mouth, and a caster under the tip carries the boom so nothing cantilevers.', hl: ['Lance_Boom', 'Lance_Brace', 'Lance_Caster', 'Broom'], cam: (X, hy, s) => [P(X + 9.5, hy + s * 2.6, 2.2), P(X + 5.6, 2.6 + R.drift, 0.25)], mode: 'left' },
     { t: 'Riding the barrier', x: 'Three polyurethane rollers are tilted to match the barrier\'s lower slope and held on with constant hydraulic force. A UHMW shoe shaped like the barrier toe runs about 25 mm off the face, so the corner where debris piles up gets cleaned.', hl: ['Guide_Roller', 'Barrier_Shoe'], cam: (X) => [P(X + 7.5, 4.3 + R.drift, 2.1), P(X + 4.6, 2.75 + R.drift, 0.2)], mode: 'left' },
-    { t: 'The intake', x: 'A wide capture apron sits ahead of the reel like a dustpan: the brooms and the verge wing sweep material onto it, and its traffic-side guide wall leans outward and narrows toward the 2.4 m mouth so nothing escapes past the head. A six-bar reel with rubber tines pulls everything off the apron onto the belt. When the sensors see something bulky, the hood lifts for about 1.9 m of clearance and the truck crawls at 3 mph.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar'], act: () => { FORCE.hood = 6; }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
+    { t: 'The intake', x: 'A wide capture apron sits ahead of the reel like a dustpan: the brooms and the verge wing sweep material onto it, and its traffic-side guide wall leans outward and narrows toward the 2.4 m mouth so nothing escapes past the head. A six-bar reel with rubber tines pulls everything off the apron onto the belt. When the sensors see something bulky, the hood lifts and the truck crawls at 3 mph. Anything standing taller than 0.7 m never goes in upright: the orange tip bar drops to 85% of its height and pushes it over, away from the truck, so it lands on its side in front of the apron. Watch it knock over a water cooler, then a water heater. Urethane fingers on the hood lip and the funnel wall bend aside as items pass, then spring back.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar', 'Tip_Bar', 'Flex_Finger'], act: () => { FORCE.hood = 6; const lip = R.x + K.LIP; makeItem('cooler', lip + 4, 2.2); makeItem('heater', lip + 11, 2.0); }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
     { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the feeder foot. Four parallel links set its height. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
-    { t: 'Lay it down, then carry it up', x: 'A short feeder climbs about 20° and drops onto the main belt over the bumper kingpin, which climbs a gentle 15° beside the half-cab to the back of the truck. Every 1.2 m a 300 mm flight forms a pocket: a fixed base cleat plus a hinged blade held upright by rails. About a metre up from the foot, a sprung lay-down bar 0.7 m above the belt catches the top of anything standing taller, so a water heater tips onto its side before it climbs. Lying down, every test item stays put even in a hard stop. A light curtain stops the belt if anything still stands over 1.0 m. Three hold-down rollers, preloaded by gas struts, press each bulky item into its pocket, and a backstop on the head pulley stops the belt from ever running backward. Watch a water heater go up.', hl: ['Laydown', 'Overheight', 'Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('heater', lip + 1.4, 2.2); makeItem('washer', lip + 5.5, 2.4); makeItem('plywood', lip + 9, 1.5); }, cam: (X, hy, s) => [P(X + 5.6, hy + s * 4.2, 3.6), P(X + 1.9, K.CCY + R.drift, 1.0)] },
+    { t: 'Lay it down, then carry it up', x: 'A short feeder climbs about 20° and drops onto the main belt over the bumper kingpin, which climbs a gentle 15° beside the half-cab to the back of the truck. Every 1.2 m a 300 mm flight forms a pocket: a fixed base cleat plus a hinged blade held upright by rails. About a metre up from the foot, a sprung lay-down bar 0.7 m above the belt catches the top of anything standing taller, so anything that stands back up is tipped onto its side again before it climbs. Lying down, every test item stays put even in a hard stop. A light curtain stops the belt if anything still stands over 1.0 m. Three hold-down rollers, preloaded by gas struts, press each bulky item into its pocket, and a backstop on the head pulley stops the belt from ever running backward. Watch a water heater go up.', hl: ['Laydown', 'Overheight', 'Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('heater', lip + 3, 2.2); makeItem('washer', lip + 5.5, 2.4); makeItem('plywood', lip + 9, 1.5); }, cam: (X, hy, s) => [P(X + 5.6, hy + s * 4.2, 3.6), P(X + 1.9, K.CCY + R.drift, 1.0)] },
     { t: 'AI sorting into streams', x: 'A camera hood beside the cab classifies every item before the first bin. Cams fold the flight blades flat first, so four swing paddles sweep a clear belt, pushing each item off the right edge into its bin: hazmat tote, sealed bio bin, recyclables, organics. Landfill and bulky ride over the top into the rear bay. Each bin sits a little higher than the one before, so the drops stay short. When the model is unsure, recyclables go to landfill and suspected remains still go to the bio bin. The AI sort panel shows each call live.', hl: ['Sort_', 'Paddle', 'Edge_AI', 'Bay_'], variant: 'A', act: () => { const lip = R.x + K.LIP; ['can', 'leaves', 'canister', 'bottle', 'brush', 'bag', 'carcass', 'can'].forEach((k, i) => makeItem(k, lip + 1 + i * 1.3, 2.2)); }, cam: (X, hy, s) => [P(X - 0.8, hy + s * 4.8, 6.4), P(X - 4.6, 1.3 + R.drift, 1.9)] },
     { t: 'Hazards and roadkill stay sealed', x: 'Watch for a 20 lb propane tank ahead: the look-ahead camera flags it, the head lifts over it and the spot is tagged for a crew. Small cylinders do come aboard: the first paddle pushes them onto a rubber chute that drops them onto foam in a locked, low-vented tote. Animal remains go through a hatch that opens only as their paddle fires, into a lined, leakproof bin with a drain and washdown port. Sharps are assumed to be in every bin, so nobody hand-sorts on the truck.', hl: ['BioBin', 'Hazmat', 'Paddle'], act: () => { const lip = R.x + K.LIP; makeItem('tank20', lip + 14, 1.9); makeItem('carcass', lip + 1.5, 2.0); makeItem('canister', lip + 4, 2.3); }, cam: (X, hy, s) => [P(X - 6.8, hy + s * 5.2, 5.8), P(X - 2.8, 1.2 + R.drift, 1.6)] },
     { t: 'Three bays, each deeper than the last', x: 'Bulkheads split the body into recyclables at the front, organics in the middle and landfill and bulky at the rear. Each bay only fills to just below the belt, so the rear bays are deepest. Paddle drops land on the emptiest spot in their bay, and the tamper rolls along the open strip beside the belt and presses it down. Leaves and brush kept apart can go to compost instead of the landfill. Watch a tamp cycle now.', hl: ['Tamper', 'Bucket_Wall', 'Bay_'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
@@ -2174,12 +2338,25 @@ function frame(dtReal) {
     if (S.quality === 'cinematic' && composer) composer.render(); else renderer.render(scene, camera);
     renderFeeds();
 }
+// film only: blend from storm (k = 1) to clear sun (k = 0) in one shot
+const SKY_STORM = new THREE.Color(0x3b4247), SKY_SUN = new THREE.Color(0xb9d3e8), SUN_WARM = new THREE.Color(0xfff1dc);
+function filmWeather(k, wet) {
+    scene.background.copy(SKY_SUN).lerp(SKY_STORM, k);
+    scene.fog.color.copy(scene.background);
+    scene.fog.far = 260 - 150 * k;
+    sun.intensity = 2.1 - 1.8 * k;
+    sun.color.copy(SUN_WARM).lerp(new THREE.Color(0x9fb0c0), k);
+    hemi.intensity = 1.2 - 0.6 * k;
+    scene.environmentIntensity = 0.5 - 0.3 * k;
+    S.rain = k > 0.02; rain.visible = S.rain; rain.material.opacity = 0.5 * Math.min(1, k * 1.4);
+    if (roadMat) { const w = wet === undefined ? k : wet; roadMat.clearcoat = 0.35 + 0.65 * w; roadMat.clearcoatRoughness = 0.25 - 0.19 * w; roadMat.roughness = 0.42 - 0.12 * w; }
+}
 if (CAPTURE) {
     document.documentElement.classList.add('capture');
     window.__cap = {
         ready: () => ready,
         frame: dt => { CAPT += dt; frame(dt); },
-        api: { S, R, K, BINS, setCam, makeItem, camState, startTour: i => startTour(i), setVariant, setMode, applyQuality, applyConfig, P }
+        api: { S, R, K, BINS, setCam, makeItem, camState, startTour: i => startTour(i), setVariant, setMode, applyQuality, applyConfig, P, filmWeather, debris, FORCE, project: (name, dx, dy, dz) => { const o = modelRoot && modelRoot.getObjectByName(name); if (!o) return null; const v = new THREE.Vector3(); o.getWorldPosition(v); v.x += dx || 0; v.y += dy || 0; v.z += dz || 0; v.project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; }, anchors: names => { const out = {}, bx = new THREE.Box3(), v = new THREE.Vector3(); for (const n of names) { const o = modelRoot && modelRoot.getObjectByName(n); if (!o) continue; bx.setFromObject(o); bx.getCenter(v); v.project(camera); out[n] = [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; } return out; }, projectP: (x, y, z) => { const v = P(x, y, z); v.project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; } }
     };
 }
 function loop() {

@@ -434,6 +434,48 @@ framed("Cap_Rear_Catch_Screen", [(X(-8.33), 0.41, 3.64), (X(-8.33), 2.84, 3.64),
 for x in (-7.9, -6.1, -5.0):
     tube("Cap_Lid_Hinge", (X(x - 0.12), YO, ZL), (X(x + 0.12), YO, ZL), 0.02, M_STEEL, parent=BODY_A)
 
+# ---------------- 6d. tip bar and flexible intake edges
+# the head slides sideways between modes, so these parts are placed from the apron, not the rig
+_ap = bpy.data.objects["Capture_Apron"]
+_ri = RIG.matrix_world.inverted()
+_pts = [_ri @ (_ap.matrix_world @ Vector(c)) for c in _ap.bound_box]
+HDX = min(p.x for p in _pts) - 4.37
+HDY = min(p.y for p in _pts) - 0.11
+
+
+def HX(x):
+    return X(x + HDX)
+
+
+HEAD = bpy.data.objects["HEAD_YAW"]
+HOOD = bpy.data.objects["REEL_HOOD"]
+M_PAD = new_mat("Tip_Bar_Pad", (0.9, 0.42, 0.04), 0.5)
+M_URE = new_mat("Urethane_Finger", (0.06, 0.06, 0.065), 0.45)
+# pivot for the two arms, on posts outboard of the funnel walls; the sim rotates TIP_BAR to set bar height
+tb = bpy.data.objects.new("TIP_BAR", None)
+for c in HEAD.users_collection:
+    c.objects.link(tb)
+tb.parent = HEAD
+tb.matrix_parent_inverse = HEAD.matrix_world.inverted()
+tb.location = (HX(4.30), 1.3 + HDY, 1.42)
+bpy.context.view_layer.update()
+for y in (0.06 + HDY, 2.535 + HDY):
+    tube("Tip_Bar_Post", (HX(4.30), y, 0.62), (HX(4.30), y, 1.48), 0.04, M_STEEL, parent=HEAD)
+    tube("Tip_Bar_Arm", (HX(4.30), y, 1.42), (HX(5.45), y, 0.90), 0.035, M_ALU, parent=tb)
+    tube("Tip_Bar_Cylinder", (HX(4.30), y, 0.80), (HX(4.92), y, 1.14), 0.028, M_CHROME, parent=HEAD)
+    box_local("Tip_Bar_Breakaway_Spring", HX(4.62), HX(4.78), y - 0.03, y + 0.03, 1.22, 1.30, M_STEEL, parent=tb, bevel=0.01)
+tube("Tip_Bar_Roller", (HX(5.45), 0.06 + HDY, 0.90), (HX(5.45), 2.535 + HDY, 0.90), 0.075, M_PAD, parent=tb, seg=20)
+# flexible fingers: semi-rigid urethane strips that bend when an item clips an edge, then spring back
+yy = 0.20
+while yy < 2.40:
+    box_local("Flex_Finger_Hood", HX(4.83), HX(4.86), yy + HDY, yy + HDY + 0.085, 0.48, 0.68, M_URE, parent=HOOD, bevel=0.004)
+    yy += 0.095
+for k in range(6):
+    x0 = 4.38 + k * 0.1
+    # notched around the lance root, which crosses the wall line between 0.49 and 0.69 m
+    box_local("Flex_Finger_Wall", HX(x0), HX(x0 + 0.09), 0.118 + HDY, 0.13 + HDY, 0.04, 0.45, M_URE, parent=HEAD, bevel=0.004)
+    box_local("Flex_Finger_Wall", HX(x0), HX(x0 + 0.09), 0.118 + HDY, 0.13 + HDY, 0.73, 0.95 - k * 0.03, M_URE, parent=HEAD, bevel=0.004)
+
 # ---------------- 7. grime: mud splash that builds up from the ground, streaky and uneven
 def add_grime(mname, mud=(0.075, 0.058, 0.04), top=1.15, amount=1.0):
     m = bpy.data.materials.get(mname)
