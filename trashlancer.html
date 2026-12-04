@@ -271,7 +271,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     </figure>
     <div class="kicker">Concept study by Josh Barton · freeway maintenance equipment</div>
     <h1>Trash Lancer: one slow pass, a clean shoulder.</h1>
-    <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. Everything rides one gentle cleated belt the length of the truck, an AI camera sorts each item into its own open bin, and the whole truck runs on batteries. Drive it, take the tour, then read the funding proposal.</p>
+    <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. A short feeder hands everything to one gentle belt that runs the length of the truck, an AI camera sorts each item into its own open bin, and the whole truck runs on batteries. Drive it, take the tour, then read the funding proposal.</p>
     <div class="figs">
         <div class="fig"><b>2.4 m</b><span>mouth: the full width of a typical inside shoulder</span></div>
         <div class="fig"><b>10–15 mph</b><span>working speed, crawls to 3 mph for bulky items</span></div>
@@ -345,7 +345,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <div class="stats">
         <div class="stat"><span>Shoulder cleaned</span><b id="sDist">0.00 mi</b><small id="sTime">0:00 elapsed</small></div>
         <div class="stat"><span>Items collected</span><b id="sItems">0</b><small id="sMass">0 kg hauled</small></div>
-        <div class="stat"><span id="sBodyL">Bays under the ramp (about 21 yd³)</span><b id="sBody">0%</b><div class="meter"><i id="mBody"></i></div><small id="sToFull">Range to full: measuring</small></div>
+        <div class="stat"><span id="sBodyL">Bays under the ramp (about 17 yd³)</span><b id="sBody">0%</b><div class="meter"><i id="mBody"></i></div><small id="sToFull">Range to full: measuring</small></div>
         <div class="stat"><span>Sealed bio bin</span><b id="sBio">0%</b><div class="meter bio"><i id="mBio"></i></div><small id="sBioN">0 carcasses sealed</small></div>
         <div class="stat"><span>Battery (400 kWh usable, estimate)</span><b id="sBat">100%</b><div class="meter"><i id="mBat" style="width:100%"></i></div><small id="sBatW">Draw: measuring</small></div>
         <div class="stat"><span>Missed</span><b id="sMiss">0</b><small id="sMissW">items left behind</small></div>
@@ -370,18 +370,18 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <li>A mast camera on the cab corner and a bucket camera feed the dash monitors.</li>
             <li>The belt runs beside the cab at a gentle 15°, so it stays below the cab roof the whole way.</li></ul></div>
         <div class="part"><h3>A head that carries itself</h3>
-            <p>The head rolls on its own load wheels, and the conveyor foot sits on a slide saddle on the head, so those wheels carry the belt too. The lance tip rides on its own caster.</p>
-            <ul><li>The push links only set height and transmit thrust; the front axle sees a drawbar load, not a dead weight.</li>
-            <li>Transit mode folds the lance and lifts the head off the road for travel between work sites.</li></ul></div>
+            <p>The head rolls on its own load wheels and carries the foot of a short feeder belt. The feeder climbs about 20° and drops everything onto the main belt right over a kingpin at the bumper. The lance tip rides on its own caster.</p>
+            <ul><li>Four parallel lift links set height and carry thrust; the front axle sees a drawbar load, not a dead weight.</li>
+            <li>The links lift the head 600 mm for transit and the feeder tilts up with it about its own head pulley, so no belt ever bends or stretches.</li></ul></div>
         <div class="part"><h3>Nothing rolls back down the belt</h3>
             <p>Even at 15°, a tall item standing on the belt can tip and tumble back in a hard stop. Seven things stop it:</p>
             <ul><li><b>Lay-down bar.</b> A sprung bar 0.7 m above the belt, about a metre up from the foot, catches the top of anything standing taller while the flight keeps pushing its base, so it tips onto its side before it climbs.</li>
-            <li><b>Deep pockets.</b> 300 mm rubber flights with steel cores every 0.9 m, so every item rides in a pocket with a flight pushing from behind.</li>
-            <li><b>Hold-down gates.</b> Three rubber rollers, each preloaded to 650 to 850 N by gas struts, ride up and over items and press them into their pocket. They lift to about 1.0 m.</li>
+            <li><b>Deep pockets.</b> Every 1.2 m a 300 mm flight forms a pocket: a fixed 50 mm rubber base cleat plus a hinged, steel-stiffened blade that guide rails hold upright on the climb. The pitch fits a 0.98 m washer lying down.</li>
+            <li><b>Hold-down gates.</b> Three gas-strut rollers, two on the feeder and one beside the cab, press bulky items into their pockets with about 700 N each and lift to about 1.0 m. Each rests on a stop just above the flight tips, so it never rubs an empty belt.</li>
             <li><b>Overheight stop.</b> A light curtain past the bar pauses the belt if anything still stands over 1.0 m.</li>
             <li><b>Sidewalls.</b> Full-height mesh guards keep items from sliding off the sides.</li>
             <li><b>Bulky mode.</b> When the sensors see a bulky item on the incline, the belt drops to half speed while the truck crawls.</li>
-            <li><b>Backstop and brake.</b> A ratchet backstop on the head pulley and a spring-applied motor brake stop the belt from running backward if it stops or loses power.</li></ul>
+            <li><b>Backstop and brake.</b> Each belt is driven by a drum motor inside its head pulley, with a built-in backstop and a spring-applied brake, so the belt cannot run backward if it stops or loses power.</li></ul>
             <p><button data-step="5" class="showme">Show me on the belt</button></p></div>
     </div>
     <div class="cols" style="margin-top:20px">
@@ -408,28 +408,30 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                 <thead><tr><th>Bin, front to back</th><th>Fall when empty</th></tr></thead>
                 <tbody>
                     <tr><td>Hazmat tote</td><td>short chute, then about 0.6 m onto foam</td></tr>
-                    <tr><td>Sealed bio bin</td><td>about 1.3 m</td></tr>
-                    <tr><td>Recyclables</td><td>about 1.5 m</td></tr>
-                    <tr><td>Organics</td><td>about 1.9 m</td></tr>
-                    <tr><td>Landfill and bulky</td><td>about 2.3 m</td></tr>
+                    <tr><td>Sealed bio bin</td><td>about 1.5 m</td></tr>
+                    <tr><td>Recyclables</td><td>about 1.6 m</td></tr>
+                    <tr><td>Organics</td><td>about 2.0 m</td></tr>
+                    <tr><td>Landfill and bulky, over the head pulley</td><td>about 2.3 m</td></tr>
                 </tbody>
             </table></div>
-            <p class="note">Every drop gets shorter as its bin fills. The cost is volume: the bays only fill to just below the belt, so they hold about 21 yd³, roughly a third less than a full-height bucket, which means more unload trips.</p></div>
+            <p class="note">Every drop gets shorter as its bin fills. The cost is volume: the bays only fill to just below the belt, and the floor sits above the tandem tires, so they hold about 17 yd³ (12.9 m³), well short of a full-height bucket. That means more unload trips, which is why Option B exists.</p></div>
     </div>
+    <div class="memo" style="margin-top:18px"><p><b>Engineering check so far.</b> Every part was run through an automated clash check in operating, curve, paddle-out and transit poses, and nothing passes through anything else. Sizing from hand calculations: an EP400/3 rubber belt (tension is far from its limit), 3 kW and 4 to 5.5 kW drum motors at 2 m/s, about 700 N of hold-down force per roller from two gas struts, a hinged flight blade with a 3.6 safety factor against an 85 kg washer in a 0.3 g stop, and paddle actuators of about 0.7 kN·m that swing in 0.4 s. A washer at the top of the belt clears the 14 ft height limit by about 97 mm.</p></div>
     <div class="memo" style="margin-top:18px"><p><b>How it gets proven.</b> Phase 1 runs multibody and discrete-element simulations of the belt with real item shapes, masses and rubber friction, including stop and bump cases. Phase 2 builds a full-width belt section on a test rig and runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops before anything goes on a road.</p></div>
     <figure style="margin-top:18px"><img src="trashlancer/img/laydown_closeup.jpg" alt="Belt foot with the yellow lay-down bar, the red overheight light curtain and the hold-down rollers on their gas struts" loading="lazy"><figcaption>Looking down the belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain, then the first sprung hold-down roller.</figcaption></figure>
 </div></section>
 
 <section class="band" id="sorting"><div class="wrap">
     <h2>AI sorting and sealed roadkill handling</h2>
-    <p class="lede">A camera beside the cab classifies every item before the first bin, and five swing paddles along the ramp send each one to its own bin. Roadkill and hazards never touch the general load.</p>
+    <p class="lede">A camera beside the cab classifies every item before the first bin, four swing paddles send each one to its own bin, and everything else rides over the top into the landfill bay. Roadkill and hazards never touch the general load.</p>
     <div class="cols">
         <div class="part"><h3>Five destinations, one belt</h3>
             <ul><li><b>Hazmat tote.</b> First and lowest: small propane cylinders, spray cans and loose batteries.</li>
             <li><b>Sealed bio bin.</b> Animal remains, through a hatch that opens only as its paddle fires.</li>
             <li><b>Recyclables bay.</b> Cans and bottles.</li>
             <li><b>Organics bay.</b> Leaves, brush and clean green waste.</li>
-            <li><b>Landfill and bulky bay.</b> Everything else, deepest bin at the rear.</li></ul>
+            <li><b>Landfill and bulky bay.</b> Everything else rides over the head pulley into the deepest bay at the rear.</li></ul>
+            <p>Before the first bin, cams fold every flight blade flat, leaving only the 50 mm base cleats to stop items rolling back, so the paddles sweep a clear belt instead of fighting the flights. Each 1.35 m paddle swings 75° from the left edge across the whole belt, riding 90 mm above it with a brush skirt below, and pushes the item out through a gap in the right lip. Ramps stand the blades back up on the return run.</p>
             <p>A camera with near-infrared and a thermal camera under a hood with its own light bar, plus an onboard AI computer, make the call. Paddles are simpler and tougher than robot arms for dirty roadside material, and recycling-plant sorting robots can cost about $300,000 each<sup><a href="#r27">27</a></sup>.</p>
             <p><button data-step="6" class="showme">Watch it sort</button></p></div>
         <div class="part"><h3>Honest expectations</h3>
@@ -465,14 +467,14 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p>A 15 m rig with a lance out front has two problems at interchanges. In a curve, the front end swings off the edge or into the barrier. At ramps and turnarounds, the overhang and the exposed lance are a liability. Here is the fix and the geometry behind it.</p>
     <div class="cols">
         <div class="part t"><h3>Slewing head for curves</h3><ul>
-            <li>The head and the lower 3.1 m of the belt slew together on a kingpin and slew bearing at the bumper, ±12°, driven by a hydraulic cylinder.</li>
+            <li>The head and the short feeder belt slew together on a kingpin and slew bearing at the bumper, ±12°, driven by a hydraulic cylinder. The feeder drops onto the fixed main belt right over the kingpin, so the hand-off barely moves; the head turns back on its own turntable to stay square to the edge.</li>
             <li>The side-shift trims ±300 mm and the lance trims up to ±5° at its hinge, so the tip, mouth corner and trailing roller all stay on the edge.</li>
             <li>On curves bending away from the barrier, edge-follow assist offsets the truck up to about 0.5 m so the front bumper clears the wall.</li>
             <li>A steerable rear tag axle, as on many refuse trucks, cuts tire scrub and the swept path on ramp loops.</li></ul></div>
         <div class="part t"><h3>Transit fold for ramps and travel</h3><ul>
             <li>Each lance tip pivots up to vertical at a hinge 4.85 m ahead of the bumper, taking the broom, caster and lead roller off the road.</li>
-            <li>The verge wing folds up on the right-side module.</li>
-            <li>The head lifts 600 mm, which gives the front end about a 6° approach angle at ramp grade breaks.</li>
+            <li>The verge wing swings back along the head on the right-side module.</li>
+            <li>Parallel links lift the head 600 mm and the feeder tilts up with it, which gives the front end about a 6° approach angle at ramp grade breaks.</li>
             <li>Loops tighter than about 55 m radius run in transit, or head-only with the lance folded.</li></ul></div>
     </div>
     <div class="tool">
@@ -531,7 +533,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <thead><tr><th></th><th>A: sorted bays</th><th>B: swap trailers</th></tr></thead>
         <tbody>
             <tr><td>How it works</td><td>Three bays sit beside and under the 15° ramp, each deeper than the last. Paddles drop each stream on the emptiest spot in its bay, and a tamper plate presses down the open strip beside the belt.</td><td>The ramp carries everything except hazmat and remains onto a short tilt-bed dump trailer with its own transfer belt and plow, powered through the hitch. When it fills, the truck drops it at a staging pad and hooks a pre-staged empty one.</td></tr>
-            <tr><td>Capacity (estimate)</td><td>About 21 yd³ in three bays, plus the bio bin and hazmat tote</td><td>About 24 yd³ per trailer, as many trailers as are staged</td></tr>
+            <tr><td>Capacity (estimate)</td><td>About 17 yd³ in three bays, plus the bio bin and hazmat tote</td><td>About 24 yd³ per trailer, as many trailers as are staged</td></tr>
             <tr><td>Rig length</td><td>About 15 m with the lance</td><td>About 19.8 m folded for travel, just under the 65 ft combination limit<sup><a href="#r34">34</a></sup></td></tr>
             <tr><td>Unloading</td><td>At the maintenance yard, the moving-slat floor walks each stream out the rear doors into its own roll-off bin</td><td>Drop-and-hook at a staging pad in about 5 minutes; the hauler tows the full trailer to the facility and tilts it to dump</td></tr>
             <tr><td>Strength</td><td>One vehicle, tight turnarounds, every stream sorted on the truck</td><td>Keeps working for miles; no trip back to the yard to unload</td></tr>
@@ -585,9 +587,9 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems, each shown working in the demo above:</p>
     <ul>
         <li><b>Edge-following head.</b> A sloped capture apron that funnels debris into a 2.4 m intake, a rubber-tined pickup reel and a hood that lifts for bulky items. It rides on its own load wheels and floats ±300 mm sideways on hydraulics, held against the barrier by polyurethane guide rollers (left module) or tracking the pavement edge with a verge wing (right module).</li>
-        <li><b>Conveyor and sorting.</b> A 1.3 m cleated belt climbs a gentle 15° from the head, beside an offset half-cab, to the back of the body. A sprung lay-down bar tips tall items onto their side, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. An AI camera beside the cab classifies each item, and five swing paddles along the ramp send it to a hazmat tote, a sealed and lined bio bin, or a recyclables, organics or landfill bay. Each bin sits a little higher than the one before, so drops stay short. Large hazards are flagged by the look-ahead camera and left for a crew.</li>
-        <li><b>Open collection body.</b> About 21 yd³ in three bays beside and under the ramp. A tamper plate compacts the open strip over the organics and landfill bays, and a moving-slat floor unloads one stream at a time. Option B adds swap trailers for long corridors and storm cleanup.</li>
-        <li><b>Battery-electric drive.</b> About 400 kWh usable on a battery-electric chassis, electric drives for the belt, reel and brooms, overnight charging at the yard and fast-charge top-ups at unload stops. Zero tailpipe emissions and quiet enough for night work.</li>
+        <li><b>Conveyor and sorting.</b> A short feeder belt climbs about 20° from the head and drops onto the main belt over the bumper kingpin; the main belt climbs a gentle 15° beside an offset half-cab to the back of the body. Every 1.2 m a 300 mm fold-down flight forms a pocket: a fixed 50 mm base cleat plus a hinged blade that rails hold upright on the climb. A sprung lay-down bar tips tall items onto their side, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. An AI camera beside the cab classifies each item. Cams fold the blades flat before the first bin, and four swing paddles sweep items to a hazmat tote, a sealed and lined bio bin, or a recyclables or organics bay; everything else rides over the top into the landfill bay. Each bin sits a little higher than the one before, so drops stay short. Large hazards are flagged by the look-ahead camera and left for a crew.</li>
+        <li><b>Open collection body.</b> About 17 yd³ in three bays beside and under the ramp. A tamper plate compacts the open strip over the organics and landfill bays, and a moving-slat floor unloads one stream at a time. Option B adds swap trailers for long corridors and storm cleanup.</li>
+        <li><b>Battery-electric drive.</b> About 400 kWh usable on a battery-electric chassis, drum motors in the belt head pulleys, electric drives for the reel and brooms, overnight charging at the yard and fast-charge top-ups at unload stops. Zero tailpipe emissions and quiet enough for night work.</li>
         <li><b>Operating concept.</b> A moving operation at 10 to 15 mph with a truck-mounted attenuator shadow vehicle, one pass a day or every other day on targeted corridors.</li>
     </ul>
 
@@ -624,7 +626,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records.</p>
 
     <h2>5. Work plan</h2>
-    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
+    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, a fold-down flight prototype run through fold cycles in wet leaves and grit, friction tests of belt rubber against wet leaves, plastic film and appliance steel, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
     <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> First, a full-width belt section on a test rig runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops. Then one full-scale unit on a commercial cab-chassis: pickup rates by debris class, sort accuracy by stream, barrier contact forces, side-shift response, bio-bin sealing and washdown, unloading, and a crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
     <div class="phase"><b>Phase 3<br>12 months</b><div><p><b>Two-district pilot.</b> One urban, median-heavy district and one rural, open-shoulder district. Measure cost per cubic yard, crew exposure hours and residual debris against each district's baseline. Exit: pilot report and procurement specification.</p></div></div>
 
@@ -662,12 +664,14 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <h2>8. Risks and how we handle them</h2>
     <ul>
         <li><b>Barrier contact and damage.</b> Polyurethane rollers, constant-force hydraulics, breakaway pins and a speed governor; contact forces measured on closed-course barrier sections before any live-road work.</li>
-        <li><b>Rig length, curves and ramps.</b> The head and lower belt slew ±12° on a bumper kingpin to hold the edge through curves down to about 55 m radius; the lance tips fold up and the head lifts 600 mm for transit. Phase 1 checks turning envelopes at district turnaround locations.</li>
+        <li><b>Rig length, curves and ramps.</b> The head and feeder belt slew ±12° on a bumper kingpin to hold the edge through curves down to about 55 m radius; the lance tips fold up and the head lifts 600 mm for transit. Phase 1 checks turning envelopes at district turnaround locations.</li>
         <li><b>Tall items tipping on the belt.</b> Hand calculations show upright tall items can tip in a hard stop, while the same items lying on their side do not. The lay-down bar, sprung rollers, overheight stop and a work-mode braking limit address this; Phase 1 simulation and the Phase 2 test rig must prove it.</li>
         <li><b>Hazardous items and disease.</b> The sort camera sends propane canisters, batteries and sharps to a locked hazmat tote, and carcasses to a sealed, lined bio bin with washdown. Deer in chronic wasting disease zones are flagged for crew pickup. Phase 1 confirms with wildlife and agriculture agencies which handling, transport and disposal permits apply.</li>
-        <li><b>Lower body capacity.</b> Dropping each stream off a gentle full-length ramp keeps the truck short and the drops low, but the bays only fill to just below the belt. About 21 yd³ means more unload trips than a full-height bucket; Phase 1 sizes the bays against real district debris volumes.</li>
+        <li><b>Lower body capacity.</b> Dropping each stream off a gentle full-length ramp keeps the truck short and the drops low, but the bays only fill to just below the belt. About 17 yd³ means more unload trips than a full-height bucket; Phase 1 sizes the bays against real district debris volumes.</li>
         <li><b>Sharps.</b> No camera reliably finds needles in mixed roadside litter. Operating procedures assume sharps in every stream: no hand sorting on the truck, mechanical unloading, puncture-resistant gloves and tools.</li>
         <li><b>Sort accuracy on dirty material.</b> Roadside litter is harder to classify than recycling-plant material. Uncertain items default to landfill, or to the bio bin for possible remains, and accuracy is measured stream by stream in testing.</li>
+        <li><b>Front-end width and axle load.</b> The head and lift links measure about 2.72 m across, over the 102 in (2.59 m) width limit, and the front axle is near its rating in transit with the head lifted. Phase 1 narrows the front end or permits it as equipment, and keeps a twin-steer chassis as the fallback.</li>
+        <li><b>Fold-down flights are new at this size.</b> Pop-up flights exist only at about 55 mm on plastic modular belts, so Phase 1 builds a prototype and runs it through fold cycles in wet leaves and grit before the design is frozen.</li>
         <li><b>Vehicle length.</b> California limits a single vehicle to 40 feet<sup><a href="#r28">28</a></sup>, and the transit length of this layout appears to exceed that. Phase 1 reviews the layout, permits and any exemptions for agency maintenance equipment.</li>
         <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff.</li>
         <li><b>Clogging and jams.</b> Hood lift, reversible reel and belt, and an operator camera on the throat.</li>
@@ -764,12 +768,27 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 // All simulation math is in Blender coordinates (x forward, y toward the left edge, z up); P() converts to three.js.
 const P = (x, y, z) => new THREE.Vector3(x, z, -y);
-const K = { LIP: 5.05, MY0: 0.55, MY1: 2.97, FX: 3.4, FZ: 0.3, TX: -7.9, TZ: 3.3279, HA: -7.9, HB: -14.15, BT: 0.3, CCY: 2.2, TCY: 1.6, WING: -0.5, BV: 2.0 };
-const L1 = Math.hypot(K.FX - K.TX, K.TZ - K.FZ);
+// Two belts: a FEEDER from the foot (FX, FFZ) to its head pulley (FHX, FHZ), which slews with the
+// head on the bumper kingpin (KX) and luffs about its head pulley; and the fixed 15 deg MAIN belt from its tail pulley
+// (MTX) to the head pulley at the back (TX, TZ). The feeder drops onto the main belt over the kingpin.
+const K = { LIP: 5.05, MY0: 0.55, MY1: 2.97, FX: 3.4, FZ: 0.3, FFZ: 0.35, FHX: 0.45, FHZ: 1.40, MTX: -0.15, KX: 0.3, LFK: 3.1, TX: -7.9, TZ: 3.3279, HA: -7.9, HB: -14.15, BT: 0.3, CCY: 2.2, TCY: 1.6, WING: -0.5, BV: 2.0,
+    LINK_L: 2.5, LINK_TH0: -0.36652, PITCH: 1.2, FOLD_B: 1.7715, PAD_SWING: 1.309, WING_ANG: -2.234, TB_X0: -8.45, TB_Z: 3.0278 };
 const TILT = Math.atan2(K.TZ - K.FZ, K.FX - K.TX);
-// belt surface height above the road at rig-local x (one 15 degree run from the foot to the back of the body)
+// main-belt surface height above the road at rig-local x (the 15 degree line)
 const surfAt = x => K.FZ + (K.FX - x) * Math.tan(TILT) + K.BT / 2;
-const CAM_S = (K.FX + 0.56) / Math.cos(TILT);   // sort camera position along the belt
+const mainZ = x => K.FZ + (K.FX - x) * Math.tan(TILT);
+const LF = Math.hypot(K.FX - K.FHX, K.FHZ - K.FFZ);
+const FINC = Math.atan2(K.FHZ - K.FFZ, K.FX - K.FHX);
+const LM = (K.MTX - K.TX) / Math.cos(TILT);
+const HOP = 0.6, LAND_X = -0.35;
+const S_LAND = (K.MTX - LAND_X) / Math.cos(TILT);
+const S_MAIN0 = LF + HOP - S_LAND;              // path s of main-belt position 0 (its tail pulley)
+const L1 = S_MAIN0 + LM;                         // path s at the main head pulley
+const smOfX = x => (K.MTX - x) / Math.cos(TILT);
+const CAM_S = S_MAIN0 + smOfX(-0.56);            // sort camera position along the path
+const S_FOLD = S_MAIN0 + 2.12;                   // main-belt flights are folded flat from here (sort zone)
+const F_ZONES = [0.15, 0.55, 2.62, 2.92], M_ZONES = [0.15, 0.5, 1.946, 2.122];
+const GATE_F = [1.85, 2.50], GATE_M = 1.8324, LD_S = 0.85, OH_S = 1.05;
 const MPH = 0.44704;
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -796,10 +815,10 @@ const TYPES = {
 const CATS = ['Leaves', 'Litter', 'Brush', 'Bulky', 'Roadkill', 'Hazmat'];
 // four sort streams plus the sealed bio bin; where each leaves the over-body belt (paddle positions in the model)
 const STREAMS = {
-    recycle: { name: 'Recyclables', col: '#3b82f6', x: -4.33, pad: 'SORT_PADDLE_REC' },
-    organic: { name: 'Organics', col: '#4f9d3a', x: -5.6, pad: 'SORT_PADDLE_ORG' },
-    landfill: { name: 'Landfill / bulky', col: '#8b929c', x: -7.4, pad: 'SORT_PADDLE_LND' },
-    bio: { name: 'Sealed bio bin', col: '#2f8f6e', x: -3.45, pad: 'SORT_PADDLE_BIO' },
+    recycle: { name: 'Recyclables', col: '#3b82f6', x: -5.43, pad: 'SORT_PADDLE_REC' },
+    organic: { name: 'Organics', col: '#4f9d3a', x: -6.82, pad: 'SORT_PADDLE_ORG' },
+    landfill: { name: 'Landfill / bulky', col: '#8b929c', x: -7.9, pad: null },
+    bio: { name: 'Sealed bio bin', col: '#2f8f6e', x: -4.04, pad: 'SORT_PADDLE_BIO' },
     haz: { name: 'Hazmat tote', col: '#f2c230', x: -2.65, pad: 'SORT_PADDLE_HAZ' }
 };
 const PRESETS = {
@@ -810,9 +829,9 @@ const PRESETS = {
 };
 const CAP = { bio: 3.0 };
 const BINS = {
-    A: { x0: -8.24, x1: -4.08, y0: 0.41, y1: 2.79, floor: 1.05, top: 3.25, nx: 12, ny: 6, tamper: true, plow: null, stripJ: 3,
-        bays: { recycle: [-4.6, -4.08], organic: [-6.75, -4.65], landfill: [-8.24, -6.8] } },
-    B: { x0: -14.22, x1: -10.03, y0: 0.43, y1: 2.77, floor: 1.1, top: 2.95, nx: 10, ny: 5, tamper: false, plow: 'PLOW_B' }
+    A: { x0: -8.24, x1: -4.56, y0: 0.41, y1: 2.79, floor: 1.2, top: 3.25, nx: 12, ny: 6, tamper: true, plow: null, stripJ: 3,
+        bays: { recycle: [-5.68, -4.56], organic: [-7.2, -5.73], landfill: [-8.24, -7.25] } },
+    B: { x0: -14.14, x1: -10.11, y0: 0.43, y1: 2.77, floor: 1.3, top: 2.78, nx: 10, ny: 5, tamper: false, plow: 'PLOW_B' }
 };
 
 // ---------- state
@@ -821,7 +840,7 @@ const IN = { up: false, down: false, left: false, right: false };
 let R;
 function freshRun() {
     R = { beltS: 0, bv: 2.0, kwh: 400, kw: 0, x: -6, v: 0, drift: 0, nudge: 0, steer: 0, head: 0, hood: 0, dist: 0, t: 0, bio: 0, bioN: 0, items: 0, mass: 0, miss: 0, trips: 0,
-        cat: Object.fromEntries(CATS.map(c => [c, 0])), sorted: Object.fromEntries(Object.keys(STREAMS).map(k => [k, 0])), feed: null, haz: 0, flagged: 0, skipLift: false, pad: {}, hatch: 0, laying: false, overheight: false, spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0 };
+        cat: Object.fromEntries(CATS.map(c => [c, 0])), sorted: Object.fromEntries(Object.keys(STREAMS).map(k => [k, 0])), feed: null, haz: 0, flagged: 0, skipLift: false, pad: {}, hatch: 0, laying: false, overheight: false, spawnTo: 0, full: false, status: 'Starting pass', lvl: '', headLift: 0, contact: 0, fold: 0, swing: 0, yaw: 0, luffA: 0, headDX: 0, linkRot: 0 };
 }
 freshRun();
 
@@ -893,7 +912,7 @@ const MT = {
     car1: mat(0xb8bec4, 0.3, 0.5), car2: mat(0x3a3f46, 0.3, 0.5), car3: mat(0x8a2b2b, 0.3, 0.4), truck: mat(0xeef0ee, 0.4),
     orange: mat(0xff6a13, 0.4), black: mat(0x151515, 0.6), dash: mat(0x22262a, 0.7), trim: mat(0x3a3f44, 0.5, 0.3),
     amber: new THREE.MeshStandardMaterial({ color: 0xffae00, emissive: 0xffae00, emissiveIntensity: 1.5 }),
-    hazY: mat(0xf2c230, 0.45), heater: mat(0xdfe2e4, 0.4, 0.2)
+    hazY: mat(0xf2c230, 0.45), heater: mat(0xdfe2e4, 0.4, 0.2), teal: mat(0x01a982, 0.4)
 };
 
 // ---------- road texture: one 12 m dash period, lane markings drawn per mode
@@ -1177,16 +1196,18 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     modelRoot = gltf.scene;
     modelRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     rig.add(modelRoot);
-    for (const n of ['LANCER_HEAD', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING', 'SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'SORT_PADDLE_LND', 'BIO_HATCH', 'BIO_HATCH_B'])
+    for (const n of ['LANCER_HEAD', 'HEAD_YAW', 'FEEDER_LUFF', 'LIFT_LINK_UL', 'LIFT_LINK_LL', 'LIFT_LINK_UR', 'LIFT_LINK_LR', 'REEL', 'REEL_HOOD', 'BROOM', 'BROOM_R', 'BODY_A', 'BODY_B', 'MODULE_BARRIER', 'MODULE_VERGE', 'VERGE_AUGER', 'PLOW_A', 'PLOW_B', 'TAMPER_TROLLEY', 'TAMPER_PLATE', 'Bucket_Rear_Doors', 'LANCE_FOLD_L', 'LANCE_FOLD_R', 'WING_FOLD', 'HEAD_SWING', 'SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'BIO_HATCH', 'BIO_HATCH_B'])
         N[n] = modelRoot.getObjectByName(n);
     N.headZ0 = N.LANCER_HEAD.position.z;
     N.headY0 = N.LANCER_HEAD.position.y;
+    N.headX0 = N.LANCER_HEAD.position.x;
     N.hoodRot0 = N.REEL_HOOD.rotation.z;
     N.plateY0 = N.TAMPER_PLATE.position.y;
     N.trolY0 = N.TAMPER_TROLLEY.position.y;
     N.doorsY0 = N.Bucket_Rear_Doors ? N.Bucket_Rear_Doors.position.y : 0;
-    modelRoot.traverse(o => { if (o.isMesh && /^(Cleat|Holddown_Roller|Holddown_Arm)/.test(o.name)) o.visible = false; });
-    N.pulleys = ['Head_Pulley', 'Foot_Pulley'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
+    // the belts' flights and the gate rollers, arms and struts are animated here, so hide their static copies
+    modelRoot.traverse(o => { if (o.isMesh && /^(Flight_Base|Flight_Blade|Flight_Hinge|Flight_Ear|Holddown_Roller|Holddown_Arm(?!_Pivot)|Holddown_Gas_Strut)/.test(o.name)) o.visible = false; });
+    N.pulleys = ['Head_Pulley', 'Foot_Pulley', 'Feeder_Head_Pulley', 'Main_Tail_Pulley'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
     N.cab = ['Cab', 'Cab_Stripe', 'Windshield', 'Chin_Window', 'Side_Window_R', 'Side_Window_L', 'Cab_Beacon_Bar', 'Sensor_Mast', 'Lidar_Camera_Pod'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
     $('load').remove();
     ready = true;
@@ -1217,11 +1238,11 @@ for (const b of Object.values(BINS)) {
     b.H = new Float32Array(b.nx * b.ny); b.comp = new Uint8Array(b.nx * b.ny);
     b.items = []; b.vol = 0;
     // under the ramp each column can only fill to just below the belt, so the bays get deeper toward the rear
-    b.cap = b.bays ? Float32Array.from({ length: b.nx }, (_, i) => surfAt(b.x0 + (i + 0.5) * b.cw) - 0.33 - b.floor) : null;
+    b.cap = b.bays ? Float32Array.from({ length: b.nx }, (_, i) => Math.min(surfAt(b.x0 + (i + 0.5) * b.cw) - 0.33, K.TZ - 0.32) - b.floor) : null;
     const capSum = b.cap ? b.cap.reduce((a, c) => a + c, 0) * b.cw : (b.x1 - b.x0) * (b.top - b.floor);
     b.geo = capSum * (b.y1 - b.y0);
     b.plowX = b.bays ? (b.bays.landfill[0] + b.bays.landfill[1]) / 2 : (b.x0 + b.x1) / 2; b.d0 = 0;
-    b.tamp = { ph: 0, x: -7.4, d: 0, since: 0, force: false, r: 0.45 };
+    b.tamp = { ph: 0, x: -7.75, d: 0, since: 0, force: false, r: 0.45 };
     if (b.bays) {
         // which bay each heightfield column belongs to; bulkheads stop the pile slumping across
         b.bayCol = Array.from({ length: b.nx }, (_, i) => { const cx = b.x0 + (i + 0.5) * b.cw; return Object.keys(b.bays).find(k => cx >= b.bays[k][0] - 0.05 && cx <= b.bays[k][1] + 0.05) || 'landfill'; });
@@ -1375,7 +1396,7 @@ function binStep(b, dt) {
             }
         } else { T.d -= 0.9 * dt; if (T.d <= 0) { T.d = 0; T.ph = 0; } }
     }
-    if (ready && N.TAMPER_TROLLEY) { N.TAMPER_TROLLEY.position.x = T.x; N.TAMPER_TROLLEY.position.y = N.trolY0 + surfAt(T.x) - surfAt(-7.4); N.TAMPER_PLATE.position.y = N.plateY0 - T.d; }
+    if (ready && N.TAMPER_TROLLEY) { N.TAMPER_TROLLEY.position.x = T.x; N.TAMPER_TROLLEY.position.y = N.trolY0 + surfAt(T.x) - surfAt(-7.75); N.TAMPER_PLATE.position.y = N.plateY0 - T.d; }
 }
 const binNow = () => BINS[S.variant];
 
@@ -1425,7 +1446,7 @@ function applyConfig(rebuildDebris) {
     N.BODY_B.visible = S.variant === 'B';
     N.MODULE_BARRIER.visible = S.mode === 'left';
     N.MODULE_VERGE.visible = S.mode === 'right';
-    $('sBodyL').textContent = S.variant === 'A' ? 'Bays under the ramp (about 21 yd³)' : 'Swap trailer (about 24 yd³)';
+    $('sBodyL').textContent = S.variant === 'A' ? 'Bays under the ramp (about 17 yd³)' : 'Swap trailer (about 24 yd³)';
     $('dump').textContent = S.variant === 'A' ? 'Unload at yard' : 'Swap trailer';
     $('sTripsL').textContent = S.variant === 'A' ? 'Unload trips' : 'Trailers swapped';
     $('hEdgeL').textContent = S.mode === 'left' ? 'Barrier gap' : 'Edge offset';
@@ -1480,7 +1501,7 @@ function step(dt) {
         if (d.phase === 0 && d.T.bulky && d.x - lip > -0.5 && d.x - lip < 9 && d.y >= y0 && d.y <= y1) bulkyNear = true;
         if (d.phase === 1 && d.T.bulky && d.t < (d.dur || 0.4) + 0.8) bulkyNear = true;
         if (d.phase === 1) beltMass += d.T.m;
-        if (d.phase === 1 && d.T.bulky && d.bs !== undefined && d.bs < 6.0) bulkyOnIncline = true;
+        if (d.phase === 1 && d.T.bulky && d.bs !== undefined && d.bs < S_FOLD) bulkyOnIncline = true;
         if (d.phase === 0 && d.T.skip && d.x - lip > -1.8 && d.x - lip < 24) { skipAhead = true; if (d.x - lip < 5) R.skipLift = true; }
     }
     const ovh = R.overheight;
@@ -1532,8 +1553,17 @@ function step(dt) {
     if (FORCE.float > 0) { FORCE.float -= dt; tgt = baseShift() + 0.27 * Math.sin(R.t * 2.2); }
     R.head += clamp(tgt - R.head, -0.6 * dt, 0.6 * dt);
     R.headLift += clamp((S.transit ? 0.6 : R.skipLift ? 0.5 : 0) - R.headLift, -0.5 * dt, 0.5 * dt);
+    {
+        // parallel links (21 deg down toward the head) and the luffing feeder keep the foot pulley on its bearings
+        const s1 = clamp(Math.sin(K.LINK_TH0) + R.headLift / K.LINK_L, -1, 1), th1 = Math.asin(s1);
+        R.linkRot = th1 - K.LINK_TH0; R.headDX = K.LINK_L * (Math.cos(th1) - Math.cos(K.LINK_TH0));
+        const a0 = Math.atan2(K.FFZ - K.FHZ, K.FX - K.FHX), a1 = Math.asin(clamp((K.FFZ + R.headLift - K.FHZ) / LF, -1, 1));
+        R.luffA = -(a1 - a0);
+    }
     R.fold += clamp((S.transit ? 1 : 0) - R.fold, -0.5 * dt, 0.5 * dt);
     if (FORCE.swing > 0) { FORCE.swing -= dt; R.swing = -0.14 * Math.sin(Math.min(1, (7 - FORCE.swing) / 7) * Math.PI); } else R.swing += clamp(0 - R.swing, -0.2 * dt, 0.2 * dt);
+    R.psi = Math.asin(clamp(R.head / K.LFK, -0.9, 0.9));
+    R.yaw = R.swing + R.psi;
     if (FORCE.hood > 0) FORCE.hood -= dt;
     R.hood += clamp((bulkyNear || FORCE.hood > 0 ? 0.55 : 0) - R.hood, -1.2 * dt, 1.2 * dt);
     R.laying = false; R.overheight = false;
@@ -1564,9 +1594,10 @@ function step(dt) {
             if (d.t < d.dur) {
                 const u = d.t / d.dur;
                 const e = u * u * (3 - 2 * u);
-                lx = K.LIP + (K.FX - K.LIP) * u; ly = d.ly0 + (d.lyB - d.ly0) * (T.rigid ? e : u);
+                const [fx, fy, fz] = pathPos(0, d.lyB, 0);
+                lx = K.LIP + (fx - K.LIP) * u; ly = d.ly0 + (fy - d.ly0) * (T.rigid ? e : u);
                 if (T.rigid) d.mesh.rotation.y = d.yaw0 + (d.yaw1 - d.yaw0) * Math.min(1, e * 1.25);
-                lz = d.z + (K.FZ + K.BT / 2 - d.z) * u + (T.bulky ? 0 : 0.25 * Math.sin(u * Math.PI));
+                lz = d.z + (fz - d.z) * u + (T.bulky ? 0.12 : 0.3) * Math.sin(u * Math.PI);
             } else {
                 if (d.k0 === undefined) {
                     // pick the flight that will push this item: the next one coming up past the foot
@@ -1589,15 +1620,15 @@ function step(dt) {
                 ly = d.lyB;
                 // lay-down bar 1.0 m up the belt: the bar catches the top of anything standing over 0.7 m, the flight keeps
                 // pushing the base, and the item tips onto its long side before the first hold-down gate
-                if (T.tall && s > 0.5) {
-                    const u = clamp((s - 0.5) / 0.5, 0, 1), e = u * u * (3 - 2 * u);
+                if (T.tall && s > LD_S - 0.4) {
+                    const u = clamp((s - LD_S + 0.4) / 0.5, 0, 1), e = u * u * (3 - 2 * u);
                     d.mesh.rotation.z = -Math.PI / 2 * e;
                     d.mesh.position.y = T.h / 2 + (T.tall.h / 2 - T.h / 2) * e;
                     R.laying = true;
                     if (u >= 1) { d.T = Object.assign({}, T, { h: T.tall.h, L: T.tall.L, D: T.tall.D, tall: null }); }
                 }
                 // overheight light curtain 1.2 m up the belt: anything still standing above 1.0 m pauses the belt
-                if (s > 1.15 && s < 1.3 && d.T.h > 1.0) R.overheight = true;
+                if (s > OH_S - 0.1 && s < OH_S + 0.1 && d.T.h > 1.0) R.overheight = true;
                 // AI camera near the belt top classifies once; uncertain recyclables go to landfill, uncertain bio stays bio
                 if (!d.cls && s > CAM_S) {
                     let st = T.st, conf = rnd(0.86, 0.995);
@@ -1606,7 +1637,7 @@ function step(dt) {
                     d.cls = { st, conf };
                     R.feed = { lab: T.lab, st, conf, t: R.t, low: conf < 0.75 };
                 }
-                [lx, lz, tilt] = beltPoint(s);
+                [lx, ly, lz, tilt] = pathPos(s, d.lyB, 0);
                 {
                     const st = d.cls ? d.cls.st : T.st;
                     // option B carries everything but bio and hazmat on to the trailer (still logged by the camera)
@@ -1635,7 +1666,8 @@ function step(dt) {
                 }
             }
             if (d.phase === 1) {
-                if (T.onTop && d.bs !== undefined) { lx += Math.sin(tilt) * FH; lz += Math.cos(tilt) * FH; }
+                // long rigid sheets ride on the erect flight tips; once the flights fold they lie on the base cleats
+                if (T.onTop && d.bs !== undefined) { const h = d.bs < S_FOLD ? FH : 0.06; lx += Math.sin(tilt) * h; lz += Math.cos(tilt) * h; }
                 d.holder.position.copy(P(R.x + lx, R.drift + ly, lz));
                 d.holder.rotation.set(0, 0, -tilt);
             }
@@ -1689,65 +1721,125 @@ function step(dt) {
     else { R.status = R.v > 0.5 ? 'Collecting' : 'Stopped'; R.lvl = ''; }
 }
 
-// ---------- moving belt: rubber flights, hold-down gates, pulleys
-const PITCH = 0.9, FH = 0.3, GATES = [1.4, 2.8, 5.4];
-const DIR = new THREE.Vector2(K.TX - K.FX, K.TZ - K.FZ).normalize();
+// ---------- moving belts: fold-down flights, hold-down gates, pulleys
+const PITCH = K.PITCH, FH = 0.3, GATES = [GATE_F[0], GATE_F[1], S_MAIN0 + GATE_M];
+// rest-pose surface point and tilt (rig-local blender x, z) at path distance s: feeder, transfer hop, main belt, and for
+// option B a second hop onto the flat transfer belt over the trailer
 function beltPoint(s) {
-    // surface point and tilt (rig-local blender x, z) at belt distance s from the foot
-    if (s < L1) return [K.FX + DIR.x * s + Math.sin(TILT) * K.BT / 2, K.FZ + DIR.y * s + Math.cos(TILT) * K.BT / 2, TILT];
-    return [K.TX - (s - L1), K.TZ + K.BT / 2, 0];
+    if (s <= LF) return [K.FX - Math.cos(FINC) * s + Math.sin(FINC) * K.BT / 2, K.FFZ + Math.sin(FINC) * s + Math.cos(FINC) * K.BT / 2, FINC];
+    if (s <= LF + HOP) {
+        const u = (s - LF) / HOP;
+        const a = [K.FHX + Math.sin(FINC) * K.BT / 2, K.FHZ + Math.cos(FINC) * K.BT / 2 + 0.05], b = [LAND_X + Math.sin(TILT) * K.BT / 2, mainZ(LAND_X) + Math.cos(TILT) * K.BT / 2];
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 0.12 * Math.sin(Math.PI * u), FINC + (TILT - FINC) * u];
+    }
+    if (s <= L1) { const sm = s - S_MAIN0; return [K.MTX - Math.cos(TILT) * sm + Math.sin(TILT) * K.BT / 2, mainZ(K.MTX) + Math.sin(TILT) * sm + Math.cos(TILT) * K.BT / 2, TILT]; }
+    const e = s - L1;
+    if (e <= 0.55) { const u = e / 0.55; return [K.TX - 0.55 * u, K.TZ + K.BT / 2 + (K.TB_Z - K.TZ) * u * u + 0.08 * Math.sin(Math.PI * u), TILT * (1 - u)]; }
+    return [K.TB_X0 - (e - 0.55), K.TB_Z + K.BT / 2, 0];
+}
+// current feeder pose: luff about its head pulley (blender rotation about +y), then slew about the kingpin
+function feedXf(x, y, z) {
+    const c = Math.cos(R.luffA), sn = Math.sin(R.luffA);
+    const dx = x - K.FHX, dz = z - K.FHZ;
+    const x1 = K.FHX + dx * c + dz * sn, z1 = K.FHZ - dx * sn + dz * c;
+    const cy = Math.cos(R.yaw), sy = Math.sin(R.yaw), ex = x1 - K.KX, ey = y - K.CCY;
+    return [K.KX + ex * cy - ey * sy, K.CCY + ex * sy + ey * cy, z1];
+}
+// rig-local blender position of an item at path s with lateral offset ly (feeder part follows the feeder pose)
+function pathPos(s, ly, lift) {
+    const [x, z, t] = beltPoint(s);
+    const nx = Math.sin(t) * lift, nz = Math.cos(t) * lift;
+    if (s >= LF + HOP) return [x + nx, ly, z + nz, t];
+    const [fx, fy, fz] = feedXf(x + nx, ly, z + nz);
+    if (s <= LF) return [fx, fy, fz, t + R.luffA];
+    const u = (s - LF) / HOP;
+    return [fx + (x + nx - fx) * u, fy + (ly - fy) * u, fz + (z + nz - fz) * u, t + R.luffA * (1 - u)];
 }
 const flightMat = new THREE.MeshStandardMaterial({ color: 0x3b3f43, roughness: 0.75 });
-const FLN = 30;
-const flights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, FH, 1.24), flightMat, FLN);
-flights.castShadow = true;
-flights.frustumCulled = false;
-rig.add(flights);
+const FLN = 24;
+const flBase = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.05, 1.24), flightMat, FLN);
+const flBlade = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.25, 1.22), flightMat, FLN);
+for (const m of [flBase, flBlade]) { m.castShadow = true; m.frustumCulled = false; rig.add(m); }
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
-function updateFlights() {
-    const end = L1 + (K.TX - (S.variant === 'A' ? K.HA : K.HB)) - 0.1;
-    const m = ((R.beltS % PITCH) + PITCH) % PITCH;
-    for (let i = 0; i < FLN; i++) {
-        const sv = m + i * PITCH;
-        if (sv > end) { tmpM.compose(ZERO, tmpQ.identity(), ZERO); flights.setMatrixAt(i, tmpM); continue; }
-        const [x, z, t] = beltPoint(sv);
-        const pos = P(x + Math.sin(t) * FH / 2, K.CCY, z + Math.cos(t) * FH / 2);
-        tmpQ.setFromEuler(tmpE.set(0, 0, -t));
-        tmpM.compose(pos, tmpQ, ONE);
-        flights.setMatrixAt(i, tmpM);
-    }
-    flights.instanceMatrix.needsUpdate = true;
+// blade angle along a belt: folded flat on the return and in the sort zone, erect (leaning 15 deg forward against its
+// hinge stop) between the erecting ramp and the fold cams
+const ERECT_B = -0.2618;
+function foldAt(s, z) {
+    if (s < z[0]) return K.FOLD_B;
+    if (s < z[1]) return K.FOLD_B + (ERECT_B - K.FOLD_B) * (s - z[0]) / (z[1] - z[0]);
+    if (s < z[2]) return ERECT_B;
+    if (s < z[3]) return ERECT_B + (K.FOLD_B - ERECT_B) * (s - z[2]) / (z[3] - z[2]);
+    return K.FOLD_B;
 }
-const gateRollers = GATES.map(sg => {
-    const g = { s: sg, h: 0.42, roll: new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.22, 20).rotateX(Math.PI / 2), MT.black), arms: [] };
-    for (let k = 0; k < 2; k++) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8), MT.trim); g.arms.push(a); rig.add(a); }
+// one flight: base cleat at the belt surface, blade hinged on its downhill top edge (beta 0 erect, FOLD_B flat trailing)
+function placeFlight(i, x, z, t, beta, feeder) {
+    const u = [-Math.cos(t), Math.sin(t)], n = [Math.sin(t), Math.cos(t)];
+    const hx = x - u[0] * 0.03 + n[0] * 0.05, hz = z - u[1] * 0.03 + n[1] * 0.05;
+    const d = [-Math.sin(beta) * u[0] + Math.cos(beta) * n[0], -Math.sin(beta) * u[1] + Math.cos(beta) * n[1]];
+    let bc = [x + n[0] * 0.025, K.CCY, z + n[1] * 0.025], lc = [hx + d[0] * 0.125, K.CCY, hz + d[1] * 0.125];
+    let tb = Math.atan2(-n[0], n[1]), tl = Math.atan2(-d[0], d[1]), yaw = 0;
+    if (feeder) { bc = feedXf(...bc); lc = feedXf(...lc); tb -= R.luffA; tl -= R.luffA; yaw = R.yaw; }
+    tmpM.compose(P(...bc), tmpQ.setFromEuler(tmpE.set(0, yaw, tb, 'YZX')), ONE); flBase.setMatrixAt(i, tmpM);
+    tmpM.compose(P(...lc), tmpQ.setFromEuler(tmpE.set(0, yaw, tl, 'YZX')), ONE); flBlade.setMatrixAt(i, tmpM);
+}
+function updateFlights() {
+    // both belts run phase-locked, so each feeder pocket lands in a main-belt pocket
+    const m = ((R.beltS % PITCH) + PITCH) % PITCH;
+    let i = 0;
+    for (let s = m; s < LF - 0.08 && i < FLN; s += PITCH) {
+        const [x, z, t] = beltPoint(s);
+        placeFlight(i++, x, z, t, foldAt(s, F_ZONES), true);
+    }
+    const m2 = (((R.beltS - S_MAIN0) % PITCH) + PITCH) % PITCH;
+    for (let sm = m2; sm < LM - 0.1 && i < FLN; sm += PITCH) {
+        const [x, z, t] = beltPoint(S_MAIN0 + sm);
+        placeFlight(i++, x, z, t, foldAt(sm, M_ZONES), false);
+    }
+    for (; i < FLN; i++) { tmpM.compose(ZERO, tmpQ.identity(), ZERO); flBase.setMatrixAt(i, tmpM); flBlade.setMatrixAt(i, tmpM); }
+    flBase.instanceMatrix.needsUpdate = true; flBlade.instanceMatrix.needsUpdate = true;
+}
+const gateRollers = GATES.map((sg, gi) => {
+    const g = { s: sg, feeder: gi < 2, h: 0.48, roll: new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 20).rotateX(Math.PI / 2), MT.black), arms: [], struts: [] };
+    for (let k = 0; k < 2; k++) {
+        const a = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 8), MT.trim); g.arms.push(a); rig.add(a);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8), MT.teal); g.struts.push(st); rig.add(st);
+    }
     g.roll.castShadow = true;
     rig.add(g.roll);
     return g;
 });
 const UPV = new THREE.Vector3(0, 1, 0);
+function gatePt(g, s, h, y) {
+    const [x, z, t] = beltPoint(s);
+    const p = [x + Math.sin(t) * h, y, z + Math.cos(t) * h];
+    return g.feeder ? feedXf(...p) : p;
+}
+function stick(mesh, a, b) {
+    const p0 = P(...a), p1 = P(...b), d = p1.clone().sub(p0);
+    mesh.position.copy(p0).addScaledVector(d, 0.5);
+    mesh.scale.set(1, d.length(), 1);
+    mesh.quaternion.setFromUnitVectors(UPV, d.normalize());
+}
 function updateGates(dt) {
     for (const g of gateRollers) {
-        let want = 0.42;
+        // adjustable down-stop: at rest the roller rides 60 mm above the erect flight tips
+        let want = 0.48;
         for (const d of debris) {
-            if (d.phase !== 1 || d.bs === undefined || d.bs >= L1) continue;
+            if (d.phase !== 1 || d.bs === undefined || d.bs >= S_FOLD) continue;
             if (Math.abs(d.bs - g.s) < d.T.L + 0.14) want = Math.max(want, d.T.h + (d.T.onTop ? FH : 0) + 0.12);
         }
-        g.h += (want - g.h) * Math.min(1, dt * 10);
-        const [x, z, t] = beltPoint(g.s);
-        const nx = Math.sin(t), nz = Math.cos(t);
-        const rc = P(x + nx * g.h, K.CCY, z + nz * g.h);
-        g.roll.position.copy(rc);
+        g.h += (Math.min(want, 1.02) - g.h) * Math.min(1, dt * 10);
+        const rc = gatePt(g, g.s, g.h, K.CCY);
+        g.roll.position.copy(P(...rc));
         g.spin = (g.spin || 0) - R.bv * dt / 0.12;
-        g.roll.rotation.set(0, 0, -t + g.spin);
-        const [px, pz] = beltPoint(g.s - 0.55);
+        const tilt = beltPoint(g.s)[2] + (g.feeder ? R.luffA : 0);
+        g.roll.rotation.set(0, g.feeder ? R.yaw : 0, -tilt + g.spin, 'YZX');
         g.arms.forEach((a, k) => {
-            const y = k ? K.CCY + 0.63 : K.CCY - 0.63;
-            const p0 = P(px + nx * 1.15, y, pz + nz * 1.15), p1 = P(x + nx * g.h, y, z + nz * g.h);
-            const d = p1.clone().sub(p0);
-            a.position.copy(p0).addScaledVector(d, 0.5);
-            a.scale.set(1, d.length(), 1);
-            a.quaternion.setFromUnitVectors(UPV, d.normalize());
+            const y = k ? K.CCY + 0.625 : K.CCY - 0.625;
+            const piv = gatePt(g, g.s - 0.55, 1.15, y), end = gatePt(g, g.s, g.h, y);
+            stick(a, piv, end);
+            const mid = [piv[0] + (end[0] - piv[0]) * 0.55, piv[1], piv[2] + (end[2] - piv[2]) * 0.55];
+            stick(g.struts[k], gatePt(g, g.s, 1.55, y), mid);
         });
     }
 }
@@ -1757,20 +1849,24 @@ function sync(dtReal) {
     rig.position.copy(P(R.x, R.drift, 0));
     const run = S.paused ? 0 : S.ts;
     if (ready) {
-        N.LANCER_HEAD.position.z = N.headZ0 - R.head;
+        N.LANCER_HEAD.position.z = N.headZ0;
         N.LANCER_HEAD.position.y = N.headY0 + R.headLift;
+        N.LANCER_HEAD.position.x = N.headX0 + R.headDX;
+        if (N.HEAD_YAW) N.HEAD_YAW.rotation.y = -R.psi;
+        if (N.FEEDER_LUFF) N.FEEDER_LUFF.rotation.z = -R.luffA;
+        for (const k of ['LIFT_LINK_UL', 'LIFT_LINK_LL', 'LIFT_LINK_UR', 'LIFT_LINK_LR']) if (N[k]) N[k].rotation.z = R.linkRot;
         N.REEL_HOOD.rotation.z = N.hoodRot0 + R.hood;
         const fk = R.fold * R.fold * (3 - 2 * R.fold);
         if (N.LANCE_FOLD_L) N.LANCE_FOLD_L.rotation.z = fk * Math.PI / 2;
         if (N.LANCE_FOLD_R) N.LANCE_FOLD_R.rotation.z = fk * Math.PI / 2;
-        if (N.WING_FOLD) N.WING_FOLD.rotation.x = -fk * Math.PI / 2;
-        if (N.HEAD_SWING) N.HEAD_SWING.rotation.y = R.swing;
-        for (const k of ['SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG', 'SORT_PADDLE_LND']) {
+        if (N.WING_FOLD) N.WING_FOLD.rotation.y = fk * K.WING_ANG;
+        if (N.HEAD_SWING) N.HEAD_SWING.rotation.y = R.yaw;
+        for (const k of ['SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG']) {
             const t = R.pad[k] || 0;
-            if (N[k]) N[k].rotation.y = t > 0 ? 0.9 * Math.sin(Math.PI * (1 - t / 0.6)) : 0;
+            if (N[k]) N[k].rotation.y = t > 0 ? K.PAD_SWING * Math.min(1, 1.6 * Math.sin(Math.PI * (1 - t / 0.6))) : 0;
         }
         R.hatchA = (R.hatchA || 0) + ((R.hatch > 0.25 ? 1 : 0) - (R.hatchA || 0)) * Math.min(1, dtReal * 12);
-        for (const k of ['BIO_HATCH', 'BIO_HATCH_B']) if (N[k]) N[k].rotation.x = -1.2 * R.hatchA;
+        for (const k of ['BIO_HATCH', 'BIO_HATCH_B']) if (N[k]) N[k].rotation.x = 0.7 * R.hatchA;
         const spin = S.transit ? 0 : (R.v > 0.1 ? 1 : 0.3);
         N.REEL.rotation.z -= 2 * Math.PI * 1.6 * dtReal * spin * run;
         if (N.BROOM) N.BROOM.rotateY(9.4 * dtReal * spin * run);
@@ -1909,18 +2005,18 @@ const TOUR = [
     { t: 'The lance', x: 'A boom on the working edge reaches about 6.4 m ahead of the bumper. Its gutter broom spins against the barrier toe and flicks debris into the mouth, and a caster under the tip carries the boom so nothing cantilevers.', hl: ['Lance_Boom', 'Lance_Brace', 'Lance_Caster', 'Broom'], cam: (X, hy, s) => [P(X + 9.5, hy + s * 2.6, 2.2), P(X + 5.6, 2.6 + R.drift, 0.25)], mode: 'left' },
     { t: 'Riding the barrier', x: 'Three polyurethane rollers are tilted to match the barrier\'s lower slope and held on with constant hydraulic force. A UHMW shoe shaped like the barrier toe runs about 25 mm off the face, so the corner where debris piles up gets cleaned.', hl: ['Guide_Roller', 'Barrier_Shoe'], cam: (X) => [P(X + 7.5, 4.3 + R.drift, 2.1), P(X + 4.6, 2.75 + R.drift, 0.2)], mode: 'left' },
     { t: 'The intake', x: 'A wide capture apron sits ahead of the reel like a dustpan: the brooms and the verge wing sweep material onto it, and its traffic-side guide wall leans outward and narrows toward the 2.4 m mouth so nothing escapes past the head. A six-bar reel with rubber tines pulls everything off the apron onto the belt. When the sensors see something bulky, the hood lifts for about 1.9 m of clearance and the truck crawls at 3 mph.', hl: ['Reel', 'Hood', 'Cutting_Edge', 'Scoop_Floor', 'Funnel', 'Spray_Bar'], act: () => { FORCE.hood = 6; }, cam: (X, hy, s) => [P(X + 9, hy + s * 3.2, 1.8), P(X + 4.2, 1.8 + R.drift, 0.5)] },
-    { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the conveyor foot, which rests on a slide saddle. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
-    { t: 'Lay it down, then carry it up', x: 'The 1.3 m belt climbs a gentle 15° beside the half-cab and on to the back of the truck. Every 0.9 m a 300 mm rubber flight forms a pocket. About a metre up from the foot, a sprung lay-down bar 0.7 m above the belt catches the top of anything standing taller, so a water heater tips onto its side before it climbs. Lying down, every test item stays put even in a hard stop. A light curtain stops the belt if anything still stands over 1.0 m. Three hold-down rollers, preloaded by gas struts, press each bulky item into its pocket, and a backstop on the head pulley stops the belt from ever running backward. Watch a water heater go up.', hl: ['Laydown', 'Overheight', 'Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('heater', lip + 1.4, 2.2); makeItem('washer', lip + 5.5, 2.4); makeItem('plywood', lip + 9, 1.5); }, cam: (X, hy, s) => [P(X + 5.6, hy + s * 4.2, 3.6), P(X + 1.9, K.CCY + R.drift, 1.0)] },
-    { t: 'AI sorting into streams', x: 'A camera hood beside the cab classifies every item before the first bin. Five swing paddles along the ramp sweep each one off the right edge into its bin: hazmat tote, sealed bio bin, recyclables, organics, then landfill and bulky. Each bin sits a little higher than the one before, so the drops stay short. When the model is unsure, recyclables go to landfill and suspected remains still go to the bio bin. The AI sort panel shows each call live.', hl: ['Sort_', 'Paddle', 'Edge_AI', 'Bay_'], variant: 'A', act: () => { const lip = R.x + K.LIP; ['can', 'leaves', 'canister', 'bottle', 'brush', 'bag', 'carcass', 'can'].forEach((k, i) => makeItem(k, lip + 1 + i * 1.3, 2.2)); }, cam: (X, hy, s) => [P(X - 0.8, hy + s * 4.8, 6.4), P(X - 4.6, 1.3 + R.drift, 1.9)] },
+    { t: 'A head that carries itself', x: 'Load wheels under the rear of the head carry its weight and the feeder foot. Four parallel links set its height. The side-shift floats the whole head ±300 mm so it keeps the edge even when the driver wanders. Watch it sweep its stroke now.', hl: ['Head_Load_Wheel', 'Head_Wheel_Axle', 'Foot_Slide_Saddle', 'SideShift', 'Lift_Link', 'Float_Accumulator'], act: () => { FORCE.float = 7; }, cam: (X, hy, s) => [P(X + 7.5, hy + s * 6, 2.2), P(X + 3.0, 1.9 + R.drift, 0.4)] },
+    { t: 'Lay it down, then carry it up', x: 'A short feeder climbs about 20° and drops onto the main belt over the bumper kingpin, which climbs a gentle 15° beside the half-cab to the back of the truck. Every 1.2 m a 300 mm flight forms a pocket: a fixed base cleat plus a hinged blade held upright by rails. About a metre up from the foot, a sprung lay-down bar 0.7 m above the belt catches the top of anything standing taller, so a water heater tips onto its side before it climbs. Lying down, every test item stays put even in a hard stop. A light curtain stops the belt if anything still stands over 1.0 m. Three hold-down rollers, preloaded by gas struts, press each bulky item into its pocket, and a backstop on the head pulley stops the belt from ever running backward. Watch a water heater go up.', hl: ['Laydown', 'Overheight', 'Holddown', 'Belt_Backstop'], act: () => { const lip = R.x + K.LIP; makeItem('heater', lip + 1.4, 2.2); makeItem('washer', lip + 5.5, 2.4); makeItem('plywood', lip + 9, 1.5); }, cam: (X, hy, s) => [P(X + 5.6, hy + s * 4.2, 3.6), P(X + 1.9, K.CCY + R.drift, 1.0)] },
+    { t: 'AI sorting into streams', x: 'A camera hood beside the cab classifies every item before the first bin. Cams fold the flight blades flat first, so four swing paddles sweep a clear belt, pushing each item off the right edge into its bin: hazmat tote, sealed bio bin, recyclables, organics. Landfill and bulky ride over the top into the rear bay. Each bin sits a little higher than the one before, so the drops stay short. When the model is unsure, recyclables go to landfill and suspected remains still go to the bio bin. The AI sort panel shows each call live.', hl: ['Sort_', 'Paddle', 'Edge_AI', 'Bay_'], variant: 'A', act: () => { const lip = R.x + K.LIP; ['can', 'leaves', 'canister', 'bottle', 'brush', 'bag', 'carcass', 'can'].forEach((k, i) => makeItem(k, lip + 1 + i * 1.3, 2.2)); }, cam: (X, hy, s) => [P(X - 0.8, hy + s * 4.8, 6.4), P(X - 4.6, 1.3 + R.drift, 1.9)] },
     { t: 'Hazards and roadkill stay sealed', x: 'Watch for a 20 lb propane tank ahead: the look-ahead camera flags it, the head lifts over it and the spot is tagged for a crew. Small cylinders do come aboard: the first paddle pushes them onto a rubber chute that drops them onto foam in a locked, low-vented tote. Animal remains go through a hatch that opens only as their paddle fires, into a lined, leakproof bin with a drain and washdown port. Sharps are assumed to be in every bin, so nobody hand-sorts on the truck.', hl: ['BioBin', 'Hazmat', 'Paddle'], act: () => { const lip = R.x + K.LIP; makeItem('tank20', lip + 14, 1.9); makeItem('carcass', lip + 1.5, 2.0); makeItem('canister', lip + 4, 2.3); }, cam: (X, hy, s) => [P(X - 6.8, hy + s * 5.2, 5.8), P(X - 2.8, 1.2 + R.drift, 1.6)] },
     { t: 'Three bays, each deeper than the last', x: 'Bulkheads split the body into recyclables at the front, organics in the middle and landfill and bulky at the rear. Each bay only fills to just below the belt, so the rear bays are deepest. Paddle drops land on the emptiest spot in their bay, and the tamper rolls along the open strip beside the belt and presses it down. Leaves and brush kept apart can go to compost instead of the landfill. Watch a tamp cycle now.', hl: ['Tamper', 'Bucket_Wall', 'Bay_'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
     { t: 'The driver\'s seat', x: 'First person, from the half-cab. The road ahead and the barrier gutter are in direct view through the windshield and chin window. The dash monitors show the head camera and the bucket camera live. Try steering with ◀ ▶.', camName: 'cab' },
     { t: 'Right shoulder, same truck', x: 'On the right side there is no wall, just a flat edge into gravel and dirt. The lance module swaps to the other corner: the side-shift parks the head 450 mm right, a fold-out verge wing with an auger reaches about a metre past the edge, and a caster plus LiDAR track the pavement edge.', hl: ['Verge', 'Auger', 'Edge_', 'Lance_Boom_R', 'BroomR', 'Wing'], mode: 'right', cam: (X, hy, s) => [P(X + 10.5, -5.2 + R.drift, 3.0), P(X + 4.6, 0.0 + R.drift, 0.2)] },
     { t: 'Option B: swap trailers, keep going', x: 'For long corridors the ramp carries everything except hazmat and remains onto a short tilt-bed trailer with its own transfer belt and plow. Truck and trailer stay just under the 65 ft combination limit. When the trailer fills, the truck drops it at a staging pad and hooks a pre-staged empty one in about 5 minutes; a hauler tows the full one to the facility and tilts it to dump. Watch a swap now.', hl: ['Transfer', 'Trailer', 'Plow'], variant: 'B', act: () => { DUMP.resume = true; startDump(); }, cam: (X, hy, s) => [P(X - 26, hy + s * 9, 8), P(X - 11, hy, 1.6)] },
     { t: 'Unload at the yard', x: 'At the maintenance yard the rear doors lift and the moving-slat floor walks the load out the back. The bulkheads hinge up one at a time, so each stream goes into its own roll-off bin, which the district\'s hauler already empties on a schedule. Watch it run.', hl: ['Bucket_Rear_Doors', 'Bucket_Floor'], variant: 'A', act: () => { if (BINS.A.vol < 0.4) { for (let i = 0; i < 40; i++) binDeposit(BINS.A, rnd(-8, -3.9), rnd(0.6, 2.6), 0.12); binSurface(BINS.A); } setTimeout(startDump, 700); }, cam: (X, hy, s) => [P(X - 19, hy + s * 6, 5), P(X - 7, hy, 1.6)] },
-    { t: 'Battery-electric', x: 'No diesel anywhere. About 400 kWh in frame-mounted packs, e-axles on the rear tandem, electric drives on the belt, reel and brooms, and a megawatt-class charge port on the cab. Slow stop-and-go shoulder work is ideal for regenerative braking. Watch the Battery gauge as you drive.', hl: ['Battery_Pack', 'E_Axle', 'Charge_Port', 'Power_Electronics', 'Belt_Electric', 'HV_Cable'], cam: (X, hy, s) => [P(X - 2, hy + s * 10, 2.6), P(X - 3.5, hy, 0.9)] },
-    { t: 'Curves and ramps', x: 'On a curve, a rigid front end would swing off the edge or into the barrier. So the head and the lower belt section slew together on a kingpin at the bumper, ±12°, while the side-shift trims ±300 mm and the lance trims a few degrees. That keeps the lance on the edge through curves down to about 55 m radius. Watch it slew; the plan-view tool below works it out for any radius.', hl: ['Conveyor_Tail', 'Tail_Wall', 'Slew', 'Head_Load_Wheel'], act: () => { FORCE.swing = 7; }, cam: (X, hy) => [P(X - 3, hy + 0.01, 21), P(X + 2.5, hy, 0)] },
-    { t: 'Transit and safety', x: 'Between work sites, transit mode folds the lance tips up to vertical, folds the verge wing, lifts the head 600 mm and stops the intake. While working, a truck-mounted attenuator shadow truck with an arrow board follows the rig. That is the whole machine. The controls below let you try every part of it.', act: () => { setTransit(true); setTimeout(() => setTransit(false), 12000); }, cam: (X, hy, s) => [P(X + 11, hy + s * 6, 3.4), P(X + 2.6, hy, 1.3)] }
+    { t: 'Battery-electric', x: 'No diesel anywhere. About 400 kWh in frame-mounted packs, e-axles on the rear tandem, drum motors in the belt head pulleys, electric drives on the reel and brooms, and a megawatt-class charge port on the cab. Slow stop-and-go shoulder work is ideal for regenerative braking. Watch the Battery gauge as you drive.', hl: ['Battery_Pack', 'E_Axle', 'Charge_Port', 'Power_Electronics', 'Belt_Electric', 'HV_Cable'], cam: (X, hy, s) => [P(X - 2, hy + s * 10, 2.6), P(X - 3.5, hy, 0.9)] },
+    { t: 'Curves and ramps', x: 'On a curve, a rigid front end would swing off the edge or into the barrier. So the head and the short feeder belt slew together on a kingpin at the bumper, ±12°, dropping onto the main belt right over the pivot, while the side-shift trims ±300 mm and the lance trims a few degrees. That keeps the lance on the edge through curves down to about 55 m radius. Watch it slew; the plan-view tool below works it out for any radius.', hl: ['Conveyor_Tail', 'Tail_Wall', 'Slew', 'Head_Load_Wheel'], act: () => { FORCE.swing = 7; }, cam: (X, hy) => [P(X - 3, hy + 0.01, 21), P(X + 2.5, hy, 0)] },
+    { t: 'Transit and safety', x: 'Between work sites, transit mode folds the lance tips up to vertical, swings the verge wing back, lifts the head 600 mm on its parallel links with the feeder tilting up behind it, and stops the intake. While working, a truck-mounted attenuator shadow truck with an arrow board follows the rig. That is the whole machine. The controls below let you try every part of it.', act: () => { setTransit(true); setTimeout(() => setTransit(false), 12000); }, cam: (X, hy, s) => [P(X + 11, hy + s * 6, 3.4), P(X + 2.6, hy, 1.3)] }
 ];
 let tourI = -1;
 function startTour(i) {
@@ -2136,7 +2232,7 @@ const FEATS = [
     [3, 'Capture apron and intake', 'A sloped apron funnels debris to the reel; the hood lifts for bulky items.'],
     [4, 'Self-supporting floating head', 'Load wheels carry the head and belt foot; ±300 mm side float.'],
     [5, 'A gentle 15° belt', 'Lay-down bar, sprung rollers and a backstop on a ramp the length of the truck.'],
-    [6, 'AI sorting', 'A camera and five paddles split recyclables, organics, landfill, bio and hazmat.'],
+    [6, 'AI sorting', 'A camera and four paddles split recyclables, organics, bio and hazmat; the rest goes to landfill.'],
     [7, 'Hazmat tote and bio bin', 'Look-ahead skips big hazards; small ones slide onto foam; remains stay sealed.'],
     [8, 'Three stepped bays and tamper', 'Each stream drops into its own bay, deeper toward the rear.'],
     [9, 'First-person cab', 'Drive from the seat with live head and bucket camera monitors.'],
@@ -2250,14 +2346,19 @@ $('featGrid').addEventListener('click', e => {
 
 // ---------- gallery
 const SHOTS = [
-    ['hero.jpg', 'Left shoulder, Option A: the battery-electric rig, its 15° belt running beside the half-cab to the back of the truck.'],
+    ['hero.jpg', 'Left shoulder, Option A: the battery-electric rig. A short feeder hands off over the bumper kingpin to the 15° main belt, which runs beside the half-cab to the back of the truck.'],
     ['bucket_fill.jpg', 'The bays mid-shift: recyclables, organics and landfill under the ramp, each deeper than the last, with the tamper on its sloped rails.'],
     ['side_elevation_annotated.jpg', 'Side elevation from the traffic side, main parts named.'],
     ['plan_annotated.jpg', 'Plan view: debris ahead, a clean shoulder behind.'],
     ['lance_closeup.jpg', 'Barrier module: the capture apron ahead of the reel, its leaning traffic-side guide wall, and the lance with its caster, gutter broom and guide rollers.'],
-    ['transit_fold.jpg', 'Transit: lance tips folded up to vertical and the head lifted 600 mm for ramps and travel.'],
+    ['transit_fold.jpg', 'Transit: lance tips folded up to vertical, the head lifted 600 mm and the feeder tilted up with it.'],
     ['driver_view.jpg', 'Driver view from the offset half-cab.'],
     ['sorting_closeup.jpg', 'Sort zone: camera hood and light bar, swing paddles, hazmat tote, sealed bio bin, then the recyclables, organics and landfill bays.'],
+    ['sort_paddles.jpg', 'Flight blades folded flat under the four paddles, so each paddle sweeps a clear belt and pushes items out through gaps in the right lip.'],
+    ['foldzone_closeup.jpg', 'Fold zone: cams lay each hinged blade down before the first paddle; the 50 mm base cleats stay up to hold the load.'],
+    ['stabilizer_closeup.jpg', 'Load stabilizers on the feeder frame: lay-down bar, light curtain and gas-strut hold-down rollers, each parked just above the flight tips.'],
+    ['transfer_closeup.jpg', 'The hand-off: the feeder drops onto the fixed main belt right over the bumper kingpin.'],
+    ['transit_closeup.jpg', 'Transit: the parallel links lift the head 600 mm and the feeder tilts up about its own head pulley.'],
     ['laydown_closeup.jpg', 'Belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain and the first gas-strut hold-down roller.'],
     ['variantB_trailer.jpg', 'Option B: a short swap trailer with its own transfer belt and plow, sized to keep the rig just under 65 ft in transit.'],
     ['right_hero.jpg', 'Right shoulder: head side-shifted to the pavement edge with the verge module.'],
