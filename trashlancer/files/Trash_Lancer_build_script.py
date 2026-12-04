@@ -431,7 +431,24 @@ mesh_from("Scoop_Floor", [
     (LIP, MY0, 0.02), (LIP, MY1, 0.02), (FOOT.x, CY1, FOOT.z), (FOOT.x, CY0, FOOT.z),
     (LIP + 0.08, MY0, 0.005), (LIP + 0.08, MY1, 0.005)],
     [(0, 1, 2, 3), (4, 5, 1, 0)], M["steel"], HEAD)
-box("Cutting_Edge_UHMW", LIP, LIP + 0.1, MY0, MY1, 0.0, 0.03, M["poly"], HEAD)
+# capture apron: a wide, low dustpan ahead of the reel. The brooms and the verge wing sweep material onto it, its
+# guide walls lean outward and converge, and the reel tines pull everything off its back edge into the scoop.
+APRON_X = LIP + 0.65
+mesh_from("Capture_Apron", [(LIP, MY0, 0.02), (LIP, MY1, 0.02), (APRON_X, MY1 - 0.02, 0.004), (APRON_X, MY0, 0.004)],
+          [(0, 1, 2, 3)], M["steel"], HEAD)
+box("Cutting_Edge_UHMW", APRON_X - 0.08, APRON_X + 0.04, MY0, MY1 - 0.02, 0.0, 0.025, M["poly"], HEAD)
+for i in range(9):
+    yy = MY0 + 0.15 + i * (MY1 - MY0 - 0.3) / 8
+    beam("Apron_Guide_Rib", (APRON_X - 0.05, yy, 0.012), (LIP + 0.02, MY0 + (yy - MY0) * 0.98 + 0.01, 0.03), 0.012, M["poly"], HEAD, verts=6)
+def funnel_guide(name, side, parent):
+    """traffic-side guide wall: the foot converges toward the mouth, the top leans outward like a funnel"""
+    y_in, s_ = (MY0, -1) if side == "R" else (MY1, 1)
+    out = lambda d: y_in + s_ * d
+    mesh_from(name, [(LIP, out(0.0), 0.02), (APRON_X, out(0.38), 0.0), (APRON_X, out(0.62), 0.5), (LIP, out(0.2), 0.62)],
+              [(0, 1, 2, 3)], M["orange"], parent)
+    mesh_from(name + "_Skirt", [(LIP, out(0.0), -0.01), (APRON_X, out(0.38), -0.02), (APRON_X, out(0.4), 0.06), (LIP, out(0.02), 0.07)],
+              [(0, 1, 2, 3)], M["rubber_flap"], parent)
+    beam(name + "_Stay", (LIP - 0.1, out(-0.05), 0.75), (APRON_X - 0.05, out(0.58), 0.48), 0.03, M["steel"], parent, verts=8)
 # funnel side walls
 mesh_from("Funnel_Wall_Traffic", [
     (LIP, MY0, 0.02), (FOOT.x, CY0, FOOT.z), (FOOT.x, CY0, 1.45), (LIP, MY0, 1.35)],
@@ -442,7 +459,8 @@ mesh_from("Funnel_Wall_Barrier", [
 # barrier shoe: wear plate that matches the barrier toe and rides 25 mm off the face
 MOD_L = empty("MODULE_BARRIER", (LIP, MY1, 0.3), HEAD)   # quick-attach lance module, median side
 SHOE = [(MY1 + 0.005, 0.03), (MY1 + 0.005, 0.07), (MY1 + 0.1, 0.25), (MY1 - 0.06, 0.25), (MY1 - 0.06, 0.03)]
-extrude_profile("Barrier_Shoe_UHMW", SHOE, FOOT.x - 0.4, LIP + 0.25, M["poly"], parent=MOD_L)
+extrude_profile("Barrier_Shoe_UHMW", SHOE, FOOT.x - 0.4, APRON_X, M["poly"], parent=MOD_L)
+funnel_guide("Funnel_Guide_Traffic", "R", MOD_L)   # left shoulder: traffic is on the right of the head
 # reel housing (lifts for bulky items) and pickup reel
 REEL_C = Vector((3.95, (MY0 + MY1) / 2, 0.78))
 HOOD = empty("REEL_HOOD", (3.5, REEL_C.y, 1.4), HEAD)
@@ -544,6 +562,7 @@ box("Foot_Slide_Saddle", FOOT.x - 0.12, FOOT.x + 0.12, CY0 - 0.2, CY1 + 0.14, FO
 
 # ---------------- right-shoulder lance module: verge wing + edge-tracking wheel + broom, pins to the right corner
 MOD_R = empty("MODULE_VERGE", (LIP, MY0, 0.3), HEAD)
+funnel_guide("Funnel_Guide_Traffic_R", "L", MOD_R)   # right shoulder: traffic is on the left of the head
 WING_TIP = Vector((LIP + 0.85, MY0 - 1.05, -0.09))
 mesh_from("Verge_Wing", [(LIP, MY0, 0.04), tuple(WING_TIP + Vector((0, 0, 0.04))), tuple(WING_TIP + Vector((0, 0, 0.75))), (LIP, MY0, 1.1)],
           [(0, 1, 2, 3)], M["orange"], MOD_R)
@@ -704,7 +723,6 @@ box("Water_Tank_Mist", -3.5, -2.45, TY0 - 0.02, TY0 + 0.5, 0.45, 0.9, M["teal"],
 # ================================================================ VARIANT B: transfer conveyor to towed trailer
 CUR[0] = C_B
 BODY_B = empty("BODY_B", (0, 0, 0), RIG, c=C_B)
-HEND_B = -19.2
 BIO_HATCH_B = front_bins(BODY_B, C_B, "_B")
 box("Flat_Deck", -8.4, -2.4, TY0, TY1, 0.92, 1.05, M["steel"], BODY_B, c=C_B)
 box("Battery_Module_B", -5.4, -4.1, TY0 + 0.1, TY1 - 0.1, 1.05, 1.95, M["pack"], BODY_B, bevel=0.08, c=C_B)
@@ -713,24 +731,28 @@ box("Water_Tank_B", -7.6, -5.7, TY0 + 0.15, TY1 - 0.15, 1.05, 2.2, M["teal"], BO
 for bx in (-4.6, -6.6):
     for yy in (CY0 + 0.1, CY1 - 0.1):
         beam("Ramp_Post", (bx, yy, 1.05), (bx, yy, inc_z(bx) - BELT_T / 2), 0.05, M["steel"], BODY_B, c=C_B)
+# swap trailer: a short tilt-bed dump trailer with an open box, its own transfer belt and plow, powered through the
+# hitch. At a staging pad the truck drops a full trailer and hooks a pre-staged empty one; the hauler tows the full one
+# to the facility, tilts it to dump, and brings it back. Sized so truck plus trailer stays within 65 ft in transit.
+HEND_B = -14.15
 box("Transfer_Conveyor_Bed", HEND_B, HEND_A, CY0, CY1, TOPI.z - BELT_T / 2, TOPI.z + BELT_T / 2, M["belt"], BODY_B, c=C_B)
 box("Transfer_Wall_L", HEND_B, HEND_A, CY1 + 0.01, CY1 + 0.07, TOPI.z + 0.05, TOPI.z + 0.65, M["orange"], BODY_B, c=C_B)
 box("Transfer_Lip_R", HEND_B, HEND_A, CY0 - 0.07, CY0 - 0.01, TOPI.z + 0.05, TOPI.z + 0.2, M["orange"], BODY_B, c=C_B)
-PLOW_B = empty("PLOW_B", (-14.5, CCY, TOPI.z + BELT_T / 2), BODY_B, c=C_B)
-plow(PLOW_B, -14.5, C_B)
+PLOW_B = empty("PLOW_B", (-12.2, CCY, TOPI.z + BELT_T / 2), BODY_B, c=C_B)
+plow(PLOW_B, -12.2, C_B)
 x = HEND_A - 0.2
 while x > HEND_B + 0.2:
     box("Cleat", x - 0.025, x + 0.025, CY0 + 0.03, CY1 - 0.03, TOPI.z + BELT_T / 2, TOPI.z + BELT_T / 2 + FLIGHT_H, M["flight"], BODY_B, c=C_B)
     x -= PITCH
+cyl("Transfer_Head_Pulley", 0.18, CY1 - CY0, (HEND_B, CCY, TOPI.z), M["steel"], rot=(math.pi / 2, 0, 0), parent=BODY_B, c=C_B)
 beam("Transfer_Cantilever_Brace", (-8.2, CCY, 1.05), (-9.6, CCY, TOPI.z - 0.2), 0.06, M["steel"], BODY_B, c=C_B)
-# the trailer section of the conveyor sits on the trailer and hinges over the hitch
-for xx in (-10.25, -19.5):
+cyl("Transfer_Hinge", 0.12, CY1 - CY0 + 0.3, (-9.7, CCY, TOPI.z - 0.2), M["teal"], rot=(math.pi / 2, 0, 0), parent=BODY_B, c=C_B)
+TR0, TR1 = -14.3, -9.95
+TRT = 2.95
+for xx in (TR1 + 0.12, TR0 + 0.12):
     for yy in (CY0 + 0.1, CY1 - 0.1):
         beam("Trailer_Conveyor_Post", (xx, yy, 1.1), (xx, yy, TOPI.z - BELT_T / 2), 0.05, M["steel"], BODY_B, c=C_B)
-cyl("Transfer_Hinge", 0.12, CY1 - CY0 + 0.3, (-9.7, CCY, TOPI.z - 0.2), M["teal"], rot=(math.pi / 2, 0, 0), parent=BODY_B, c=C_B)
-# trailer: open-top walking-floor, pintle hitch; walls stop under the transfer belt
-TR0, TR1 = -19.6, -10.2
-TRT = 2.95
+box("Trailer_Tilt_Frame", TR0, TR1, TY0 + 0.25, TY1 - 0.25, 0.72, 0.95, M["steel"], BODY_B, c=C_B)
 box("Trailer_Floor", TR0, TR1, TY0, TY1, 0.95, 1.1, M["steel"], BODY_B, c=C_B)
 for yy in (TY0, TY1 - 0.08):
     box("Trailer_Wall", TR0, TR1, yy, yy + 0.08, 1.1, TRT, M["truck"], BODY_B, c=C_B)
@@ -738,17 +760,20 @@ box("Trailer_Front_Wall", TR1 - 0.08, TR1, TY0, TY1, 1.1, TRT, M["truck"], BODY_
 box("Trailer_Rear_Doors", TR0, TR0 + 0.08, TY0, TY1, 1.1, TRT, M["truck"], BODY_B, c=C_B)
 box("Trailer_Stripe_R", TR0, TR1, TY0 - 0.01, TY0, 1.6, 1.8, M["teal"], BODY_B, c=C_B)
 box("Trailer_Stripe_L", TR0, TR1, TY1, TY1 + 0.01, 1.6, 1.8, M["teal"], BODY_B, c=C_B)
+box("Trailer_Swap_Number", TR1 - 1.4, TR1 - 0.4, TY0 - 0.012, TY0 - 0.01, 2.1, 2.6, M["poly"], BODY_B, c=C_B)
 box("Trailer_Net_Frame", TR0, TR1, TY0, TY1, TRT, TRT + 0.04, M["steel"], BODY_B, c=C_B).display_type = 'WIRE'
-beam("Trailer_Drawbar", (TR1, TCY - 0.5, 0.9), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
-beam("Trailer_Drawbar", (TR1, TCY + 0.5, 0.9), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
-for ax in (-16.8, -18.1):
+beam("Trailer_Tilt_Cylinder", (TR1 + 0.3, TCY, 0.6), (TR1 - 0.9, TCY, 0.9), 0.07, M["rim"], BODY_B, c=C_B)
+beam("Trailer_Drawbar", (TR1, TCY - 0.5, 0.85), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
+beam("Trailer_Drawbar", (TR1, TCY + 0.5, 0.85), (-8.7, TCY, 0.75), 0.06, M["steel"], BODY_B, c=C_B)
+beam("Trailer_Umbilical", (-8.6, TCY + 0.3, 1.0), (TR1 + 0.05, TCY + 0.4, 1.2), 0.025, M["teal"], BODY_B, c=C_B, verts=8)
+for ax in (-12.1, -13.3):
     for yy in (TY0 + 0.3, TY1 - 0.3):
         wheel("Trailer_Axle", ax, yy, True, BODY_B)
 for yy in (TY0 + 0.15, TY1 - 0.15):
-    box("Trailer_Tail_Lamp", TR0 - 0.04, TR0, yy - 0.1, yy + 0.1, 1.3, 1.5, M["redlamp"], BODY_B, c=C_B)
-box("Trailer_Arrow_Board", TR0 - 0.08, TR0 - 0.04, TY0 + 0.3, TY1 - 0.3, 3.35, 4.2, M["chev"], BODY_B, c=C_B)
+    box("Trailer_Tail_Lamp", TR0 - 0.03, TR0, yy - 0.1, yy + 0.1, 1.3, 1.5, M["redlamp"], BODY_B, c=C_B)
+box("Trailer_Arrow_Board", TR0 - 0.07, TR0 - 0.03, TY0 + 0.3, TY1 - 0.3, 3.35, 4.2, M["chev"], BODY_B, c=C_B)
 for i in range(5):
-    box("Arrow_Lamp", TR0 - 0.1, TR0 - 0.08, TY0 + 0.45 + i * 0.33, TY0 + 0.6 + i * 0.33, 3.7, 3.85, M["amber"], BODY_B, c=C_B)
+    box("Arrow_Lamp", TR0 - 0.09, TR0 - 0.07, TY0 + 0.45 + i * 0.33, TY0 + 0.6 + i * 0.33, 3.7, 3.85, M["amber"], BODY_B, c=C_B)
 CUR[0] = C_RIG
 
 # ================================================================ MODE SETUP
