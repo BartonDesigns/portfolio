@@ -248,7 +248,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#physics">Physics</a><a href="#sorting">Sorting</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#operations">Operations</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
+        <a href="#demo">Drive it</a><a href="#features">Features</a><a href="#design">Design</a><a href="#physics">Physics</a><a href="#rootbed">Root bed</a><a href="#sorting">Sorting</a><a href="#curves">Curves</a><a href="#electric">Electric</a><a href="#options">Options</a><a href="#operations">Operations</a><a href="#proposal">Proposal</a><a href="#renders">Renders</a><a href="#downloads">Downloads</a>
     </nav>
 </header>
 
@@ -267,7 +267,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     }
 }
 </script>
-        <details id="vidTx"><summary>What the video says</summary><p>Caltrans spent more than $102 million in fiscal year 2018-19 clearing litter and debris off state highways: 359,154 cubic yards, enough to fill about 110 Olympic swimming pools. 195 Caltrans workers have been killed on the job since 1921, and litter pickup puts crews on foot beside live traffic. The Trash Lancer is a concept for a battery-electric truck that clears the shoulder at 10 to 15 mph: a capture apron and broom sweep the barrier corner, one gentle 15° belt carries litter, leaves, brush and bulky items, an AI camera sorts every item into its own bin, swap trailers keep it working for miles, and every load goes to a real landfill, compost, recycling, tire, hazardous waste or rendering facility through contracts Caltrans already uses.</p></details>
+        <details id="vidTx"><summary>What the video says</summary><p>A storm at night. Leaves and trash have sealed a storm drain at the edge of the shoulder, and water is backing up across it. Caltrans spent more than $102 million in fiscal year 2018-19 clearing litter and debris off state highways: 359,154 cubic yards, enough to fill about 110 Olympic swimming pools, and every storm washes more into the drains. 195 Caltrans workers have been killed on the job since 1921, and litter pickup puts crews on foot a few feet from live traffic. Then the Trash Lancer arrives: one battery-electric truck that clears the shoulder in the rain with no crew on foot. Its head eats the debris dam and the drain runs again. A belt lays items down, holds them down and carries them up, and an AI camera sorts every item into its own bin. When a trailer is full, it is dropped and an empty one is hooked on, about 24 cubic yards per trailer, swapped in about five minutes. Every load goes somewhere real: weighed and ticketed at landfills, compost sites and recyclers Caltrans already contracts with, covering landfill, organics, recycling, tires, hazardous waste and animal remains.</p></details>
     </figure>
     <div class="kicker">Concept study by Josh Barton · freeway maintenance equipment</div>
     <h1>Trash Lancer: one slow pass, a clean shoulder.</h1>
@@ -419,6 +419,43 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <div class="memo" style="margin-top:18px"><p><b>Engineering check so far.</b> Every part was run through an automated clash check in operating, curve, paddle-out and transit poses, and nothing passes through anything else. Sizing from hand calculations: an EP400/3 rubber belt (tension is far from its limit), 3 kW and 4 to 5.5 kW drum motors at 2 m/s, about 700 N of hold-down force per roller from two gas struts, a hinged flight blade with a 3.6 safety factor against an 85 kg washer in a 0.3 g stop, and paddle actuators of about 0.7 kN·m that swing in 0.4 s. A washer at the top of the belt clears the 14 ft height limit by about 97 mm.</p></div>
     <div class="memo" style="margin-top:18px"><p><b>How it gets proven.</b> Phase 1 runs multibody and discrete-element simulations of the belt with real item shapes, masses and rubber friction, including stop and bump cases. Phase 2 builds a full-width belt section on a test rig and runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops before anything goes on a road.</p></div>
     <figure style="margin-top:18px"><img src="trashlancer/img/laydown_closeup.jpg" alt="Belt foot with the yellow lay-down bar, the red overheight light curtain and the hold-down rollers on their gas struts" loading="lazy"><figcaption>Looking down the belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain, then the first sprung hold-down roller.</figcaption></figure>
+</div></section>
+
+<section class="band" id="rootbed"><div class="wrap">
+    <h2>Borrowed from roots: a suction bed and a mesh cap</h2>
+    <p class="lede">A tree lifts water by pulling from the top: evaporation at the leaves puts the water column under tension, and that pull reaches all the way down to the root hairs, which multiply the surface that touches the soil.<sup><a href="#r50">50</a>, <a href="#r51">51</a></sup> The belt can borrow the same idea, pulling from the top end and gripping from below, as long as we are honest about what it can and cannot do.</p>
+    <div class="cols">
+        <div class="part"><h3>The root bed</h3>
+            <p>The main belt and the feeder become perforated belts riding over three suction channels in the slider bed, the way vacuum conveyors already hold paper, film and light parts on inclines.<sup><a href="#r48">48</a></sup> A fan and cyclone at the top end of the belt pull the air down through the load, the way transpiration pulls from the leaves.</p>
+            <div class="scroll"><table>
+                <thead><tr><th>In a plant</th><th>On the belt</th></tr></thead>
+                <tbody>
+                    <tr><td>Pull from the leaves</td><td>Fan at the top end sets the vacuum</td></tr>
+                    <tr><td>Xylem vessels</td><td>Three suction channels under the belt</td></tr>
+                    <tr><td>Root hairs</td><td>Rough-top grip texture and the perforations</td></tr>
+                    <tr><td>Stomata open and close</td><td>Zone valves open only under items the camera sees, and close at each paddle exit so suction never fights a paddle</td></tr>
+                    <tr><td>Endodermis filter</td><td>Inlet screens and a cyclone keep grit out of the fan</td></tr>
+                    <tr><td>Root pressure</td><td>An air knife on the return run blows the holes clear</td></tr>
+                    <tr><td>Water carried up</td><td>Rain and drip water ride up the channels into a sump, never onto the road</td></tr>
+                </tbody>
+            </table></div></div>
+        <div class="part"><h3>What it actually does</h3>
+            <p>Suction does not push anything uphill; the belt does. It presses light items onto the belt, so they travel with it instead of sliding back or blowing off. At a 1 kPa vacuum (about 4 inches of water):</p>
+            <ul><li><b>A grocery bag lying flat</b> is held with about 100 N, against about 37 N of lift from a 40 mph gust on top of the truck's own speed.</li>
+            <li><b>Wet cardboard</b> gets about 120 N; <b>a single leaf</b> about 4 N, far more than it weighs.</li>
+            <li><b>A can or bottle</b> touches the belt along a line, so it gets well under 1 N. Rigid items still depend on the flights and the cap.</li></ul>
+            <p><b>Costs.</b> With every zone open, 10 mm holes over a 300 mm band pass about 2.6 m³/s, a fan of about 8 kW. Zoned to open only under items, it averages about 2.4 kW, roughly 19 kWh in an 8-hour shift, around 5% of the battery. Suction also adds about 200 N of belt drag, about 0.4 kW. Street sweepers already run fans many times larger; one regenerative air sweeper uses a 55 kW engine for its fan system.<sup><a href="#r52">52</a></sup></p>
+            <p><b>Water.</b> Heavy rain of 25 mm an hour puts about 360 L an hour on the belt. California only lets clear water leave a vehicle, so the sump holds it, about an hour of heavy rain in a 400 L tank, for disposal at the yard or reuse as filtered dust-suppression mist.<sup><a href="#r49">49</a></sup></p></div>
+        <div class="part"><h3>The flyaway cap</h3>
+            <p>California requires any vehicle carrying trash to be built or covered so nothing blows, drops or spills out, and a rubbish vehicle may only go uncovered while it is collecting.<sup><a href="#r49">49</a>, <a href="#r53">53</a></sup> The cap covers the bays all the time, working or driving:</p>
+            <ul><li><b>Expanded aluminum mesh</b>, 3/4 in. by .081, about 76% open and about 0.31 lb per square foot,<sup><a href="#r54">54</a></sup> on aluminum tube frames. Rain, light and air pass through; bags, paper and cans do not.</li>
+            <li><b>About 10 m² of mesh, about 15 kg</b>, plus the frames and strips. At 65 mph the mesh sees roughly 150 Pa, about 640 N spread over the 3.8 by 1.2 m lid, held by three hinges on the outer wall and two gas struts.</li>
+            <li><b>Shape.</b> One flat mesh lid over the side bays at the 14 ft line, skirts that close it down to the wall tops, and a catch screen on top of the rear doors that works as a taller tailgate for anything flung off the end of the belt.</li>
+            <li><b>Never in the way of the load.</b> Nothing rigid sits over the belt or along its edge. Where the paddles push items off the belt, a strip curtain of heavy rubber flaps hangs from the lid edge: a bulky item parts the strips and drops into its bay, and they fall back behind it, while a bag or wrapper cannot lift them. The opening above the lip is about 1.2 m at the recycling exit and about 0.85 m at the organics exit, both well above the 0.6 m paddle blades. Bulky and landfill items ride over the head pulley into the rear bay, which stays open above.</li>
+            <li><b>Fits the truck.</b> The lid clears the tamper and stays under the 14 ft height limit and inside the 102 in width, and the paddle tips stop short of the strips. All of it passes the same clash check as the rest of the truck.</li>
+            <li><b>Option B.</b> The swap trailer gets hinged mesh lids on each side of its transfer belt, closed before the hauler tows it.</li></ul></div>
+    </div>
+    <div class="memo" style="margin-top:18px"><p><b>Honest status.</b> The cap is ordinary fabrication. The root bed is a new combination and needs Phase 1 testing: hole clogging with wet leaves and grit, wear on the slider bed, fan noise, and how well the zone valves keep up with the camera.</p></div>
 </div></section>
 
 <section class="band" id="sorting"><div class="wrap">
@@ -671,6 +708,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li><b>Sharps.</b> No camera reliably finds needles in mixed roadside litter. Operating procedures assume sharps in every stream: no hand sorting on the truck, mechanical unloading, puncture-resistant gloves and tools.</li>
         <li><b>Sort accuracy on dirty material.</b> Roadside litter is harder to classify than recycling-plant material. Uncertain items default to landfill, or to the bio bin for possible remains, and accuracy is measured stream by stream in testing.</li>
         <li><b>Front-end width and axle load.</b> The head and lift links measure about 2.72 m across, over the 102 in (2.59 m) width limit, and the front axle is near its rating in transit with the head lifted. Phase 1 narrows the front end or permits it as equipment, and keeps a twin-steer chassis as the fallback.</li>
+        <li><b>The root bed is unproven on litter.</b> Vacuum belts are proven on paper and film, not on wet leaves and grit. Phase 1 tests hole clogging, slider bed wear and fan energy before it goes on the pilot truck; the truck works without it, with flights and the cap doing the job.</li>
         <li><b>Fold-down flights are new at this size.</b> Pop-up flights exist only at about 55 mm on plastic modular belts, so Phase 1 builds a prototype and runs it through fold cycles in wet leaves and grit before the design is frozen.</li>
         <li><b>Vehicle length.</b> California limits a single vehicle to 40 feet<sup><a href="#r28">28</a></sup>, and the transit length of this layout appears to exceed that. Phase 1 reviews the layout, permits and any exemptions for agency maintenance equipment.</li>
         <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff.</li>
@@ -730,6 +768,13 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li id="r45">California Department of Food and Agriculture, Dead Animal Hauler Active Operations, 2024. <a href="https://www.cdfa.ca.gov/AHFSS/MPES/pdfs/DeadAnimalHaulers.pdf">cdfa.ca.gov</a></li>
         <li id="r46">CalRecycle, Waste Management for State Agencies: annual report. <a href="https://calrecycle.ca.gov/StateAgency/WMReport/">calrecycle.ca.gov</a></li>
         <li id="r47">California Public Resources Code section 42921. <a href="https://california.public.law/codes/ca_pub_res_code_section_42921">california.public.law</a></li>
+        <li id="r48">CMCO, 2200 and 3200 Series Vacuum Belt Conveyors brochure. <a href="https://media.cmco.com/m/444a289944fa3a06/2200-3200-Vacuum-Belt-Brochure.pdf">media.cmco.com</a></li>
+        <li id="r49">California Vehicle Code section 23114. <a href="https://california.public.law/codes/ca_veh_code_section_23114">california.public.law</a></li>
+        <li id="r50">Nature Education Knowledge Project, Water Uptake and Transport in Vascular Plants. <a href="https://www.nature.com/scitable/knowledge/library/water-uptake-and-transport-in-vascular-plants-103016037">nature.com</a></li>
+        <li id="r51">LibreTexts Biology, Cohesion-Tension Theory. <a href="https://bio.libretexts.org/Bookshelves/Botany/Botany_(Ha_Morrow_and_Algiers)/04:_Plant_Physiology_and_Regulation/4.05:_Transport/4.5.01:_Water_Transport/4.5.1.03:_Cohesion-Tension_Theory">bio.libretexts.org</a></li>
+        <li id="r52">Elgin Sweeper, RegenX regenerative air sweeper brochure, 2023. <a href="https://www.federalsignal.com/hubfs/RegenX%20Brochure%202023%2006%20Web.pdf">federalsignal.com</a></li>
+        <li id="r53">California Vehicle Code section 23115. <a href="https://california.public.law/codes/ca_veh_code_section_23115">california.public.law</a></li>
+        <li id="r54">McNichols, Expanded Metal, Aluminum 3003-H14, 3/4 in. No. .081 Standard. <a href="https://www.mcnichols.com/expanded-metal/standard/aluminum-al-47003481">mcnichols.com</a></li>
     </ol>
     <div class="dl noprint"><button id="print">Print or save the proposal as PDF</button></div>
 </div></section>
@@ -748,6 +793,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <a href="trashlancer/files/Trash_Lancer_LeftMedian.blend" download>Blender scene: left median (.blend)</a>
         <a href="trashlancer/files/Trash_Lancer_RightShoulder.blend" download>Blender scene: right shoulder (.blend)</a>
         <a href="trashlancer/files/Trash_Lancer_build_script.py" download>Build script (Python, bpy)</a>
+        <a href="trashlancer/files/Trash_Lancer_rugged_pass.py" download>Rugged and flyaway-cap pass (Python, bpy, runs after the build script)</a>
         <a href="trashlancer/lancer.glb" download>3D model (.glb)</a>
     </div>
 </div></section>
