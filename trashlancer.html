@@ -81,7 +81,17 @@ p { margin: 0 0 14px; max-width: 70ch; }
 /* ---------- stage */
 #stage { position: relative; height: min(74vh, 760px); min-height: 420px; background: #c9cfd4; overflow: hidden; user-select: none; -webkit-user-select: none; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#load { position: absolute; inset: 0; display: grid; place-items: center; color: #17181a; font: 600 16px var(--body); background: #c9cfd4; z-index: 6; text-align: center; padding: 20px; }
+#load { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; color: #f1f0ec; font: 600 16px var(--body); z-index: 9; text-align: center; padding: 20px;
+    background: #2b3035; overflow: hidden; isolation: isolate; }
+/* a soft, dimmed still of the truck behind the loading and fallback messages */
+#load::before { content: ''; position: absolute; inset: -24px; z-index: -1; background: url(trashlancer/video/film-poster-16x9.jpg) center / cover; filter: blur(10px) brightness(.5); }
+#load .lbar { width: min(260px, 70%); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+#load .lbar i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .2s; }
+#load p { margin: 0; max-width: 46ch; font-weight: 500; line-height: 1.5; }
+#load a { color: #9fe3cf; font-weight: 700; }
+#load b { font: 700 18px var(--head); }
+#stage.nogl .dock, #stage.nogl .pad, #stage.nogl .hud, #stage.nogl .stroke { display: none; }
+@media (max-width: 700px), (max-aspect-ratio: 1/1) { #load::before { background-image: url(trashlancer/video/film-poster-1x1.jpg); } }
 .hud { position: absolute; left: 12px; top: 12px; right: 190px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 3; pointer-events: none; }
 .chip { background: rgba(16, 18, 20, .82); color: #f1f0ec; border-radius: 10px; padding: 7px 11px; font-size: 13px; line-height: 1.25; backdrop-filter: blur(4px); }
 .chip b { display: block; font: 700 21px/1.15 var(--head); white-space: nowrap; }
@@ -127,11 +137,12 @@ html.capture #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-
 @media (max-width: 700px) { .pip { left: 12px; transform: none; bottom: auto; top: 118px; } .mon { width: 38vw; } }
 .tourbtn button { background: var(--teal); color: #04140f; border-color: var(--teal); }
 /* ---------- overlay controls: a dock along the bottom of the demo, panels open above it */
-#stage { --glass: rgba(14, 16, 18, .84); --gline: rgba(255, 255, 255, .16); }
-.dock { position: absolute; left: 12px; right: 204px; bottom: 12px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 16px;
-    background: var(--glass); border: 1px solid var(--gline); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow-x: auto; scrollbar-width: none; color: #f1f0ec; }
-.dock::-webkit-scrollbar { display: none; }
+/* --dockH is the dock's live height (set from script), so panels, the tour card and monitors always sit just above it */
+#stage { --glass: rgba(14, 16, 18, .84); --gline: rgba(255, 255, 255, .16); --dockH: 56px; --above: calc(var(--dockH) + 20px); }
+.dock { position: absolute; left: 12px; right: 204px; bottom: 12px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px; border-radius: 16px;
+    background: var(--glass); border: 1px solid var(--gline); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #f1f0ec; }
 .dock > * { flex-shrink: 0; }
+#tourOpen[hidden] { display: none !important; }
 #stage .dock button, #stage .panel button, #stage .toast button { min-height: 40px; padding: 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, .07); color: #f1f0ec; border: 1px solid var(--gline); font-size: 14px; flex: none; transition: background .15s, border-color .15s, transform .1s; }
 #stage .dock button:hover, #stage .panel button:hover { background: rgba(255, 255, 255, .14); }
 #stage .dock button:active, #stage .panel button:active { transform: scale(.97); }
@@ -140,7 +151,8 @@ html.capture #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-
 .dock .ico { width: 42px; padding: 0; font-size: 15px; }
 .dock .seg.ts { flex-wrap: nowrap; gap: 4px; }
 .dock .seg.ts button { padding: 6px 10px; }
-.dock .spd { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 150px; font-size: 12px; color: #b9bdc0; font-weight: 700; }
+.dock .spd { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 190px; font-size: 12px; color: #b9bdc0; font-weight: 700; }
+.dock .ico svg { width: 18px; height: 18px; display: block; margin: auto; }
 .dock .spd input { height: 32px; accent-color: var(--teal); min-width: 70px; }
 .dock .spd output { font: 700 16px var(--head); color: #fff; white-space: nowrap; min-width: 6.4ch; text-align: right; }
 .dock .sep { width: 1px; align-self: stretch; background: var(--gline); flex: none; }
@@ -149,7 +161,7 @@ html.capture #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-
 .dock .tab small { font-size: 11.5px; color: #a9b0b4; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
 #stage .dock .tab[aria-expanded=true] { background: rgba(1, 169, 130, .22); border-color: var(--teal); }
 #stage .dock .tourgo { background: var(--teal); border-color: var(--teal); color: #04140f; justify-content: center; }
-.panel { position: absolute; left: 12px; bottom: 74px; z-index: 7; width: min(400px, calc(100% - 24px)); max-height: calc(100% - 150px); overflow: auto; display: flex; flex-direction: column; gap: 14px;
+.panel { position: absolute; left: 12px; bottom: var(--above); z-index: 7; width: min(400px, calc(100% - 24px)); max-height: calc(100% - var(--above) - 76px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px;
     padding: 14px 16px 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--gline); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #f1f0ec;
     animation: panelIn .18s ease-out; }
 .panel[hidden] { display: none; }
@@ -176,28 +188,61 @@ html.capture #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-
 .toast p b { color: #9fe3cf; }
 #stage .toast #toastGo { background: var(--teal); border-color: var(--teal); color: #04140f; }
 #stage .toast .x { width: 34px; min-height: 34px; padding: 0; font-size: 18px; }
-#stage .tour { bottom: 74px; }
-#stage .pip { bottom: 74px; }
+/* a long step scrolls its text, never its buttons */
+#stage .tour { bottom: var(--above); max-height: calc(100% - var(--above) - 12px); display: flex; flex-direction: column; }
+#stage .tour[hidden] { display: none; }
+#stage .tour p { overflow-y: auto; overscroll-behavior: contain; min-height: 3em; flex: 0 1 auto; }
+#stage .pip { bottom: var(--above); }
+/* a panel opened during the tour takes its place; the tour card comes back when the panel closes */
+#stage:has(.panel:not([hidden])) .tour { display: none; }
 #stage:fullscreen { height: 100vh; width: 100vw; }
 #stage:-webkit-full-screen { height: 100vh; width: 100vw; }
 html.capture .dock, html.capture .panel, html.capture .toast { display: none !important; }
 #controls.slim { padding-top: 14px; padding-bottom: 6px; }
-@media (max-width: 700px) {
-    .dock { right: 8px; left: 8px; bottom: 8px; flex-wrap: wrap; overflow: visible; gap: 6px; }
-    .dock .spd span { display: none; }
+@media (pointer: coarse) {
+    #stage .dock button, #stage .panel button, #stage .toast button, #stage .tour button { min-height: 44px; }
+    #stage .toast .x { width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .panel, .toast, .stat.flash { animation: none; } #load .lbar i { transition: none; } }
+/* tablets and small laptops: the dock takes the full width in two rows (playback, then panels) and the pad sits above it */
+@media (max-width: 1300px) {
+    .dock { right: 12px; }
     .dock .sep { flex-basis: 100%; height: 0; width: auto; background: none; }
+    #stage .dock .tab { flex: 1 1 auto; max-width: none; }
+    .pad { bottom: var(--above); }
+}
+@media (max-width: 700px) {
+    #stage { --above: calc(var(--dockH) + 16px); }
+    .dock { right: 8px; left: 8px; bottom: 8px; gap: 6px; }
+    .dock .spd span { display: none; }
     .dock .spd { flex: 1 1 120px; min-width: 120px; }
     #stage .dock .tab, #stage .dock .tourgo { flex: 1 1 0; min-width: 0; padding: 5px 4px; font-size: 13px; align-items: center; }
     .dock .tab small { display: none; }
     #tourOpen { flex: 1 1 0; display: flex; }
     #tourOpen button { width: 100%; }
-    .pad { bottom: 120px; right: 8px; }
-    .panel, .panel.wide { width: calc(100% - 16px); left: 8px; bottom: 116px; max-height: calc(100% - 140px); }
+    .pad { right: 8px; }
+    .panel, .panel.wide { width: calc(100% - 16px); left: 8px; max-height: calc(100% - var(--above) - 8px); }
     .panel .stats { grid-template-columns: 1fr 1fr; }
-    #stage .tour { bottom: 116px; }
-    #stage .pip { bottom: 116px; }
-    .toast { top: auto; bottom: 246px; }
-    #stage .stroke { bottom: 248px; }
+    /* on a phone the tour card sits at the top, over the gauges, so the truck and the pad stay in view */
+    #stage .tour { top: 8px; bottom: auto; left: 8px; width: calc(100% - 16px); max-height: calc(100% - var(--above) - 132px); padding: 10px 12px; }
+    #stage .tour h3 { font-size: 15.5px; margin-bottom: 4px; }
+    #stage .tour p { font-size: 13.5px; margin-bottom: 8px; }
+    /* cab monitors stack on the left, clear of the pad */
+    #stage .pip { top: auto; left: 8px; flex-direction: column; gap: 6px; }
+    #stage .mon { width: 34vw; border-width: 4px; }
+    .toast { top: auto; bottom: calc(var(--above) + 124px); }
+    #stage.manual .toast { bottom: calc(var(--above) + 206px); }
+    #stage:has(.panel:not([hidden])) .toast { top: 8px; bottom: auto; }
+    /* compact gauges: two short rows instead of three tall ones */
+    #stage .hud { left: 8px; top: 8px; right: 8px; gap: 6px; }
+    #stage .chip { padding: 5px 9px; font-size: 11.5px; border-radius: 9px; }
+    #stage .chip b { font-size: 15px; }
+    #stage .chip.st b { font-size: 13px; }
+    #stage .chip.sortfeed b { font-size: 13.5px; }
+    #stage .chip.sortfeed small { font-size: 11px; }
+    /* the barrier gap meter only matters when you steer yourself, so on a phone it shows in Manual */
+    #stage .stroke { display: none; top: auto; right: 8px; bottom: calc(var(--above) + 124px); width: 150px; }
+    #stage.manual .stroke { display: block; }
 }
 
 /* ---------- controls */
@@ -330,7 +375,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <h1>Trash Lancer: one slow pass, a clean shoulder.</h1>
     <p>A front-mounted intake that rides the median barrier, or the open right shoulder, at 10 to 15 mph and swallows leaves, litter, brush, roadkill and loose items up to the size of a washing machine. A short feeder hands everything to one gentle belt that runs the length of the truck, an AI camera sorts each item into its own open bin, and the whole truck runs on batteries. Drive it first, take the tour, watch the film, then read the funding proposal.</p>
     <div class="figs">
-        <div class="fig"><b>2.4 m</b><span>mouth: the full width of a typical inside shoulder</span></div>
+        <div class="fig"><b>2.4 m</b><span>mouth: covers a 5 ft inside shoulder and most of a 10 ft one<sup><a href="#r86">86</a></sup></span></div>
         <div class="fig"><b>10–15 mph</b><span>working speed, crawls to 3 mph for bulky items</span></div>
         <div class="fig"><b>Washer-size</b><span>largest item the intake swallows</span></div>
         <div class="fig"><b>Both sides</b><span>median barrier or open edge, by swapping one module</span></div>
@@ -340,8 +385,8 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 
 <section id="demo" aria-label="Drivable 3D demo of the Trash Lancer">
     <div id="stage">
-        <div id="load">Loading the 3D model…</div>
-        <div class="hud" aria-live="polite">
+        <div id="load" role="status"><b>Trash Lancer</b><span id="loadT">Loading the drivable 3D model…</span><span class="lbar" aria-hidden="true"><i id="loadBar"></i></span></div>
+        <div class="hud" role="group" aria-label="Truck gauges">
             <div class="chip"><span>Ground speed</span><b id="hSpd">0 mph</b></div>
             <div class="chip"><span id="hFillL">Fullest bay</span><b id="hFill">0%</b></div>
             <div class="chip"><span>Battery</span><b id="hBat">100%</b></div>
@@ -357,7 +402,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         </div>
         <div class="pip" id="pip" hidden><div class="mon"><span>Head cam</span></div><div class="mon"><span>Bucket cam</span></div></div>
         <div class="toast" id="toast" role="status" aria-live="polite" hidden><p id="toastT"></p><button id="toastGo" hidden>Show me</button><button id="toastX" class="x" aria-label="Dismiss">×</button></div>
-        <div class="panel" id="pScn" hidden aria-label="Scenario">
+        <div class="panel" id="pScn" hidden role="group" aria-label="Scenario">
             <h4>Scenario <small>changes apply live</small></h4>
             <div><span class="lbl">Shoulder</span><div class="seg" data-k="mode">
                 <button data-v="left" aria-pressed="true">Median barrier</button><button data-v="right">Open right edge</button></div></div>
@@ -370,7 +415,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <div><span class="lbl">Drop an item ahead of the truck</span><div class="seg" id="dropSeg">
                 <button data-drop="cooler">Water cooler</button><button data-drop="heater">Water heater</button><button data-drop="washer">Washer</button><button data-drop="plywood">Plywood</button><button data-drop="carcass">Roadkill</button><button data-drop="tank20">Propane tank</button></div></div>
         </div>
-        <div class="panel" id="pDrive" hidden aria-label="Drive">
+        <div class="panel" id="pDrive" hidden role="group" aria-label="Drive">
             <h4>Drive</h4>
             <div><span class="lbl">Steering</span><div class="seg">
                 <button id="assist" aria-pressed="true">Edge-follow assist</button><button id="manual" aria-pressed="false">Manual</button></div></div>
@@ -378,7 +423,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                 <button id="dump" class="go">Unload at yard</button><button id="transit" aria-pressed="false">Transit mode</button><button id="reset">Reset pass</button></div></div>
             <p class="keys"><kbd>W</kbd>/<kbd>↑</kbd> throttle, <kbd>S</kbd>/<kbd>↓</kbd> brake, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd> pause, <kbd>C</kbd> camera, <kbd>F</kbd> full screen, <kbd>T</kbd> tour. Drag to orbit, scroll or pinch to zoom. In Manual you hold the line yourself.</p>
         </div>
-        <div class="panel" id="pView" hidden aria-label="Camera">
+        <div class="panel" id="pView" hidden role="group" aria-label="Camera">
             <h4>Camera</h4>
             <div class="seg cams" data-k="cam">
                 <button data-v="orbit" aria-pressed="true">Orbit</button><button data-v="chase">Chase</button><button data-v="cab">Cab</button><button data-v="lance">Head</button><button data-v="side">Side</button><button data-v="bucket">Bins</button><button data-v="top">Top</button><button data-v="showcase">Showcase</button></div>
@@ -386,7 +431,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                 <button data-v="fast">Fast</button><button data-v="cinematic">Cinematic</button></div>
                 <p class="keys">Cinematic adds ambient occlusion, bloom, sky reflections and soft shadows.</p></div>
         </div>
-        <div class="panel wide" id="pStats" hidden aria-label="Live stats">
+        <div class="panel wide" id="pStats" hidden role="group" aria-label="Live stats">
             <h4>Live stats <small><span id="sTripsL">Unload trips</span>: <b id="sTrips">0</b></small></h4>
             <div class="stats">
         <div class="stat"><span>Shoulder cleaned</span><b id="sDist">0.00 mi</b><small id="sTime">0:00 elapsed</small></div>
@@ -399,19 +444,19 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <div class="stat"><span>Where the AI sorted it</span><div class="mix sort" id="sortMix"></div><small id="sortW">Bay fill: measuring</small></div>
     </div>
         </div>
-        <div class="dock" role="toolbar" aria-label="Demo controls">
+        <div class="dock" id="dock" role="group" aria-label="Demo controls">
             <button id="pause" class="ico" aria-pressed="false" aria-label="Pause" title="Pause (Space)">❚❚</button>
-            <div class="seg ts" data-k="ts" aria-label="Simulation speed"><button data-v="1" aria-pressed="true">1x</button><button data-v="4">4x</button><button data-v="12">12x</button></div>
+            <div class="seg ts" data-k="ts" role="group" aria-label="Simulation speed"><button data-v="1" aria-pressed="true">1x</button><button data-v="4">4x</button><button data-v="12">12x</button></div>
             <label class="spd"><span>Cruise</span><input id="spd" type="range" min="0" max="15" step="1" value="12" aria-label="Cruise speed"><output id="spdO">12 mph</output></label>
             <span class="sep" aria-hidden="true"></span>
-            <button class="tab" data-panel="pScn" aria-expanded="false"><span>Scenario</span><small id="sumScn">Median · Mixed · Overcast</small></button>
-            <button class="tab" data-panel="pView" aria-expanded="false"><span>Camera</span><small id="sumCam">Orbit</small></button>
-            <button class="tab" data-panel="pDrive" aria-expanded="false"><span>Drive</span><small id="sumDrive">Assist</small></button>
-            <button class="tab" data-panel="pStats" aria-expanded="false"><span>Stats</span><small id="sumStats">0 items</small></button>
+            <button class="tab" data-panel="pScn" aria-controls="pScn" aria-expanded="false"><span>Scenario</span><small id="sumScn">Median · Bays · Mixed · Overcast</small></button>
+            <button class="tab" data-panel="pView" aria-controls="pView" aria-expanded="false"><span>Camera</span><small id="sumCam">Orbit</small></button>
+            <button class="tab" data-panel="pDrive" aria-controls="pDrive" aria-expanded="false"><span>Drive</span><small id="sumDrive">Assist</small></button>
+            <button class="tab" data-panel="pStats" aria-controls="pStats" aria-expanded="false"><span>Stats</span><small id="sumStats">0 items</small></button>
             <span id="tourOpen"><button class="tab tourgo">Tour</button></span>
-            <button id="fsBtn" class="ico" aria-label="Full screen" title="Full screen (F)">⛶</button>
+            <button id="fsBtn" class="ico" aria-label="Full screen" aria-pressed="false" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
         </div>
-        <div class="pad" aria-label="Driving controls">
+        <div class="pad" role="group" aria-label="Driving controls">
             <button class="up" data-k="up" aria-label="Accelerate">▲</button>
             <button class="lt" data-k="left" aria-label="Steer left">◀</button>
             <button class="dn" data-k="down" aria-label="Brake">▼</button>
@@ -435,7 +480,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     if (v) {
         const sq = matchMedia('(max-width: 700px), (max-aspect-ratio: 1/1)').matches;
         v.poster = `trashlancer/video/film-poster-${sq ? '1x1' : '16x9'}.jpg`;
-        v.src = `trashlancer/video/trashlancer-film-${sq ? '1x1' : '16x9'}.mp4`;
+        v.src = `trashlancer/video/trashlancer-film-${sq ? '1x1' : '16x9'}.mp4?c=1204`;
         // it sits below the demo now, so it only loads and plays once it scrolls into view
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
             new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.35 }).observe(v);
@@ -443,7 +488,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     }
 }
 </script>
-        <details id="vidTx"><summary>What the video says</summary><p>A storm at night. Leaves and trash have sealed a storm drain at the edge of the shoulder. Caltrans spent more than $102 million in fiscal year 2018-19 clearing 359,154 cubic yards of litter and debris off state highways, and 195 Caltrans workers have been killed on the job since 1921; litter pickup puts crews on foot a few feet from live traffic. The rain clears and the sun comes out as the Trash Lancer arrives: one battery-electric truck, no crew on foot. Then seven steps show how it works, on the current model from the demo above. 1: a padded tip bar drops to 85% of a tall item's height and knocks it over before the apron; a water cooler tips instead of sliding when push height times grip is more than half its base, about 29 N for a 15 kg cooler. 2: urethane fingers on the mouth bend as a water heater lying on its side passes, and the reel pulls it in. 3: a feeder belt at about 20° hands off over the bumper kingpin to the 15° main belt, where fold-down flights form pockets and hold-down rollers press bulky items in. 4: like a tree pulling water from its leaves, a fan at the top end pulls air down through a perforated belt so bags and film stay put. 5: an AI camera classifies every item and swing paddles push each one into its bin. 6: an expanded aluminum lid and a rubber strip curtain keep litter from blowing out while bulky items still get in. 7: option B drops a full trailer of about 24 cubic yards and hooks an empty one in about five minutes. Every load is weighed and ticketed at landfills, compost sites and recyclers Caltrans already contracts with, covering landfill, organics, recycling, tires, hazardous waste and animal remains.</p></details>
+        <details id="vidTx"><summary>What the video says</summary><p>A storm at night. Leaves and trash have sealed a storm drain at the edge of the shoulder. Caltrans spent more than $102 million in fiscal year 2018-19 on litter and debris pickup, and 359,154 cubic yards came off state highways counting volunteers, and 195 Caltrans workers have been killed on the job since 1921; litter pickup puts crews on foot a few feet from live traffic. The rain clears and the sun comes out as the Trash Lancer arrives: one battery-electric truck, no crew on foot. Then seven steps show how it works, on the current model from the demo above. 1: a padded tip bar drops to 85% of a tall item's height and knocks it over before the apron; a water cooler tips instead of sliding when push height times grip is more than half its base, about 29 N for a 15 kg cooler. 2: urethane fingers on the mouth bend as a water heater lying on its side passes, and the reel pulls it in. 3: a feeder belt at about 20° hands off over the bumper kingpin to the 15° main belt, where fold-down flights form pockets and hold-down rollers press bulky items in. 4: like a tree pulling water from its leaves, a fan at the top end pulls air down through a perforated belt so bags and film stay put. 5: an AI camera classifies every item and swing paddles push each one into its bin. 6: an expanded aluminum lid and a rubber strip curtain keep litter from blowing out while bulky items still get in. 7: option B drops a full trailer of about 19 cubic yards and hooks an empty one in about five minutes. Every load is weighed and ticketed at landfills, compost sites and recyclers Caltrans already contracts with, covering landfill, organics, recycling, tires, hazardous waste and animal remains.</p></details>
     </figure>
 </div></section>
 
@@ -490,7 +535,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <p>On a 15° belt, a stopped truck is not the problem. A hard stop at work speed is: at 0.3 g, the item gets pushed toward the bottom of the belt as if the incline were about 32°. An item tips when that effective slope beats its width-to-height ratio.</p>
             <ul><li><b>Lying on its side</b> (washer, fridge, water heater): stable at every angle we checked, even in a 0.3 g stop.</li>
             <li><b>Standing upright</b>: at 15°, a washer now stays put in a 0.3 g stop. A mini fridge and a water heater still tip, so nothing that tall rides up standing: the tip bar lays it down before the head, and the lay-down bar on the belt catches anything that rights itself.</li>
-            <li><b>Plywood and tires</b>: always stable. A round item would need a radius over about 1.1 m to roll back over a 300 mm flight in a hard stop.</li></ul></div>
+            <li><b>Plywood and tires</b>: always stable. A round item would need a radius over about 1.5 m to roll back over a 300 mm flight in a hard stop, even on the steeper feeder. In the sort zone only the 50 mm base cleats stand: they hold round items up to about 0.6 m radius in a 0.15 g work-mode stop, but only about 0.34 m in a 0.3 g emergency stop.</li></ul></div>
         <div class="part"><h3>Knocked over before it gets in</h3>
             <p>A water heater or water cooler standing on the shoulder is taller than the intake mouth, so it cannot be swallowed upright. A padded tip bar on two arms reaches ahead of the apron. As the truck creeps forward at 1.5 mph, the bar meets the item high up and pushes it over, away from the truck, so it lands on its side in front of the apron and goes in lying down.</p>
             <p>Pushed at height <i>h<sub>b</sub></i>, an item standing on a base <i>b</i> deep tips instead of sliding when <i>h<sub>b</sub></i> × grip &gt; <i>b</i> ÷ 2. Once its centre of mass passes over its front edge, gravity finishes the job. The bar sets its height to 85% of the item's height, read by the look-ahead camera.</p>
@@ -501,11 +546,12 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                     <tr><td>Bottom-load water cooler</td><td>1.07 m tall, 0.36 m deep, 15 kg</td><td>0.91 m</td><td>over 0.20</td><td>about 29 N</td></tr>
                 </tbody>
             </table></div>
-            <p class="note">Sizes follow typical retail specs: tall 40 gal heaters run about 47 to 58 in high and 95 to 138 lb shipped, and bottom-load coolers about 41 to 44 in high on a 12 by 13 to 14 in base, 32 to 45 lb.<sup><a href="#r55">55</a>, <a href="#r56">56</a>, <a href="#r57">57</a>, <a href="#r58">58</a></sup> We found no published friction value for an appliance base on asphalt, so the demo assumes 0.5 dry and 0.3 wet. Common tables list wet tyre-on-road friction as low as 0.2,<sup><a href="#r59">59</a></sup> and at that grip a heater would slide rather than tip. The demo handles that case honestly: the truck stops and tags the item for a crew. Phase 1 friction tests settle the real number.</p>
+            <p class="note">Sizes follow typical retail specs: tall 40 gal heaters run about 47 to 58 in high and 95 to 138 lb shipped, and bottom-load coolers about 41 to 44 in high on a 12 by 13 to 14 in base, 32 to 45 lb.<sup><a href="#r55">55</a>, <a href="#r56">56</a>, <a href="#r57">57</a>, <a href="#r58">58</a></sup> We found no published friction value for an appliance base on asphalt, so the demo assumes 0.5 dry and 0.3 wet. Common tables list wet tyre-on-road friction as low as 0.2,<sup><a href="#r59">59</a></sup> and at that grip a heater would slide rather than tip. The demo handles that case: when the grip is too low to tip an item, the truck stops and tags it for a crew. At the demo's 0.3 wet value both items above still tip. Phase 1 friction tests settle the real number.</p>
             <p><b>A flexible mouth.</b> Strips of semi-rigid urethane hang from the hood lip and line the traffic-side funnel wall. Anything that clips an edge bends them aside instead of catching on steel, and they spring back once it has passed, so the item lines itself up with the feeder belt.</p>
             <p><button data-step="3" class="showme">Watch the tip bar knock a cooler over</button></p></div>
         <div class="part"><h3>So the design lays everything down</h3>
             <p>That is why the tip bar and the lay-down bar come first and the rollers come second. The rollers are sized for upright washers and fridges with margin, at 650 to 850 N each. Nothing taller than 1.0 m is allowed to reach them standing, because the overheight curtain stops the belt. In work mode the truck limits ordinary braking to about 0.15 g; emergency stops still use full braking.</p>
+            <p>Some items are longer than a pocket. A water heater lying down is about 1.45 m long against the 1.2 m flight pitch, so it cannot sit flat in one pocket: it rides with its rear end against one flight and its front end on the next flight's tip, about 0.87 m tall at the front. That is under the 1.0 m curtain, the sprung lay-down bar lifts over it, and the rollers ride on it.</p>
             <p><button data-step="5" class="showme">Watch a water heater get laid down</button></p></div>
         <div class="part"><h3>One gentle ramp, the length of the truck</h3>
             <p>A steep belt has to climb to full height before it can drop anything, so a gentler slope would have meant a much longer truck. Instead the belt never stops climbing: it runs at 15° from the head to the back of the body, and the bins sit beside and under it. Each stream leaves the belt a little higher than the one before, so the truck is no longer and every drop is shorter.</p>
@@ -519,7 +565,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                     <tr><td>Landfill and bulky, over the head pulley</td><td>about 2.3 m</td></tr>
                 </tbody>
             </table></div>
-            <p class="note">Every drop gets shorter as its bin fills. The cost is volume: the bays only fill to just below the belt, and the floor sits above the tandem tires, so they hold about 17 yd³ (12.9 m³), well short of a full-height bucket. That means more unload trips, which is why Option B exists.</p></div>
+            <p class="note">Every drop gets shorter as its bin fills. The cost is volume: the bays only fill to just below the belt, and the floor sits above the tandem tires, so they hold about 17 yd³ (12.9 m³), well short of a full-height bucket. That means more unload trips, which is why Option B exists. The landfill and bulky bay is also only about 1 m front to back, shorter than a lying water heater (1.45 m) or a 4 by 8 ft plywood sheet (2.44 m). Those land leaning on end against the rear doors, and one or two of them fill that bay; the demo stops the belt and calls for an unload when the next bulky item will not fit. Phase 1 has to lengthen that bay or turn long items crosswise before the head pulley.</p></div>
     </div>
     <div class="memo" style="margin-top:18px"><p><b>Engineering check so far.</b> Every part was run through an automated clash check in operating, curve, paddle-out and transit poses, and nothing passes through anything else. Sizing from hand calculations: an EP400/3 rubber belt (tension is far from its limit), 3 kW and 4 to 5.5 kW drum motors at 2 m/s, about 700 N of hold-down force per roller from two gas struts, a hinged flight blade with a 3.6 safety factor against an 85 kg washer in a 0.3 g stop, and paddle actuators of about 0.7 kN·m that swing in 0.4 s. A washer at the top of the belt clears the 14 ft height limit by about 97 mm.</p></div>
     <div class="memo" style="margin-top:18px"><p><b>How it gets proven.</b> Phase 1 runs multibody and discrete-element simulations of the belt with real item shapes, masses and rubber friction, including stop and bump cases. Phase 2 builds a full-width belt section on a test rig and runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops before anything goes on a road.</p></div>
@@ -549,14 +595,14 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <ul><li><b>A grocery bag lying flat</b> is held with about 100 N, against about 37 N of lift from a 40 mph gust on top of the truck's own speed.</li>
             <li><b>Wet cardboard</b> gets about 120 N; <b>a single leaf</b> about 4 N, far more than it weighs.</li>
             <li><b>A can or bottle</b> touches the belt along a line, so it gets well under 1 N. Rigid items still depend on the flights and the cap.</li></ul>
-            <p><b>Costs.</b> With every zone open, 10 mm holes over a 300 mm band pass about 2.6 m³/s, a fan of about 8 kW. Zoned to open only under items, it averages about 2.4 kW, roughly 19 kWh in an 8-hour shift, around 5% of the battery. Suction also adds about 200 N of belt drag, about 0.4 kW. Street sweepers already run fans many times larger; one regenerative air sweeper uses a 55 kW engine for its fan system.<sup><a href="#r52">52</a></sup></p>
+            <p><b>Costs.</b> With every zone open, 10 mm holes over a 300 mm band pass about 2.6 m³/s, a fan of about 8 kW. Zoned to open only under items, it averages about 2.4 kW, roughly 19 kWh in an 8-hour shift, around 5% of the battery. Suction also adds about 200 N of belt drag, about 0.4 kW. The bigger cost is the slider bed itself: without the suction the belts run on carrying rollers, and sliding on a bed instead (friction about 0.33 for a belt on a slider table<sup><a href="#r60">60</a></sup>) adds about 2.4 kN of drag at the design load on the two belts, about 4.8 kW at 2 m/s, so the root-bed version needs larger drum motors than the 3 kW and 4 to 5.5 kW sized for rollers. Street sweepers already run fans many times larger; one regenerative air sweeper uses a 55 kW engine for its fan system.<sup><a href="#r52">52</a></sup></p>
             <p><b>Water.</b> Heavy rain of 25 mm an hour puts about 360 L an hour on the belt. California only lets clear water leave a vehicle, so the sump holds it, about an hour of heavy rain in a 400 L tank, for disposal at the yard or reuse as filtered dust-suppression mist.<sup><a href="#r49">49</a></sup></p></div>
         <div class="part"><h3>The flyaway cap</h3>
             <p>California requires any vehicle carrying trash to be built or covered so nothing blows, drops or spills out, and a rubbish vehicle may only go uncovered while it is collecting.<sup><a href="#r49">49</a>, <a href="#r53">53</a></sup> The cap covers the bays all the time, working or driving:</p>
             <ul><li><b>Expanded aluminum mesh</b>, 3/4 in. by .081, about 76% open and about 0.31 lb per square foot,<sup><a href="#r54">54</a></sup> on aluminum tube frames. Rain, light and air pass through; bags, paper and cans do not.</li>
             <li><b>About 10 m² of mesh, about 15 kg</b>, plus the frames and strips. At 65 mph the mesh sees roughly 150 Pa, about 640 N spread over the 3.8 by 1.2 m lid, held by three hinges on the outer wall and two gas struts.</li>
             <li><b>Shape.</b> One flat mesh lid over the side bays at the 14 ft line, skirts that close it down to the wall tops, and a catch screen on top of the rear doors that works as a taller tailgate for anything flung off the end of the belt.</li>
-            <li><b>Never in the way of the load.</b> Nothing rigid sits over the belt or along its edge. Where the paddles push items off the belt, a strip curtain of heavy rubber flaps hangs from the lid edge: a bulky item parts the strips and drops into its bay, and they fall back behind it, while a bag or wrapper cannot lift them. The opening above the lip is about 1.2 m at the recycling exit and about 0.85 m at the organics exit, both well above the 0.6 m paddle blades. Bulky and landfill items ride over the head pulley into the rear bay, which stays open above.</li>
+            <li><b>Never in the way of the load.</b> Nothing rigid sits over the belt or along its edge. Where the paddles push items off the belt, a strip curtain of heavy rubber flaps hangs from the lid edge: a bulky item parts the strips and drops into its bay, and they fall back behind it, while a bag or wrapper cannot lift them. The opening above the lip is about 1.2 m at the recycling exit and about 0.85 m at the organics exit, both well above the paddle blades, whose top edge is about 0.36 m above the belt. Bulky and landfill items ride over the head pulley into the rear bay, which stays open above.</li>
             <li><b>Fits the truck.</b> The lid clears the tamper and stays under the 14 ft height limit and inside the 102 in width, and the paddle tips stop short of the strips. All of it passes the same clash check as the rest of the truck.</li>
             <li><b>Option B.</b> The swap trailer gets hinged mesh lids on each side of its transfer belt, closed before the hauler tows it.</li></ul></div>
     </div>
@@ -574,7 +620,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <li><b>Organics bay.</b> Leaves, brush and clean green waste.</li>
             <li><b>Landfill and bulky bay.</b> Everything else rides over the head pulley into the deepest bay at the rear.</li></ul>
             <p>Before the first bin, cams fold every flight blade flat, leaving only the 50 mm base cleats to stop items rolling back, so the paddles sweep a clear belt instead of fighting the flights. Each 1.35 m paddle swings 75° from the left edge across the whole belt, riding 90 mm above it with a brush skirt below, and pushes the item out through a gap in the right lip. Ramps stand the blades back up on the return run.</p>
-            <p>A camera with near-infrared and a thermal camera under a hood with its own light bar, plus an onboard AI computer, make the call. Paddles are simpler and tougher than robot arms for dirty roadside material, and recycling-plant sorting robots can cost about $300,000 each<sup><a href="#r27">27</a></sup>.</p>
+            <p>A camera with near-infrared and a thermal camera under a hood with its own light bar, plus an onboard AI computer, make the call. Paddles are simpler and tougher than robot arms for dirty roadside material, and recycling-plant sorting robots can cost as much as $300,000 each<sup><a href="#r27">27</a></sup>.</p>
             <p><button data-step="6" class="showme">Watch it sort</button></p></div>
         <div class="part"><h3>Honest expectations</h3>
             <p>Roadside litter is wet, crushed and dirty, so recycling recovery will be modest. The design fails safe: when the model is unsure, a recyclable goes to landfill and possible remains still go to the bio bin. Even purpose-built recycling plants send about 10 to 30 percent of what they take in to landfill<sup><a href="#r26">26</a></sup>.</p>
@@ -632,7 +678,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <thead><tr><th>Overall length (from the model)</th><th>Working</th><th>Transit</th></tr></thead>
         <tbody>
             <tr><td>Option A, sorted bays</td><td class="n">15.0 m</td><td class="n">13.9 m</td></tr>
-            <tr><td>Option B, with trailer</td><td class="n">26.2 m</td><td class="n">25.1 m</td></tr>
+            <tr><td>Option B, with trailer</td><td class="n">21.0 m</td><td class="n">19.9 m</td></tr>
             <tr><td>Front reach ahead of the bumper</td><td class="n">6.5 m</td><td class="n">5.4 m</td></tr>
         </tbody>
     </table></div>
@@ -655,16 +701,16 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
                 <tr><td>Pack (usable)</td><td class="n">about 25% reserve for cold, age and storm days</td><td class="n">400 kWh</td></tr>
             </tbody>
         </table></div>
-        <p class="note">For scale: Mack's battery-electric refuse truck carries 376 kWh and powers every onboard accessory from it<sup><a href="#r15">15</a></sup>. The 1.5 kWh/mi driving figure is a placeholder that Phase 1 replaces with measured route data.</p></div>
+        <p class="note">For scale: Mack's battery-electric refuse truck carries 376 kWh and powers every onboard accessory from it<sup><a href="#r15">15</a></sup>. The 1.5 kWh/mi driving figure is a placeholder that Phase 1 replaces with measured route data. The table is for belts on carrying rollers: if the root bed is fitted, its fan (about 19 kWh) and slider-bed drag (about 24 kWh over 5 h) raise the shift to about 350 kWh, leaving only about 12% of the pack in reserve.</p></div>
         <div><h3>Charging and the chassis</h3><ul>
             <li>Charge overnight at the maintenance yard: about 5 hours at 80 kW. An unload stop at a transfer station with a fast charger adds a midday top-up; the demo models this.</li>
             <li>Four frame-mounted packs between the axles, e-axles on the rear tandem, and a power-electronics pod where an engine would sit, under the belt beside the cab.</li>
             <li>The pack weighs on the order of 2.5 tonnes, which comes out of payload. Phase 1 sizes it against a real route's energy data.</li>
-            <li><b>Chassis partner.</b> The fastest route is an existing battery-electric refuse or vocational chassis. A Tesla collaboration is also worth pursuing: the Semi is rated at 1.7 kWh per mile fully loaded and charges at up to 1.2 MW<sup><a href="#r16">16</a></sup>. It is a tractor, though, so a Tesla-based build means a custom straight-truck chassis built from Semi drive units and packs, a bigger engineering ask.</li></ul></div>
+            <li><b>Chassis partner.</b> The fastest route is an existing battery-electric refuse or vocational chassis. A Tesla collaboration is also worth pursuing: the Semi is rated at 1.7 kWh per mile under Tesla's test conditions and charges at up to 1.2 MW<sup><a href="#r16">16</a></sup>. It is a tractor, though, so a Tesla-based build means a custom straight-truck chassis built from Semi drive units and packs, a bigger engineering ask.</li></ul></div>
     </div>
     <div class="cols" style="margin-top:18px">
-        <div class="part t"><h3>It is where public fleets are heading</h3><p>California's Advanced Clean Fleets rule moves state and local government fleets to zero-emission truck purchases; CARB's 2025 amendments pushed the 100% purchase requirement to 2030<sup><a href="#r17">17</a></sup>. Caltrans is already buying 18 battery-electric street sweepers and studying how they perform in service<sup><a href="#r18">18</a></sup>.</p></div>
-        <div class="part t"><h3>And it can be partly paid for</h3><p>California's HVIP program offers point-of-sale vouchers from $7,500 up to $420,000 per zero-emission truck, open to public fleets<sup><a href="#r19">19</a></sup>. A prototype will not qualify, but production units on an HVIP-eligible chassis could.</p></div>
+        <div class="part t"><h3>It is where public fleets are heading</h3><p>California's Advanced Clean Fleets rule moves state and local government fleets to zero-emission truck purchases; CARB's 2025 amendments delay the 100% purchase requirement to 2030 and are expected to take effect before January 2027<sup><a href="#r17">17</a></sup>. Caltrans bought 18 battery-electric street sweepers and studied them in service<sup><a href="#r18">18</a></sup>: operators were generally pleased, but downtime ran higher than other fuel types and range depended on battery size and opportunity charging<sup><a href="#r82">82</a></sup>.</p></div>
+        <div class="part t"><h3>And it can be partly paid for</h3><p>California's HVIP program offers point-of-sale vouchers, typically $7,500 to $420,000 per zero-emission truck, and its Public Fleet category was open as of November 2026<sup><a href="#r19">19</a></sup>. A prototype will not qualify, but production units on an HVIP-eligible chassis could.</p></div>
     </div>
 </div></section>
 
@@ -675,8 +721,8 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <thead><tr><th></th><th>A: sorted bays</th><th>B: swap trailers</th></tr></thead>
         <tbody>
             <tr><td>How it works</td><td>Three bays sit beside and under the 15° ramp, each deeper than the last. Paddles drop each stream on the emptiest spot in its bay, and a tamper plate presses down the open strip beside the belt.</td><td>The ramp carries everything except hazmat and remains onto a short tilt-bed dump trailer with its own transfer belt and plow, powered through the hitch. When it fills, the truck drops it at a staging pad and hooks a pre-staged empty one.</td></tr>
-            <tr><td>Capacity (estimate)</td><td>About 17 yd³ in three bays, plus the bio bin and hazmat tote</td><td>About 24 yd³ per trailer, as many trailers as are staged</td></tr>
-            <tr><td>Rig length</td><td>About 15 m with the lance</td><td>About 19.8 m folded for travel, just under the 65 ft combination limit<sup><a href="#r34">34</a></sup></td></tr>
+            <tr><td>Capacity (estimate)</td><td>About 17 yd³ in three bays, plus the bio bin and hazmat tote</td><td>About 19 yd³ per trailer, filled to the wall tops, as many trailers as are staged</td></tr>
+            <tr><td>Rig length</td><td>About 15 m with the lance, 13.9 m folded: over the 40 ft single-vehicle limit<sup><a href="#r34">34</a></sup></td><td>About 21 m working and 19.9 m folded for travel, right at the 65 ft (19.8 m) combination limit<sup><a href="#r34">34</a></sup></td></tr>
             <tr><td>Unloading</td><td>At the maintenance yard, the moving-slat floor walks each stream out the rear doors into its own roll-off bin</td><td>Drop-and-hook at a staging pad in about 5 minutes; the hauler tows the full trailer to the facility and tilts it to dump</td></tr>
             <tr><td>Strength</td><td>One vehicle, tight turnarounds, every stream sorted on the truck</td><td>Keeps working for miles; no trip back to the yard to unload</td></tr>
             <tr><td>Weakness</td><td>Heavy days end with an unload trip</td><td>Needs staging pads and a hauler; trailer loads are mixed and go to a transfer station that sorts</td></tr>
@@ -689,7 +735,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <li>A UHMW shoe shaped to the barrier toe rides about 25 mm off the face, reaching the corner where debris collects.</li>
             <li>Gutter broom on the lance tip throws gutter material inward; breakaway pins protect barrier joints and end treatments.</li></ul></div>
         <div class="part t"><h3>Right module: open edge</h3><ul>
-            <li>The side-shift parks the head 450 mm right so the mouth sits just inside the pavement edge.</li>
+            <li>The front end slews about 8° on the bumper kingpin to park the head 450 mm right, so the mouth sits just inside the pavement edge.</li>
             <li>A fold-out verge wing with a squeegee edge and inward auger reaches about 1 m onto gravel and dirt.</li>
             <li>An edge-tracking caster and a downward LiDAR follow the pavement edge instead of a wall.</li></ul></div>
     </div>
@@ -697,11 +743,11 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 
 <section class="band" id="operations"><div class="wrap">
     <h2>Keep going for miles, and know where every load goes</h2>
-    <p class="lede">A bigger truck is not the answer: California caps a single vehicle at 40 feet and a combination at 65 feet<sup><a href="#r34">34</a></sup>, and the Lancer already uses most of that. Capacity comes from swapping, and every stream already has a real destination.</p>
+    <p class="lede">A bigger truck is not the answer: California caps a single vehicle at 40 feet and a combination at 65 feet<sup><a href="#r34">34</a></sup>. The Lancer is already over the first in transit (13.9 m, about 46 ft) and right at the second with a trailer, so Phase 1 has to shorten it or permit it. Capacity comes from swapping, and every stream already has a real destination.</p>
     <div class="flow">
         <div><b>1. Collect</b><span>The truck works the shoulder. Hazmat and remains stay sealed on the truck; everything else fills its bays or the swap trailer.</span></div>
         <div><b>2. Swap</b><span>Option B drops a full trailer at a staging pad (a maintenance station or an approved pad near an interchange) and hooks a pre-staged empty one in about 5 minutes. Option A unloads at the yard.</span></div>
-        <div><b>3. Haul</b><span>A contract hauler moves full trailers or roll-off bins. Caltrans already contracts this service: maintenance stations keep 10 to 40 yd³ roll-off bins that contractors empty on a schedule<sup><a href="#r35">35</a></sup>.</span></div>
+        <div><b>3. Haul</b><span>A contract hauler moves full trailers or roll-off bins. Caltrans already contracts this service: maintenance stations keep 10 and 40 yd³ roll-off bins that contractors empty on a schedule<sup><a href="#r35">35</a></sup>.</span></div>
         <div><b>4. Deliver by stream</b><span>Landfill, compost, recycling, tire, hazardous waste and rendering facilities, each with a weight ticket for the record.</span></div>
     </div>
     <p style="margin-top:18px"><button data-step="11" class="showme">Watch a trailer swap in the demo</button> <a href="#disposal">See the disposal plan in the proposal</a></p>
@@ -714,19 +760,25 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <div class="memo"><p><b>Ask, in brief.</b> Phase 1 feasibility and design: about $185,000 over 6 months. Phase 2 battery-electric prototype and closed-course testing: about $1.63 million over 18 to 24 months. Phase 3 two-district pilot with depot charging: about $1.9 million over 12 months. All figures are planning estimates to be refined in Phase 1.</p></div>
 
     <h2>1. The problem</h2>
-    <p>Roadside litter is persistent and expensive to clear by hand. California's highway agency reported spending more than $102 million in fiscal year 2018-19 to remove 359,154 cubic yards of litter and debris<sup><a href="#r1">1</a></sup>, which works out to roughly $284 per cubic yard. In 2021 the state launched Clean California, a $1.1 billion, three-year initiative that set aside $139 million a year for Caltrans litter abatement<sup><a href="#r2">2</a></sup>; Caltrans and its partners have since removed more than 3.4 million cubic yards of litter and debris from highways and public spaces<sup><a href="#r3">3</a></sup>.</p>
+    <p>Roadside litter is persistent and expensive to clear by hand. In fiscal year 2018-19 Caltrans spent more than $102 million on litter and debris collection, and its workers logged about 368,000 hours collecting roadside garbage and more than 186,000 cubic yards of it; about 359,000 cubic yards were removed in all, counting volunteer and program totals<sup><a href="#r1">1</a></sup>. In 2021 the state launched Clean California, a $1.1 billion, three-year initiative that set aside $139 million a year for Caltrans litter abatement<sup><a href="#r2">2</a></sup>; Caltrans and its partners have since removed more than 3.4 million cubic yards of litter and debris from highways and public spaces<sup><a href="#r3">3</a></sup>.</p>
     <div class="callouts">
         <div><b>$102M</b><span>Caltrans litter and debris removal, FY 2018-19<sup><a href="#r1">1</a></sup></span></div>
         <div><b>23.7 billion</b><span>pieces of litter along U.S. roadways<sup><a href="#r4">4</a></sup></span></div>
         <div><b>195</b><span>Caltrans employees killed on the job since 1921<sup><a href="#r5">5</a></sup></span></div>
-        <div><b>6,500+</b><span>California work-zone collisions in 2020<sup><a href="#r6">6</a></sup></span></div>
+        <div><b>9,500+</b><span>California work-zone collisions in 2021<sup><a href="#r6">6</a></sup></span></div>
     </div>
-    <p>Nationally, Keep America Beautiful's 2020 study counted nearly 50 billion pieces of litter along U.S. roadways and waterways, 23.7 billion of them along roadways, with more than 2,000 pieces per mile<sup><a href="#r4">4</a></sup>.</p>
-    <p>The work is also dangerous. Caltrans reports that 195 of its employees have been killed on the job since 1921, with inattentive and distracted motorists among the biggest hazards<sup><a href="#r5">5</a></sup>. In 2020, California recorded more than 6,500 work-zone collisions with an estimated 1,964 injuries and 60 fatalities<sup><a href="#r6">6</a></sup>. Hand pickup along a median barrier puts people on foot in exactly the narrow space where an errant vehicle has nowhere else to go.</p>
-    <p>Existing machines do not fit this job well. Street sweepers handle grit and small debris on curbed streets; they are not built to swallow brush, plywood, tire treads, carcasses or appliances, or to reach into the corner of a safety-shape barrier at freeway shoulder widths.</p>
+    <p>Nationally, Keep America Beautiful's 2020 study counted nearly 50 billion pieces of litter along U.S. roadways and waterways, 23.7 billion of them along roadways. Roadways averaged about 2,857 items per mile, and freeways and expressways about 12,764<sup><a href="#r4">4</a></sup>.</p>
+    <p>The work is also dangerous. Caltrans reports that 195 of its employees have been killed on the job since 1921, with inattentive and distracted motorists among the biggest hazards<sup><a href="#r5">5</a></sup>. In 2021, California recorded more than 9,500 work-zone collisions with an estimated 2,971 injuries and 73 fatalities<sup><a href="#r6">6</a></sup>. Most people killed in work zones are drivers and passengers, about 85 percent nationally<sup><a href="#r6">6</a></sup>, so a mechanized operation still has to be planned around traffic, not just around crews. Hand pickup along a median barrier puts people on foot in exactly the narrow space where an errant vehicle has nowhere else to go.</p>
+    <p><b>What clears shoulders today, and the gap.</b></p>
+    <ul>
+        <li><b>Maintenance crews.</b> The core method: about 368,000 crew hours in FY 2018-19, on foot beside traffic<sup><a href="#r1">1</a></sup>.</li>
+        <li><b>Adopt-A-Highway.</b> Volunteers and sponsors, usually on two-mile stretches; 176,000 participants have cleaned more than 140,000 shoulder miles, and sponsors can pay a maintenance contractor to do the work<sup><a href="#r87">87</a></sup>. Valuable, but still people on foot beside traffic.</li>
+        <li><b>Street sweepers.</b> Proven, and already bought by Caltrans in battery-electric form<sup><a href="#r18">18</a></sup>. They handle grit and small debris on curbed streets; they are not built to swallow brush, plywood, tire treads, carcasses or appliances, or to reach into the corner of a safety-shape barrier at freeway shoulder widths.</li>
+    </ul>
+    <p>The Lancer is meant to sit between a sweeper and a crew: it takes the bulky and mixed material a sweeper cannot, so crews are needed on foot less often. It does not replace crews; it changes where their hours go.</p>
 
     <h2>2. Proposed solution</h2>
-    <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems, each shown working in the demo above:</p>
+    <p>The Trash Lancer is a purpose-built maintenance vehicle with four subsystems and an operating concept, each shown working in the demo above:</p>
     <ul>
         <li><b>Edge-following head.</b> A sloped capture apron that funnels debris into a 2.4 m intake, a rubber-tined pickup reel and a hood that lifts for bulky items. It rides on its own load wheels and floats ±300 mm sideways on hydraulics, held against the barrier by polyurethane guide rollers (left module) or tracking the pavement edge with a verge wing (right module).</li>
         <li><b>Conveyor and sorting.</b> A short feeder belt climbs about 20° from the head and drops onto the main belt over the bumper kingpin; the main belt climbs a gentle 15° beside an offset half-cab to the back of the body. Every 1.2 m a 300 mm fold-down flight forms a pocket: a fixed 50 mm base cleat plus a hinged blade that rails hold upright on the climb. A tip bar on the head knocks tall items such as water heaters and coolers onto their side before they reach the apron, urethane fingers on the mouth flex aside as items pass, a sprung lay-down bar on the belt re-tips anything that stands back up, gas-strut hold-down rollers press bulky items into their pockets, and an overheight light curtain stops the belt if anything still stands too tall. An AI camera beside the cab classifies each item. Cams fold the blades flat before the first bin, and four swing paddles sweep items to a hazmat tote, a sealed and lined bio bin, or a recyclables or organics bay; everything else rides over the top into the landfill bay. Each bin sits a little higher than the one before, so drops stay short. Large hazards are flagged by the look-ahead camera and left for a crew.</li>
@@ -736,12 +788,12 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     </ul>
 
     <h2 id="disposal">3. Where every load goes</h2>
-    <p>The Lancer does not create a new waste stream; it feeds the disposal system Caltrans already pays for. Districts already contract landfill sites that accept non-compacted refuse and green waste from highway programs, weigh every load and provide signed weight receipts<sup><a href="#r36">36</a></sup>, and maintenance stations already keep roll-off bins emptied by contractors who must comply with California's organics law, SB 1383<sup><a href="#r35">35</a></sup>. The pilot plugs into those contracts. Facilities below are examples for a Caltrans District 4 pilot in Alameda County, to be confirmed with each operator in Phase 1; any district can find permitted facilities in CalRecycle's Solid Waste Information System<sup><a href="#r37">37</a></sup>.</p>
+    <p>The Lancer does not create a new waste stream; it feeds the disposal system Caltrans already pays for. Districts already contract landfill sites that accept non-compacted refuse and green waste from highway programs, weigh every load and provide signed weight receipts<sup><a href="#r36">36</a></sup>, and maintenance stations already keep roll-off bins emptied by contractors who must comply with state recycling laws<sup><a href="#r35">35</a></sup>. The pilot plugs into those contracts. Facilities below are examples for a Caltrans District 4 pilot in Alameda County, to be confirmed with each operator in Phase 1; any district can find permitted facilities in CalRecycle's Solid Waste Information System<sup><a href="#r37">37</a></sup>.</p>
     <div class="scroll"><table class="stack">
         <thead><tr><th>Stream</th><th>Destination (pilot examples)</th><th>Rules and records</th></tr></thead>
         <tbody>
-            <tr><td>Landfill and bulky</td><td>The district's contracted disposal site. In Alameda County, WM's Altamont Landfill takes waste from all nine Bay Area counties<sup><a href="#r38">38</a></sup>, and Republic's Vasco Road Landfill takes municipal garbage, recyclables and green waste<sup><a href="#r39">39</a></sup>. Publicly owned landfills serve other districts, for example Sacramento County's Kiefer Landfill, which the county owns and operates<sup><a href="#r40">40</a></sup>.</td><td>Weight ticket per load. For budgeting, Altamont's 2026 in-county rate for municipal waste is $164.10 per ton<sup><a href="#r41">41</a></sup>.</td></tr>
-            <tr><td>Organics</td><td>Composting: Altamont runs covered aerated static pile composting<sup><a href="#r38">38</a></sup>, and WM's Davis Street complex in San Leandro recovers materials for reuse, recycling or composting<sup><a href="#r42">42</a></sup>.</td><td>SB 1383 organics diversion; counts toward state agency diversion.</td></tr>
+            <tr><td>Landfill and bulky</td><td>The district's contracted disposal site. In Alameda County, WM's Altamont Landfill takes waste from all nine Bay Area counties<sup><a href="#r38">38</a></sup>, and Republic's Vasco Road Landfill takes municipal garbage, recyclables and green waste<sup><a href="#r39">39</a></sup>. Publicly owned landfills serve other districts, for example Sacramento County's Kiefer Landfill, which the county owns and operates<sup><a href="#r40">40</a></sup>.</td><td>Weight ticket per load. For budgeting, Altamont's 2026 in-county rate for municipal waste is $164.10 per ton before energy and wastewater surcharges<sup><a href="#r41">41</a></sup>.</td></tr>
+            <tr><td>Organics</td><td>Composting: Altamont runs covered aerated static pile composting<sup><a href="#r38">38</a></sup>, and WM's Davis Street complex in San Leandro recovers materials for reuse, recycling or composting<sup><a href="#r42">42</a></sup>.</td><td>SB 1383 organics diversion; counts toward state agency diversion. Not a tip-fee saving at every site: Altamont's 2026 commercial green waste rate is $192.98 per ton, above its municipal waste rate<sup><a href="#r41">41</a></sup>.</td></tr>
             <tr><td>Recyclables</td><td>A material recovery facility such as Davis Street<sup><a href="#r42">42</a></sup>. Option B's mixed trailer loads also go to a transfer station that sorts.</td><td>Counts toward state agency diversion.</td></tr>
             <tr><td>Tires</td><td>An authorized waste tire facility.</td><td>Government agencies are exempt from tire hauler registration but must manifest loads of 10 or more tires<sup><a href="#r43">43</a></sup>.</td></tr>
             <tr><td>Hazmat tote</td><td>Caltrans' existing hazardous waste removal contractor; district contracts already route hazardous finds to that contractor<sup><a href="#r44">44</a></sup>.</td><td>Hazardous waste manifests handled by the contractor.</td></tr>
@@ -763,12 +815,15 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <tr><td>Divert organics</td><td>Share of collected leaves and brush delivered clean enough to compost</td><td>Over 70% by weight</td></tr>
             <tr><td>Keep remains sealed</td><td>Carcasses that reach the general load or a waterway</td><td>Zero</td></tr>
             <tr><td>Do no harm</td><td>Barrier scuffs, end-treatment contacts, traffic incidents</td><td>Zero damage events</td></tr>
+            <tr><td>Sort safely</td><td>Items in the right bin, by audit of camera logs against bin samples, per stream</td><td>No remains or hazmat in the general load; other streams reported as measured</td></tr>
+            <tr><td>Stay in service</td><td>Scheduled shifts completed, and downtime by cause</td><td>Comparable to the district's sweepers</td></tr>
+            <tr><td>Live within the battery</td><td>Measured kWh per shift and per lane-mile</td><td>A full shift with at least 20% of the pack left</td></tr>
         </tbody>
     </table></div>
-    <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records.</p>
+    <p class="note">Targets are hypotheses to test, not claims. Baselines come from the partner districts' own maintenance records, on the same segments before and during the pilot, so the comparison is like for like.</p>
 
     <h2>5. Work plan</h2>
-    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, a fold-down flight prototype run through fold cycles in wet leaves and grit, friction tests of belt rubber against wet leaves, plastic film and appliance steel, friction of appliance bases on wet and dry asphalt for the tip bar, tip-bar and flexible-finger prototypes run against real heaters, coolers and fridges, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a vehicle length and permit review, operator workshops with district maintenance crews, cost model. Exit: design review and go or no-go.</p></div></div>
+    <div class="phase"><b>Phase 1<br>6 months</b><div><p><b>Feasibility and design.</b> Engineering layout and loads, head and lance dynamics on real barrier profiles, front-axle and drawbar load analysis, multibody and discrete-element simulation of the belt, lay-down bar and hold-down rollers under stop and bump cases, a fold-down flight prototype run through fold cycles in wet leaves and grit, friction tests of belt rubber against wet leaves, plastic film and appliance steel, friction of appliance bases on wet and dry asphalt for the tip bar, tip-bar and flexible-finger prototypes run against real heaters, coolers and fridges, 1:4 scale model of the head and reel, a labeled image set of roadside debris for the sort model, a carcass-handling protocol drafted with wildlife and agriculture agencies, a length, width and axle-load permit review, a work-zone plan with district traffic staff, a camera data and privacy plan, operator workshops with district maintenance crews and their union, and a cost model that includes maintenance and downtime. Exit: design review and go or no-go.</p></div></div>
     <div class="phase"><b>Phase 2<br>18–24 months</b><div><p><b>Prototype and closed-course testing.</b> First, a full-width belt section on a test rig runs washers, a mini fridge, a water heater, plywood, tires and bagged litter through repeated 0.3 g stops. Then one full-scale unit on a commercial cab-chassis: pickup rates by debris class, sort accuracy by stream, barrier contact forces, side-shift response, bio-bin sealing and washdown, unloading, and a crash-safety review of the head and lance. Exit: test report and operating procedures.</p></div></div>
     <div class="phase"><b>Phase 3<br>12 months</b><div><p><b>Two-district pilot.</b> One urban, median-heavy district and one rural, open-shoulder district. Measure cost per cubic yard, crew exposure hours and residual debris against each district's baseline. Exit: pilot report and procurement specification.</p></div></div>
 
@@ -788,18 +843,19 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <tr><td><b>Total, all phases</b></td><td><b>about $3.7 million</b></td></tr>
         </tbody>
     </table></div>
-    <p class="note">Phase 2 runs about $130,000 above the SBIR Phase II ceiling; a chassis-partner contribution or agency cost share would cover the gap. For scale: new street sweepers on public contracts have ranged from about $150,000 to $340,000<sup><a href="#r7">7</a></sup>, and one California city approved $610,304 for a single heavy-duty broom sweeper in 2025<sup><a href="#r8">8</a></sup>. A production Trash Lancer is expected to land in that heavy-equipment range; Phase 1 will price it properly.</p>
+    <p class="note">Phase 2 runs about $130,000 above the typical SBIR Phase II maximum of $1.5 million<sup><a href="#r9">9</a></sup>; a chassis-partner contribution or agency cost share would cover the gap. Two honest caveats: Phase 2 contingency is about 5%, thin for a first-of-a-kind vehicle, and Phase 2 hardware alone (chassis, head, conveyor and body, controls) comes to about $1.08 million, so two new pilot units, depot charging and a year of support inside $1.9 million only works if the Phase 2 prototype is rebuilt as one of them. Phase 1 revisits both. For scale: new street sweepers on public contracts in Minnesota around 2020 ranged from about $151,000 to $350,000<sup><a href="#r7">7</a></sup>, and one California city approved $610,304 for a single heavy-duty broom sweeper in 2025<sup><a href="#r8">8</a></sup>. A production Trash Lancer is expected to land in that heavy-equipment range; Phase 1 will price it properly.</p>
 
     <h2>7. Funding pathways</h2>
     <p>No single program covers every stage, so the plan matches each phase to a program built for it.</p>
     <div class="scroll"><table class="stack">
         <thead><tr><th>Program</th><th>What it funds</th><th>Fit</th></tr></thead>
         <tbody>
-            <tr><td>U.S. DOT SBIR (Volpe Center)</td><td>Phase I awards up to $200,000 over about 6 months; Phase II up to $1.5 million over 2 years<sup><a href="#r9">9</a></sup>. Contracts go to U.S. small businesses against topics in each year's solicitation.</td><td>Phases 1 and 2, if a topic matches. Requires forming a small business entity.</td></tr>
-            <tr><td>Caltrans Division of Research, Innovation and System Information</td><td>Research contracts through calls for submissions<sup><a href="#r10">10</a></sup>. The division manages research for the Divisions of Maintenance and Equipment<sup><a href="#r11">11</a></sup> and already evaluates new maintenance vehicles, such as a semi-automatic pothole patching vehicle<sup><a href="#r12">12</a></sup>.</td><td class="rec">Best first door: find a Maintenance or Equipment sponsor for a research problem statement.</td></tr>
-            <tr><td>FHWA STRIDE</td><td>Replaces the AID Demonstration and STIC Incentive programs; up to $51.1 million planned, at most $782,500 per state DOT, 80% federal share; state DOTs apply for proven, market-ready innovations<sup><a href="#r13">13</a></sup>.</td><td>Phase 3 scale-up, with Caltrans as applicant, once Phase 2 proves the concept.</td></tr>
-            <tr><td>California HVIP vouchers</td><td>Point-of-sale vouchers from $7,500 to $420,000 per zero-emission truck for public and private fleets<sup><a href="#r19">19</a></sup>.</td><td>Production units on an eligible battery-electric chassis.</td></tr>
-            <tr><td>Clean California litter abatement</td><td>Operational litter funding; the first-year report noted 269 vehicles and pieces of equipment on order for about $41 million<sup><a href="#r14">14</a></sup>.</td><td>Procurement of pilot and production units.</td></tr>
+            <tr><td>Caltrans Division of Research, Innovation and System Information</td><td>Research contracts through calls for submissions, open to public research institutions such as public universities and government agencies; private entities cannot submit directly<sup><a href="#r10">10</a></sup>. The division manages research for the Divisions of Maintenance and Equipment<sup><a href="#r11">11</a></sup> and already evaluates new maintenance vehicles: UC Davis's AHMCT research center is evaluating semi-automatic pothole patching vehicles for it through March 2027<sup><a href="#r12">12</a></sup>.</td><td class="rec">Best first door: a public university partner such as AHMCT, with a Maintenance or Equipment sponsor for the research problem.</td></tr>
+            <tr><td>NCHRP Highway IDEA (Transportation Research Board)</td><td>Exploratory work on unproven concepts that could advance highway systems; open to all applicants, with proposal deadlines of March 1 and September 2 each year<sup><a href="#r81">81</a></sup>.</td><td>Phase 1 concept tests (friction, fold-down flights, root bed) without waiting for a state DOT sponsor.</td></tr>
+            <tr><td>U.S. DOT SBIR (Volpe Center)</td><td>Phase I awards up to $200,000 over up to 6 months; Phase II typically up to $1.5 million over 2 years<sup><a href="#r9">9</a></sup>. Contracts go to U.S. small businesses against topics in each year's solicitation. Congress reauthorized SBIR through September 30, 2031, after a six-month lapse<sup><a href="#r80">80</a></sup>. The FY 2026 solicitation closed July 7, 2026 with 10 topics, none on roadside litter<sup><a href="#r9">9</a></sup>.</td><td>Phases 1 and 2, only if a future topic matches. Requires forming a small business entity.</td></tr>
+            <tr><td>FHWA STRIDE</td><td>Replaces the AID Demonstration and STIC Incentive programs; up to $51.1 million planned, at most $782,500 per state DOT, 80% federal share; state DOTs apply for proven, market-ready innovations. The call for proposals is still to be announced<sup><a href="#r13">13</a></sup>.</td><td>Phase 3 scale-up, with Caltrans as applicant, once Phase 2 proves the concept.</td></tr>
+            <tr><td>California HVIP vouchers</td><td>Point-of-sale vouchers, typically $7,500 to $420,000 per zero-emission truck depending on vehicle and fleet, covering up to 100% of base vehicle cost for public purchasers. As of November 2026, standard vouchers are closed but the Public Fleet category is open<sup><a href="#r19">19</a></sup>.</td><td>Production units on an eligible battery-electric chassis.</td></tr>
+            <tr><td>Clean California litter abatement</td><td>Operational litter funding; the initial package covered 2021-22 through 2023-24<sup><a href="#r2">2</a></sup>, and its first-year report noted 269 vehicles and pieces of equipment on order for about $41 million<sup><a href="#r14">14</a></sup>.</td><td>Procurement of pilot and production units, if litter funding continues.</td></tr>
         </tbody>
     </table></div>
 
@@ -811,40 +867,55 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li><b>Hazardous items and disease.</b> The sort camera sends propane canisters, batteries and sharps to a locked hazmat tote, and carcasses to a sealed, lined bio bin with washdown. Deer in chronic wasting disease zones are flagged for crew pickup. Phase 1 confirms with wildlife and agriculture agencies which handling, transport and disposal permits apply.</li>
         <li><b>Lower body capacity.</b> Dropping each stream off a gentle full-length ramp keeps the truck short and the drops low, but the bays only fill to just below the belt. About 17 yd³ means more unload trips than a full-height bucket; Phase 1 sizes the bays against real district debris volumes.</li>
         <li><b>Sharps.</b> No camera reliably finds needles in mixed roadside litter. Operating procedures assume sharps in every stream: no hand sorting on the truck, mechanical unloading, puncture-resistant gloves and tools.</li>
-        <li><b>Sort accuracy on dirty material.</b> Roadside litter is harder to classify than recycling-plant material. Uncertain items default to landfill, or to the bio bin for possible remains, and accuracy is measured stream by stream in testing.</li>
-        <li><b>Front-end width and axle load.</b> The head and lift links measure about 2.72 m across, over the 102 in (2.59 m) width limit, and the front axle is near its rating in transit with the head lifted. Phase 1 narrows the front end or permits it as equipment, and keeps a twin-steer chassis as the fallback.</li>
+        <li><b>Sort accuracy on dirty material.</b> Roadside litter is harder to classify than recycling-plant material. Uncertain items default to landfill, or to the bio bin for possible remains, and accuracy is measured stream by stream in testing. Throughput is the other limit: at 2 m/s the belt brings about 1.7 pockets a second, so one item per pocket allows only about 0.37 items per metre of shoulder at 10 mph. The national average of more than 2,000 pieces of litter per mile of roadway<sup><a href="#r4">4</a></sup>, about 1.2 per metre, is comparable or higher even if only part of it lies on the shoulder being cleaned, so pockets will often carry mixed items and the sort needs a priority rule (hazmat, then remains, then landfill) or a slower pass.</li>
+        <li><b>Front-end width and axle load.</b> The head and lift links measure about 2.72 m across, over the general 102 in (2.59 m) width limit, and the front axle is near its rating in transit with the head lifted. Phase 1 narrows the front end or qualifies it as highway maintenance equipment (see section 9), and keeps a twin-steer chassis as the fallback.</li>
         <li><b>The root bed is unproven on litter.</b> Vacuum belts are proven on paper and film, not on wet leaves and grit. Phase 1 tests hole clogging, slider bed wear and fan energy before it goes on the pilot truck; the truck works without it, with flights and the cap doing the job.</li>
         <li><b>Fold-down flights are new at this size.</b> Pop-up flights exist only at about 55 mm on plastic modular belts, so Phase 1 builds a prototype and runs it through fold cycles in wet leaves and grit before the design is frozen.</li>
-        <li><b>Vehicle length.</b> California limits a single vehicle to 40 feet<sup><a href="#r28">28</a></sup>, and the transit length of this layout appears to exceed that. Phase 1 reviews the layout, permits and any exemptions for agency maintenance equipment.</li>
-        <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff.</li>
-        <li><b>Clogging and jams.</b> Hood lift, reversible reel and belt, and an operator camera on the throat.</li>
+        <li><b>Vehicle length.</b> California limits a single vehicle to 40 feet<sup><a href="#r28">28</a></sup>. This layout is about 13.9 m (46 ft) in transit, so it exceeds that today, and Option B sits right at the 65 ft combination limit<sup><a href="#r34">34</a></sup>. Phase 1 shortens the fold or finds a permit or exemption that applies to agency maintenance equipment.</li>
+        <li><b>Traffic exposure during operation.</b> Truck-mounted attenuator, arrow board, and operating windows chosen with district traffic staff (see section 9).</li>
+        <li><b>Downtime and lifecycle cost.</b> Unknown today, and a real risk for a first-of-a-kind vehicle: Caltrans' own battery-electric sweepers had more downtime than other fuel types in their field study<sup><a href="#r82">82</a></sup>. See section 9.</li>
+        <li><b>Clogging and jams.</b> Hood lift, a reversible reel and an operator camera on the throat. The belts have backstops and cannot run backward, so a jam on a belt is cleared with that belt stopped and locked out.</li>
     </ul>
 
-    <h2>9. Team</h2>
+    <h2>9. Permits, safety case, data and labor</h2>
+    <p>These are open items a reviewer will ask about first. None is solved yet; each has an owner phase.</p>
+    <ul>
+        <li><b>Length.</b> 40 ft for a single vehicle and 65 ft for a combination (CVC 35400, 35401)<sup><a href="#r34">34</a></sup>. The truck is over the first in transit; see the risks above. Phase 1.</li>
+        <li><b>Width.</b> The general limit is 102 in (CVC 35100), but special construction or highway maintenance equipment may be up to 120 in (CVC 35104)<sup><a href="#r83">83</a></sup>. The 2.72 m (107 in) front end could fit there if it qualifies; Phase 1 confirms with Caltrans and the CHP.</li>
+        <li><b>Axle weight.</b> 20,000 lb on a single axle, 34,000 lb on a tandem, and 12,500 lb on a front steering axle, with listed exemptions (CVC 35550 to 35551.5)<sup><a href="#r84">84</a></sup>. Phase 1 checks the lifted-head transit case against both the legal limits and the tire ratings, and weighs the prototype in Phase 2.</li>
+        <li><b>Load covering.</b> Trash must be covered so nothing blows or spills out (CVC 23114, 23115)<sup><a href="#r49">49</a>, <a href="#r53">53</a></sup>; the mesh cap is built for this.</li>
+        <li><b>Work-zone setup.</b> The 2026 California MUTCD covers short-duration and mobile operations on a shoulder (typical application TA-4), with any arrow board on a shoulder job in caution mode; on state highways, moving lane closures follow Caltrans' own Standard Plan instead<sup><a href="#r85">85</a></sup>. District traffic staff set the layout, shadow-vehicle spacing and operating windows. Phase 1.</li>
+        <li><b>Safety case.</b> Phase 2 writes a hazard analysis and tests against it: rear-end strikes on the truck and shadow vehicle, barrier and end-treatment contact, objects thrown by the reel or brooms, belt and paddle pinch points with lockout, battery and lithium-litter fires, and crew exposure to sharps and remains at unload.</li>
+        <li><b>Camera data and privacy.</b> The sort camera looks down at the belt, but the look-ahead camera and LiDAR also see the shoulder and passing traffic. The plan: process video on the truck and keep only item labels, counts, GPS and time; keep training images only after faces and license plates are blurred; set retention and access rules with the district before any live-road run.</li>
+        <li><b>Labor.</b> Caltrans equipment operators and highway maintenance workers are in Bargaining Unit 12, represented by the International Union of Operating Engineers<sup><a href="#r88">88</a></sup>. The pilot moves crew hours from on-foot pickup to running and supporting the truck; it is not pitched as a headcount cut. Operator classification, training and staffing are agreed with the union and the districts before Phase 3.</li>
+        <li><b>Maintenance and lifecycle cost.</b> Not known yet. Caltrans' battery-electric sweeper study found operators generally pleased with performance, but more downtime than other fuel types, and range that depended on battery size and access to opportunity charging<sup><a href="#r82">82</a></sup>. The Phase 1 cost model covers wear parts (belts, flights, brooms, urethane fingers), battery life, charging and downtime against the district's current crew and equipment costs; Phase 3 measures them.</li>
+    </ul>
+
+    <h2>10. Team</h2>
     <p><b>Josh Barton</b>, concept, industrial design, 3D modeling and simulation: a multidisciplinary designer since 2008 working across product, UX, brand and motion, based in the San Francisco Bay Area. The design, Blender model and the simulation on this page are his.</p>
-    <p>To be recruited for Phase 1: a licensed mechanical engineer with mobile-equipment experience, a hydraulics and body upfitter, and a university or research-center partner for testing.</p>
+    <p>To be recruited for Phase 1: a licensed mechanical engineer with mobile-equipment experience, a hydraulics and body upfitter, and a public university or research-center partner for testing, which is also what a Caltrans research contract requires<sup><a href="#r10">10</a></sup>. AHMCT, already evaluating maintenance vehicles for Caltrans, is the natural first conversation<sup><a href="#r12">12</a></sup>.</p>
 
     <h2>Sources</h2>
     <ol class="refs">
         <li id="r1">Caltrans, "Garbage a Growing Distraction for Caltrans," Mile Marker, Fall 2020. <a href="https://dot.ca.gov/programs/public-affairs/mile-marker/fall-2020/litter-removal">dot.ca.gov</a></li>
         <li id="r2">Legislative Analyst's Office, Clean California Local Grant Program, February 10, 2022. <a href="https://www.lao.ca.gov/Publications/Report/4526">lao.ca.gov</a></li>
         <li id="r3">Office of the Governor, Clean California milestone release, September 4, 2025. <a href="https://www.gov.ca.gov/2025/09/04/governor-newsoms-clean-california-effort-reaches-major-milestone-3-million-cubic-yards-of-litter-removed-600-public-art-projects-installed/">gov.ca.gov</a></li>
-        <li id="r4">Keep America Beautiful, 2020 National Litter Study. <a href="https://kab.org/end-litter">kab.org</a></li>
+        <li id="r4">Keep America Beautiful, 2020 National Litter Study. <a href="https://kab.org/end-litter">kab.org</a>; summary report, May 2021. <a href="https://kab.org/litter-study-summary-report-may-2021_final_05172021">kab.org</a></li>
         <li id="r5">Caltrans, Workers Memorial and Worker Safety. <a href="https://dot.ca.gov/programs/public-affairs/workers-memorial-safety">dot.ca.gov</a></li>
-        <li id="r6">Caltrans news release 2022-016, Caltrans Honors 189 Fallen Highway Workers at Memorial. <a href="https://dot.ca.gov/news-releases/news-release-2022-016">dot.ca.gov</a></li>
+        <li id="r6">Caltrans news release 2026-008, Caltrans Honors 195 Fallen Highway Workers at 36th Annual Memorial Ceremony, April 24, 2026. <a href="https://dot.ca.gov/news-releases/news-release-2026-008">dot.ca.gov</a></li>
         <li id="r7">Minnesota Pollution Control Agency, Summary of new street sweeper costs. <a href="https://stormwater.pca.state.mn.us/Summary_of_new_street_sweeper_costs">stormwater.pca.state.mn.us</a></li>
         <li id="r8">City of Fresno, Legislation ID 25-793, cooperative purchase of an Elgin Broom Bear sweeper, June 12, 2025. <a href="https://agendas.fresno.gov/en/legislation/id-25-793-19772">agendas.fresno.gov</a></li>
-        <li id="r9">U.S. DOT Volpe Center, About the SBIR Program. <a href="https://www.volpe.dot.gov/sbir/about">volpe.dot.gov</a></li>
+        <li id="r9">U.S. DOT Volpe Center, About the SBIR Program. <a href="https://www.volpe.dot.gov/sbir/about">volpe.dot.gov</a>; FY26 solicitation topics. <a href="https://www.volpe.dot.gov/work-us/small-business-innovation-research/fy26-solicitation-now-open">volpe.dot.gov</a></li>
         <li id="r10">Caltrans DRISI, Call for Submissions and research proposal guidelines. <a href="https://dot.ca.gov/programs/research-innovation-system-information/call-for-submissions">dot.ca.gov</a></li>
         <li id="r11">Caltrans DRISI, Safety Innovation and Cooperative Research. <a href="https://dot.ca.gov/programs/research-innovation-system-information/about-research-innovation-system-information/safety-innovation-and-cooperative-research">dot.ca.gov</a></li>
         <li id="r12">Caltrans DRISI Research Notes, Evaluation of a Semi-Automatic Pothole Patching Vehicle, May 2026. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-notes/task4485-rns-05-26-a11y.pdf">dot.ca.gov</a></li>
         <li id="r13">FHWA, STRIDE Program. <a href="https://www.fhwa.dot.gov/innovation/stride/">fhwa.dot.gov</a></li>
         <li id="r14">Caltrans, 2022 Clean California Legislative Report. <a href="https://dot.ca.gov/programs/legislative-affairs/reports/cc-leg-report">dot.ca.gov</a></li>
         <li id="r15">Mack Trucks, Next Generation Mack LR Electric, March 2022. <a href="https://www.macktrucks.com/mack-news/2022/mack-trucks-introduces-next-generation-mack-lr-electric-with-improved-range-and-capacity">macktrucks.com</a>; WardsAuto coverage of the LR Electric. <a href="https://www.wardsauto.com/news/archive-wards-mack-battery-electric-class-8-refuse-truck-arrives-on-market/795896/">wardsauto.com</a></li>
-        <li id="r16">The Next Web, "Tesla's Semi finally enters production," 2026. <a href="https://thenextweb.com/news/tesla-semi-production-europe-2027">thenextweb.com</a></li>
-        <li id="r17">California Air Resources Board, amendments to the Advanced Clean Fleets regulation. <a href="https://arb.ca.gov/news/carb-adds-flexibility-truck-fleet-requirements-amendments-help-owners-continue-zero-emission">arb.ca.gov</a></li>
+        <li id="r16">The Next Web, "Tesla's Semi finally enters production," September 25, 2026. <a href="https://thenextweb.com/news/tesla-semi-production-europe-2027">thenextweb.com</a></li>
+        <li id="r17">California Air Resources Board, "CARB adds flexibility to truck fleet requirements with amendments to help owners continue zero-emission progress." <a href="https://ww2.arb.ca.gov/node/45991">ww2.arb.ca.gov</a></li>
         <li id="r18">Caltrans DRISI Research Notes, Field Study of Battery-Electric Sweepers. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-notes/task4137-rns-02-24-a11y.pdf">dot.ca.gov</a></li>
-        <li id="r19">California Air Resources Board, Clean Truck and Bus Vouchers (HVIP). <a href="https://ww2.arb.ca.gov/resources/fact-sheets/clean-truck-and-bus-vouchers-hvip/printable/print">ww2.arb.ca.gov</a></li>
+        <li id="r19">California HVIP, Frequently Asked Questions <a href="https://californiahvip.org/faqs">californiahvip.org</a>; Funding Information, updated November 2026 <a href="https://californiahvip.org/funding/">californiahvip.org</a>.</li>
         <li id="r20">California Department of Fish and Wildlife, Chronic Wasting Disease. <a href="https://wildlife.ca.gov/CWD">wildlife.ca.gov</a></li>
         <li id="r21">California Streets and Highways Code section 91.8, removal and disposal of animal carcasses. <a href="https://california.public.law/codes/ca_sts_and_high_code_section_91.8">california.public.law</a></li>
         <li id="r22">CalWatchdog, "Caltrans accused of improperly dumping dead animals again," May 14, 2016. <a href="https://calwatchdog.com/2016/05/14/caltrans-dumping-dead-animals-water">calwatchdog.com</a></li>
@@ -885,6 +956,16 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
         <li id="r57">GE Appliances, Hotpoint 40 gal tall gas water heater HG40T01AVG02 specifications. <a href="https://products.geappliances.com/appliance/hotpoint-specs/HG40T01AVG02">products.geappliances.com</a></li>
         <li id="r58">State Water Heaters, GSX-40-BCUS 400 specifications. <a href="https://www.statewaterheaters.com/products/ultra-low-nox-atmospheric-vent-proline/gsx-40-bcus-400/100273796.html">statewaterheaters.com</a></li>
         <li id="r59">Engineering ToolBox, Friction coefficients for common materials and surfaces. <a href="https://engineeringtoolbox.com/friction-coefficients-d_778.html">engineeringtoolbox.com</a></li>
+        <li id="r60" value="60">Institute of Construction Materials (ICONSMAT), Calculation methods: conveyor belts, friction coefficients for slider table and roller support. <a href="https://iconsmat.com.au/wp-content/uploads/2024/09/Belt-Tension-Calculation.pdf">iconsmat.com.au</a></li>
+        <li id="r80" value="80">Congressional Research Service, "Small Business Research Programs Reauthorized After Six-Month Lapse," IN12705, July 13, 2026. <a href="https://www.everycrsreport.com/reports/IN12705.html">everycrsreport.com</a></li>
+        <li id="r81" value="81">Transportation Research Board, NCHRP Highway IDEA Program. <a href="https://trb.org/NCHRP/NCHRPIDEA.aspx">trb.org</a></li>
+        <li id="r82" value="82">Caltrans DRISI Research Results, Field Study of Battery-Electric Sweepers, May 2026. <a href="https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/research-results/task4137-rrs-07-26-a11y.pdf">dot.ca.gov</a></li>
+        <li id="r83" value="83">Caltrans, Vehicle Widths (California Vehicle Code sections 35100 and 35104). <a href="https://dot.ca.gov/programs/traffic-operations/legal-truck-access/vehicle-widths">dot.ca.gov</a></li>
+        <li id="r84" value="84">Caltrans, Weight Limitation (California Vehicle Code sections 35550 to 35558). <a href="https://dot.ca.gov/programs/traffic-operations/legal-truck-access/weight-limitation">dot.ca.gov</a></li>
+        <li id="r85" value="85">Caltrans, California MUTCD 2026 Edition, Chapter 6P typical applications, January 18, 2026. <a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/ca-mutcd/2026/2026-camutcd-2026-6p-a11y.pdf">dot.ca.gov</a></li>
+        <li id="r86" value="86">Caltrans, Highway Design Manual, Chapter 300, Table 302.1 mainline shoulder widths, July 1, 2020. <a href="https://dot.ca.gov/-/media/dot-media/programs/design/documents/chp0300-dec-2020--changesa11y.pdf">dot.ca.gov</a></li>
+        <li id="r87" value="87">Caltrans, Adopt-A-Highway program. <a href="https://dot.ca.gov/programs/maintenance/adopt-a-highway">dot.ca.gov</a></li>
+        <li id="r88" value="88">Legislative Analyst's Office, State Workforce: Bargaining Unit 12, Craft and Maintenance. <a href="https://www.lao.ca.gov/stateworkforce/BargainingUnits?unit=12">lao.ca.gov</a></li>
     </ol>
     <div class="dl noprint"><button id="print">Print or save the proposal as PDF</button></div>
 </div></section>
@@ -893,7 +974,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
     <h2>Rendered in Blender</h2>
     <p>Path-traced in Blender's Cycles renderer from the same model the demo uses.</p>
     <div class="galnav"><button id="gp" aria-label="Previous render">◀</button><button id="gn" aria-label="Next render">▶</button></div>
-    <div class="gal" id="gal" tabindex="0" aria-label="Blender renders"></div>
+    <div class="gal" id="gal" tabindex="0" role="region" aria-label="Blender renders"></div>
 </div></section>
 
 <section class="band" id="downloads"><div class="wrap">
@@ -910,7 +991,26 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 
 <footer><div class="wrap">Trash Lancer is a theoretical concept by Josh Barton. Not affiliated with or endorsed by Caltrans, FHWA or any agency named in the proposal. <a href="https://designerjosh.com/">Back to designerjosh.com</a></div></footer>
 
-<script type="module">
+<script>
+// demo fallback: no WebGL, or the 3D scripts or model fail to load, leaves a still of the truck and a way forward
+window.lancerFail = kind => {
+    const el = document.getElementById('load'), st = document.getElementById('stage');
+    if (!el || !st) return;
+    st.classList.add('nogl');
+    const why = {
+        nogl: 'The live 3D demo needs WebGL, which is turned off or not available in this browser.',
+        script: 'The 3D demo could not load its graphics library. Check the connection and reload to try again.',
+        model: 'The 3D model could not load. Reload the page to try again.'
+    }[kind] || 'The 3D demo could not start.';
+    el.innerHTML = `<b>Trash Lancer</b><p>${why} The film and the renders below show the truck at work.</p><p><a href="#film">Watch the film</a> · <a href="#renders">See the renders</a></p>`;
+};
+{
+    let gl = null;
+    try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) { gl = null; }
+    if (!gl) { window.lancerNoGL = true; window.lancerFail('nogl'); } else { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+}
+</script>
+<script type="module" onerror="lancerFail('script')">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -921,7 +1021,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-{
+// without WebGL the fallback above is already showing, so the demo does not start
+if (!window.lancerNoGL) {
 // All simulation math is in Blender coordinates (x forward, y toward the left edge, z up); P() converts to three.js.
 const P = (x, y, z) => new THREE.Vector3(x, z, -y);
 // Two belts: a FEEDER from the foot (FX, FFZ) to its head pulley (FHX, FHZ), which slews with the
@@ -945,7 +1046,13 @@ const CAM_S = S_MAIN0 + smOfX(-0.56);            // sort camera position along t
 const S_FOLD = S_MAIN0 + 2.12;                   // main-belt flights are folded flat from here (sort zone)
 const F_ZONES = [0.15, 0.55, 2.62, 2.92], M_ZONES = [0.15, 0.5, 1.946, 2.122];
 const GATE_F = [1.85, 2.50], GATE_M = 1.8324, LD_S = 0.85, OH_S = 1.05;
-const MPH = 0.44704;
+const MPH = 0.44704, A_WORK = 0.15 * 9.81;
+// sort paddles: cycloidal 75 deg swing out in 0.4 s (what the 0.7 kN m actuators are sized for), short dwell, swing back.
+// Fired 0.35 s of belt travel before the exit, so the blade is fully out as the item leaves; at 2 m/s the next pocket
+// reaches the same paddle about 0.95 s after firing, just after it has parked.
+const PAD_OUT = 0.4, PAD_HOLD = 0.1, PAD_CYCLE = 2 * PAD_OUT + PAD_HOLD;
+const cyc = u => u - Math.sin(2 * Math.PI * u) / (2 * Math.PI);
+const padAngle = e => e <= 0 || e >= PAD_CYCLE ? 0 : e < PAD_OUT ? cyc(e / PAD_OUT) : e < PAD_OUT + PAD_HOLD ? 1 : 1 - cyc((e - PAD_OUT - PAD_HOLD) / PAD_OUT);
 // tip bar on the head (rig coordinates): arms pivot at PX, PZ and carry a padded roller at length L; A0 is the arm's
 // angle below level as modelled. TALL is the standing height above which nothing may enter the head upright.
 const TB = { PX: 4.33, PZ: 1.42, L: 1.262, A0: Math.atan2(0.52, 1.15), RR: 0.075, TALL: 0.7, G: 9.81 };
@@ -953,7 +1060,8 @@ const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ---------- debris catalogue: loose volume m3, mass kg, height m
+// ---------- debris catalogue: loose volume m3, mass kg, height m; L is the half-length along the belt and D the
+// half-extents (along, across) of a rigid item
 const TYPES = {
     leaves: { v: 0.06, m: 2.5, h: 0.08, L: 0.25, cat: 'Leaves', st: 'organic', lab: 'Leaves' },
     can: { v: 0.002, m: 0.015, h: 0.07, L: 0.07, cat: 'Litter', st: 'recycle', lab: 'Aluminum can' },
@@ -962,12 +1070,13 @@ const TYPES = {
     cup: { v: 0.002, m: 0.01, h: 0.1, L: 0.07, cat: 'Litter', st: 'landfill', lab: 'Food cup' },
     brush: { v: 0.35, m: 6, h: 0.35, L: 0.4, cat: 'Brush', st: 'organic', lab: 'Brush' },
     plywood: { v: 0.06, m: 25, h: 0.02, L: 0.05, D: [1.22, 0.61], cat: 'Bulky', bulky: true, rigid: true, onTop: true, st: 'landfill', lab: 'Plywood sheet' },
-    tire: { v: 0.04, m: 9, h: 0.12, L: 0.35, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Tire tread' },
-    washer: { v: 0.33, m: 70, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Washer' },
+    tire: { v: 0.04, m: 9, h: 0.12, L: 0.74, D: [0.74, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Tire tread' },
+    // LG WM3400CW class front loader: about 85 kg net, 0.99 x 0.69 x 0.77 m
+    washer: { v: 0.33, m: 85, h: 0.7, L: 0.5, D: [0.49, 0.36], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Washer' },
     // stands 1.45 m upright: the tip bar pushes it over before the apron reaches it (tall = its lying shape)
     heater: { v: 0.17, m: 55, h: 1.45, L: 0.3, D: [0.29, 0.29], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water heater', tall: { h: 0.56, L: 0.76, D: [0.74, 0.29] } },
     // bottom-load water cooler, about 42 in tall on a 12 x 14 in base, about 33 lb
-    cooler: { v: 0.12, m: 15, h: 1.07, L: 0.36, D: [0.18, 0.155], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water cooler', tall: { h: 0.36, L: 1.07, D: [0.535, 0.155] } },
+    cooler: { v: 0.12, m: 15, h: 1.07, L: 0.36, D: [0.18, 0.155], cat: 'Bulky', bulky: true, rigid: true, st: 'landfill', lab: 'Water cooler', tall: { h: 0.36, L: 0.535, D: [0.535, 0.155] } },
     carcass: { v: 0.12, m: 55, h: 0.36, L: 0.62, D: [0.62, 0.25], cat: 'Roadkill', bio: true, rigid: true, st: 'bio', lab: 'Animal remains' },
     canister: { v: 0.003, m: 0.9, h: 0.2, L: 0.1, cat: 'Hazmat', st: 'haz', lab: 'Propane canister' },
     // too big to take aboard: the look-ahead camera flags it, the head lifts over it and a crew picks it up
@@ -1007,7 +1116,9 @@ freshRun();
 
 // ---------- renderer, scene, quality
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = (() => {
+    try { return new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { window.lancerFail('nogl'); throw e; }
+})();
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1377,6 +1488,9 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     N.plateY0 = N.TAMPER_PLATE.position.y;
     N.trolY0 = N.TAMPER_TROLLEY.position.y;
     N.doorsY0 = N.Bucket_Rear_Doors ? N.Bucket_Rear_Doors.position.y : 0;
+    // the sprung lay-down bar slides up its sleeves when something lying rides under it
+    N.ldBar = modelRoot.getObjectByName('Laydown_Bar');
+    if (N.ldBar) N.ldBar0 = N.ldBar.position.clone();
     // the belts' flights and the gate rollers, arms and struts are animated here, so hide their static copies
     modelRoot.traverse(o => { if (o.isMesh && /^(Flight_Base|Flight_Blade|Flight_Hinge|Flight_Ear|Holddown_Roller|Holddown_Arm(?!_Pivot)|Holddown_Gas_Strut)/.test(o.name)) o.visible = false; });
     N.pulleys = ['Head_Pulley', 'Foot_Pulley', 'Feeder_Head_Pulley', 'Main_Tail_Pulley'].map(n => modelRoot.getObjectByName(n)).filter(Boolean);
@@ -1385,13 +1499,14 @@ new GLTFLoader().load('trashlancer/lancer.glb', gltf => {
     ready = true;
     applyConfig(true);
     applyQuality(S.quality);
-    if (location.hash === '#tour') startTour(0);
+    if (location.hash === '#tour' && pendingTour < 0) pendingTour = 0;
+    if (pendingTour >= 0) startTour(pendingTour); else introHint();
 }, e => {
-    const el = $('load');
-    if (el) el.textContent = `Loading the 3D model… ${(e.loaded / 1048576).toFixed(1)} MB`;
+    const total = e.total || 4.1e6;
+    if ($('loadT')) $('loadT').textContent = `Loading the drivable 3D model… ${(e.loaded / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB`;
+    if ($('loadBar')) $('loadBar').style.width = `${Math.min(100, e.loaded / total * 100).toFixed(0)}%`;
 }, err => {
-    const el = $('load');
-    if (el) el.textContent = 'The 3D model could not load. Reload the page to try again.';
+    window.lancerFail('model');
     console.error(err);
 });
 
@@ -1457,12 +1572,25 @@ function footprint(b, x, y, D) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) out.push(i * b.ny + j);
     return out;
 }
-function binDepositRigid(b, x, y, T) {
+// where a rigid item would rest in a bin: its footprint cells, the pile height under it, its height over each cell,
+// and whether it would stand up into the belt (over)
+function rigidFit(b, x, y, T) {
     const cells = footprint(b, x, y, T.D);
     let base = 0;
     for (const q of cells) base = Math.max(base, b.H[q]);
     const thick = Math.max(T.h, 0.05);
-    for (const q of cells) b.H[q] = Math.max(b.H[q], base + thick * 0.92);
+    // a leaning item (T.lean) rises from its low front end to its high rear end, which rests against the rear doors
+    // behind the head pulley and may stand up to about 0.6 m above the belt line there
+    const colH = q => T.lean ? thick * clamp((x + T.D[0] - (b.x0 + (Math.floor(q / b.ny) + 0.5) * b.cw)) / (2 * T.D[0]), 0.2, 1) : thick;
+    let over = false;
+    if (b.cap) for (const q of cells) if (base + colH(q) > b.cap[Math.floor(q / b.ny)] + (T.lean ? 0.6 : 0.05)) over = true;
+    return { cells, base, colH, over };
+}
+function binDepositRigid(b, x, y, T) {
+    const { cells, base, colH, over } = rigidFit(b, x, y, T);
+    // a bay is full once a rigid item would stand up into the belt above it
+    if (over) b.over = true;
+    for (const q of cells) b.H[q] = Math.max(b.H[q], base + colH(q) * 0.92);
     capClamp(b);
     binVol(b);
     b.tamp.since += T.v;
@@ -1503,13 +1631,14 @@ function binDeposit(b, x, y, vol) {
 }
 function binClear(b) {
     for (const it of b.items) rig.remove(it.holder);
-    b.items.length = 0; b.H.fill(0); b.comp.fill(0); b.vol = 0; b.tamp.since = 0;
+    b.items.length = 0; b.H.fill(0); b.comp.fill(0); b.vol = 0; b.tamp.since = 0; b.over = false;
     b.surf.position.set(0, 0, 0);
     binSurface(b);
 }
 const colAvg = (b, i) => { let s2 = 0; for (let j = 0; j < b.ny; j++) s2 += b.H[i * b.ny + j]; return s2 / b.ny; };
 function bayVol(b, k) { let v = 0; for (let i = 0; i < b.nx; i++) if (b.bayCol[i] === k) for (let j = 0; j < b.ny; j++) v += b.H[i * b.ny + j]; return v * b.cw * b.ch; }
 function binFull(b) {
+    if (b.over) return true;
     if (!b.bays) return b.vol >= b.geo * 0.9;
     return Object.keys(b.bays).some(k => bayVol(b, k) >= b.bayGeo[k] * 0.9);
 }
@@ -1592,7 +1721,7 @@ function stepDump(dt) {
         for (let n = b.items.length - 1; n >= 0; n--) {
             const it = b.items[n];
             it.lx += dx;
-            it.holder.position.copy(P(it.lx, it.ly, it.z - Math.max(0, b.x0 - it.lx) * 0.6));
+            it.holder.position.copy(P(it.lx, it.ly, it.z + (it.dz || 0) - Math.max(0, b.x0 - it.lx) * 0.6));
             if (it.lx < b.x0 - 2.5) { rig.remove(it.holder); b.items.splice(n, 1); }
         }
     }
@@ -1603,7 +1732,7 @@ function stepDump(dt) {
         binClear(b);
         b.d0 = R.dist;
         R.bio = 0; R.haz = 0;
-        R.full = false;
+        R.full = false; R.beltHold = false;
         if (S.variant === 'A') R.kwh = Math.min(400, R.kwh + 60);
         if (N.Bucket_Rear_Doors) N.Bucket_Rear_Doors.position.y = N.doorsY0;
         if (DUMP.resume) { DUMP.resume = false; S.target = 12; syncSpeed(); }
@@ -1618,7 +1747,7 @@ function applyConfig(rebuildDebris) {
     N.BODY_B.visible = S.variant === 'B';
     N.MODULE_BARRIER.visible = S.mode === 'left';
     N.MODULE_VERGE.visible = S.mode === 'right';
-    $('sBodyL').textContent = S.variant === 'A' ? 'Bays under the ramp (about 17 yd³)' : 'Swap trailer (about 24 yd³)';
+    $('sBodyL').textContent = S.variant === 'A' ? 'Bays under the ramp (about 17 yd³)' : 'Swap trailer (about 19 yd³)';
     $('dump').textContent = S.variant === 'A' ? 'Unload at yard' : 'Swap trailer';
     $('sTripsL').textContent = S.variant === 'A' ? 'Unload trips' : 'Trailers swapped';
     $('hEdgeL').textContent = S.mode === 'left' ? 'Barrier gap' : 'Edge offset';
@@ -1667,17 +1796,23 @@ function step(dt) {
     const [y0, y1] = pickSpan();
     const bin = binNow();
     let limit = S.target * MPH, why = '';
-    let bulkyNear = false, beltMass = 0, bulkyOnIncline = false, skipAhead = false;
+    let bulkyNear = false, beltMass = 0, bulkyOnIncline = false, skipAhead = false, approach = Infinity;
     R.skipLift = false;
     if (!S.transit) for (const d of debris) {
         if (d.phase === 0 && d.T.bulky && d.x - lip > -0.5 && d.x - lip < 9 && d.y >= y0 && d.y <= y1) bulkyNear = true;
+        // look-ahead braking: with work-mode braking held to 0.15 g, start slowing early enough to be at crawl speed
+        // 9 m before a bulky item, and at 1.5 mph when the tip bar meets a tall one
+        if (d.phase === 0 && (d.T.bulky || d.T.skip) && d.x - lip > -0.5 && d.y >= y0 && d.y <= y1) {
+            approach = Math.min(approach, Math.sqrt((3 * MPH) ** 2 + 2 * A_WORK * Math.max(0, d.x - lip - (d.T.skip ? 22 : 9))));
+            if (d.T.tall && d.tp !== 'slid') approach = Math.min(approach, Math.sqrt((1.5 * MPH) ** 2 + 2 * A_WORK * Math.max(0, d.x - lip - 1.0)));
+        }
         if (d.phase === 1 && d.T.bulky && d.t < (d.dur || 0.4) + 0.8) bulkyNear = true;
         if (d.phase === 1) beltMass += d.T.m;
         if (d.phase === 1 && d.T.bulky && d.bs !== undefined && d.bs < S_FOLD) bulkyOnIncline = true;
         if (d.phase === 0 && d.T.skip && d.x - lip > -1.8 && d.x - lip < 24) { skipAhead = true; if (d.x - lip < 5) R.skipLift = true; }
     }
     const ovh = R.overheight;
-    R.bv = (S.transit || DUMP.on || ovh) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
+    R.bv = (S.transit || DUMP.on || ovh || R.beltHold) ? 0 : (bulkyOnIncline ? 1.0 : 2.0);
     R.beltS += R.bv * dt;
     if (R.tipHold) { limit = 0; why = R.tipWhy; }
     else if (R.tipWhy && !ovh) { limit = Math.min(limit, 1.5 * MPH); why = R.tipWhy; }
@@ -1693,12 +1828,15 @@ function step(dt) {
     else if (S.variant === 'A' && BINS.A.tamp.ph > 0 && !why) why = 'Tamper compacting the load';
     if (S.transit && !DUMP.on) why = 'Transit: lance folded, head up 600 mm, intake off';
     if (R.contact > 0) { limit = Math.min(limit, 2 * MPH); }
-    R.v += clamp(limit - R.v, -2.2 * dt, 1.2 * dt);
+    if (approach < limit && !DUMP.on) { limit = approach; if (!why) why = 'Look-ahead camera: bulky item ahead, slowing'; }
+    // ordinary braking is held to 0.15 g in work mode so loads on the belt stay put; transit brakes like a normal truck
+    R.v += clamp(limit - R.v, -(S.transit ? 2.2 : A_WORK) * dt, 1.2 * dt);
     R.x += R.v * dt;
     if (!S.transit) R.dist += R.v * dt;
-    // energy (planning estimates): traction about 1.5 kWh per mile, body equipment about 29 kW while the intake runs, 6 kW for cab and electronics
+    // energy, as in the page's shift budget: traction about 1.5 kWh per mile, body equipment about 25 kW while the intake
+    // runs (belt, reel and brooms 19 kW; slew, hood, paddles, tamper and mist 6 kW), 6 kW for cab and electronics
     const tractionKw = 1.5 * (R.v / 1609.34) * 3600;
-    const bodyKw = (S.transit || DUMP.on) ? 0 : 29;
+    const bodyKw = (S.transit || DUMP.on) ? 0 : 25;
     R.kw = tractionKw + bodyKw + 6;
     R.kwh = Math.max(0, R.kwh - R.kw * dt / 3600);
     // steering: assist holds the edge (you can nudge it), manual is all you
@@ -1741,7 +1879,7 @@ function step(dt) {
     if (FORCE.hood > 0) FORCE.hood -= dt;
     R.hood += clamp((bulkyNear || FORCE.hood > 0 ? 0.55 : 0) - R.hood, -1.2 * dt, 1.2 * dt);
     R.laying = false; R.overheight = false;
-    // sort paddles swing out and back (0.6 s); the bio hatch opens just before a carcass arrives
+    // sort paddles swing out in 0.4 s, dwell, and swing back (PAD_CYCLE); the bio hatch opens just before a carcass arrives
     for (const k of Object.keys(R.pad)) R.pad[k] = Math.max(0, R.pad[k] - dt);
     R.hatch = Math.max(0, R.hatch - dt);
     // ---------- tip bar: rigid-body tipping of tall items before the apron reaches them
@@ -1850,7 +1988,10 @@ function step(dt) {
                 if (d.k0 === undefined) {
                     // pick the flight that will push this item: the next one coming up past the foot
                     const m = ((R.beltS % PITCH) + PITCH) % PITCH;
-                    d.off = 0.03 + (T.onTop ? 0.05 : T.L);
+                    // a rigid item sits with its rear end 40 mm ahead of its flight's base cleat; one longer than the clear
+                    // pocket (about 1.1 m) cannot lie flat in it and bridges onto the next flight (see below)
+                    d.off = T.onTop ? 0.08 : T.rigid ? 0.04 + T.D[0] : 0.03 + T.L;
+                    d.bridge = !!T.rigid && !T.onTop && 2 * T.D[0] > PITCH - 0.1;
                     d.c0 = m - PITCH;
                     if (d.c0 + d.off > 0.05) d.c0 -= PITCH;
                     // reserve belt space: a long sheet spans several pockets, so wait for the next clear flight
@@ -1875,7 +2016,7 @@ function step(dt) {
                     R.laying = true;
                     if (u >= 1) { d.T = Object.assign({}, T, { h: T.tall.h, L: T.tall.L, D: T.tall.D, tall: null }); }
                 }
-                // overheight light curtain 1.2 m up the belt: anything still standing above 1.0 m pauses the belt
+                // overheight light curtain just past the lay-down bar: anything still standing above 1.0 m pauses the belt
                 if (s > OH_S - 0.1 && s < OH_S + 0.1 && d.T.h > 1.0) R.overheight = true;
                 // AI camera near the belt top classifies once; uncertain recyclables go to landfill, uncertain bio stays bio
                 if (!d.cls && s > CAM_S) {
@@ -1891,31 +2032,57 @@ function step(dt) {
                     // option B carries everything but bio and hazmat on to the trailer (still logged by the camera)
                     const dv = (st === 'bio' || st === 'haz' || bin.bays) ? STREAMS[st].x : null;
                     const gate = dv !== null ? dv : bin.plowX;
-                    if (lx <= gate + 0.25 && STREAMS[st].pad && !d.fired) { d.fired = true; R.pad[STREAMS[st].pad] = 0.6; if (st === 'bio') R.hatch = 1.2; }
+                    if (lx <= gate + R.bv * 0.35 && STREAMS[st].pad && !d.fired) { d.fired = true; R.pad[STREAMS[st].pad] = PAD_CYCLE; if (st === 'bio') R.hatch = 1.2; }
                     if (lx <= gate || lx <= (S.variant === 'A' ? K.HA : K.HB)) {
                         if (st === 'bio' || st === 'haz') {
                             // hazmat slides down a rubber chute onto foam; remains drop through the self-closing bio hatch
                             d.phase = 3; d.t = 0; d.sx = lx; d.sy0 = ly; d.sz0 = lz; d.st = st;
                             continue;
                         }
-                        d.phase = 2; d.t = 0; d.st = st; d.z0 = lz + 0.15;
-                        const T2 = d.T;
-                        const hx = T2.rigid ? T2.D[0] + 0.05 : 0.15, hy2 = T2.rigid ? T2.D[1] + 0.05 : 0.2;
+                        let T2 = d.T, lean = 0;
                         const lim = bin.bays ? bin.bays[st] : [bin.x0, bin.x1];
+                        // a rigid item longer than its bay (the landfill and bulky bay is about 1 m front to back) cannot land
+                        // flat: it leaves the head pulley lengthwise and ends up leaning, leading end up against the rear doors
+                        const room = lim[1] - lim[0];
+                        if (T2.rigid && 2 * T2.D[0] > room) {
+                            const L2 = 2 * T2.D[0], h2 = T2.h;
+                            while (lean < 1.5 && L2 * Math.cos(lean) + h2 * Math.sin(lean) > room) lean += 0.01;
+                            T2 = Object.assign({}, T2, { D: [(L2 * Math.cos(lean) + h2 * Math.sin(lean)) / 2, T2.D[1]], h: L2 * Math.sin(lean) + h2 * Math.cos(lean), lean, L0: L2, h0: h2 });
+                        }
+                        const hx = T2.rigid ? Math.min(T2.D[0] + 0.05, (lim[1] - lim[0]) / 2) : 0.15, hy2 = T2.rigid ? T2.D[1] + 0.05 : 0.2;
                         const ax = (bin.bays && dv !== null) ? bayDropX(bin, st) + rnd(-0.15, 0.15) : lx + (T2.rigid ? 0 : rnd(-0.25, 0.25));
-                        d.fx = clamp(ax, lim[0] + hx, lim[1] - hx);
-                        d.fy0 = ly; d.fy = T.rigid ? clamp(ly + rnd(-0.5, 0.5), bin.y0 + hy2, bin.y1 - hy2) : rnd(bin.y0 + 0.2, bin.y1 - 0.2);
-                        d.fz = T2.rigid ? binDepositRigid(bin, d.fx, d.fy, T2) : binDeposit(bin, d.fx, d.fy, T2.v);
-                        const [ci, cj] = cellOf(bin, d.fx, d.fy);
-                        d.k = ci * bin.ny + cj;
-                        d.cells = T2.rigid ? footprint(bin, d.fx, d.fy, T2.D) : null;
-                        d.bin = bin;
+                        const fx = clamp(ax, lim[0] + hx, lim[1] - hx);
+                        const fy = T.rigid ? clamp(ly + rnd(-0.5, 0.5), bin.y0 + hy2, bin.y1 - hy2) : rnd(bin.y0 + 0.2, bin.y1 - 0.2);
+                        if (T2.rigid && rigidFit(bin, fx, fy, T2).over) {
+                            // no room left for it: the belt stops with the item at the head pulley until the bay is emptied
+                            R.full = true; R.beltHold = true;
+                        } else {
+                            d.phase = 2; d.t = 0; d.st = st; d.z0 = lz + 0.15; d.T = T2; d.fx = fx; d.fy = fy; d.fy0 = ly;
+                            d.lean = lean; d.lx0 = lean ? -T2.h0 * Math.sin(lean) / 2 : 0; d.lz0 = lean ? T2.L0 * Math.sin(lean) / 2 : 0;
+                            d.fz = T2.rigid ? binDepositRigid(bin, d.fx, d.fy, T2) : binDeposit(bin, d.fx, d.fy, T2.v);
+                            const [ci, cj] = cellOf(bin, d.fx, d.fy);
+                            d.k = ci * bin.ny + cj;
+                            d.cells = T2.rigid ? footprint(bin, d.fx, d.fy, T2.D) : null;
+                            d.bin = bin;
+                        }
                     }
                 }
             }
             if (d.phase === 1) {
                 // long rigid sheets ride on the erect flight tips; once the flights fold they lie on the base cleats
                 if (T.onTop && d.bs !== undefined) { const h = d.bs < S_FOLD ? FH : 0.06; lx += Math.sin(tilt) * h; lz += Math.cos(tilt) * h; }
+                d.brPhi = undefined;
+                if (d.bridge && d.bs > 0.02) {
+                    // longer than a pocket (water heater, tire tread, deer): the rear end sits on the belt against its own
+                    // flight and the front end rests on the next flight's blade tip, or on its base cleat once the blades
+                    // fold, so the item rides pitched up instead of passing through a flight
+                    const sf = d.bs - d.off, rear = Math.max(0.02, sf + 0.04 + Math.min(T.h, FH) * 0.25);
+                    const [hs, tdx] = flightTip(sf + PITCH);
+                    const phi = Math.atan2(hs, Math.max(0.3, sf + PITCH + tdx - rear));
+                    d.brRear = rear; d.brPhi = phi;
+                    [lx, ly, lz, tilt] = pathPos(rear + T.D[0] * Math.cos(phi), d.lyB, T.D[0] * Math.sin(phi));
+                    tilt += phi;
+                }
                 d.holder.position.copy(P(R.x + lx, R.drift + ly, lz));
                 d.holder.rotation.set(0, 0, -tilt);
             }
@@ -1939,16 +2106,17 @@ function step(dt) {
         if (d.phase !== 2) continue;
         d.t += dt;
         const u = Math.min(1, d.t / 0.55), b2 = d.bin, top = d.z0 !== undefined ? d.z0 : K.TZ + K.BT / 2 + 0.2;
-        d.holder.position.copy(P(R.x + d.fx, R.drift + d.fy0 + (d.fy - d.fy0) * u, top + (d.fz - top) * u * u));
-        if (d.T.rigid) d.holder.rotation.set(0, 0, 0);
+        const lean = d.lean || 0;
+        d.holder.position.copy(P(R.x + d.fx + (d.lx0 || 0) * u, R.drift + d.fy0 + (d.fy - d.fy0) * u, top + (d.fz + (d.lz0 || 0) - top) * u * u));
+        if (d.T.rigid) d.holder.rotation.set(0, 0, -lean * u);
         else d.holder.rotation.set(0, d.t * 3, u * 0.6);
         if (u >= 1) {
             d.phase = 8;
             dGroup.remove(d.holder);
             rig.add(d.holder);
-            d.holder.position.copy(P(d.fx, d.fy, d.fz));
+            d.holder.position.copy(P(d.fx + (d.lx0 || 0), d.fy, d.fz + (d.lz0 || 0)));
             d.holder.visible = binNow() === b2;
-            b2.items.push({ holder: d.holder, k: d.k, z: d.fz, h: d.T.h, lx: d.fx, ly: d.fy, rigid: !!d.T.rigid, cells: d.cells || null });
+            b2.items.push({ holder: d.holder, k: d.k, z: d.fz, dz: d.lz0 || 0, h: d.T.h, lx: d.fx + (d.lx0 || 0), ly: d.fy, rigid: !!d.T.rigid, cells: d.cells || null });
             R.items++; R.mass += d.T.m; R.cat[d.T.cat]++; R.sorted[d.st || 'landfill']++;
             binSurface(b2);
             if (binFull(b2)) { R.full = true; if (S.variant === 'B' && !DUMP.on) { DUMP.resume = true; startDump(); } }
@@ -2019,6 +2187,15 @@ function foldAt(s, z) {
     if (s < z[3]) return ERECT_B + (K.FOLD_B - ERECT_B) * (s - z[2]) / (z[3] - z[2]);
     return K.FOLD_B;
 }
+// [height above the belt, along-belt offset from the flight line] of the highest point an item can rest on, for the flight
+// at path s: the 250 mm blade tip while erect, the 50 mm base cleat once the blade folds (and over the transfer hop)
+function flightTip(sp) {
+    let beta = K.FOLD_B;
+    if (sp <= LF - 0.08) beta = foldAt(sp, F_ZONES);
+    else if (sp >= S_MAIN0) beta = foldAt(sp - S_MAIN0, M_ZONES);
+    const up = 0.25 * Math.cos(beta);
+    return up > 0 ? [0.05 + up, -0.03 + 0.25 * Math.sin(-beta)] : [0.05, -0.03];
+}
 // one flight: base cleat at the belt surface, blade hinged on its downhill top edge (beta 0 erect, FOLD_B flat trailing)
 function placeFlight(i, x, z, t, beta, feeder) {
     const u = [-Math.cos(t), Math.sin(t)], n = [Math.sin(t), Math.cos(t)];
@@ -2068,13 +2245,27 @@ function stick(mesh, a, b) {
     mesh.scale.set(1, d.length(), 1);
     mesh.quaternion.setFromUnitVectors(UPV, d.normalize());
 }
+// height of an item's top above the belt surface at path s (0 where the item is not under s); reach widens the
+// footprint for a roller of that radius meeting the item's end
+function itemTopAt(d, s, reach) {
+    const T = d.T;
+    if (d.phase !== 1 || d.bs === undefined) return 0;
+    if (d.brPhi !== undefined) {
+        const p = s - d.brRear, len = 2 * T.D[0] * Math.cos(d.brPhi);
+        if (p < -reach || p > len + reach) return 0;
+        return clamp(p, 0, len) * Math.tan(d.brPhi) + T.h / Math.cos(d.brPhi);
+    }
+    if (Math.abs(d.bs - s) >= (T.rigid ? T.D[0] : T.L) + reach) return 0;
+    return T.h + (T.onTop ? FH : 0);
+}
 function updateGates(dt) {
     for (const g of gateRollers) {
         // adjustable down-stop: at rest the roller rides 60 mm above the erect flight tips
         let want = 0.48;
         for (const d of debris) {
             if (d.phase !== 1 || d.bs === undefined || d.bs >= S_FOLD) continue;
-            if (Math.abs(d.bs - g.s) < d.T.L + 0.14) want = Math.max(want, d.T.h + (d.T.onTop ? FH : 0) + 0.12);
+            const top = itemTopAt(d, g.s, 0.14);
+            if (top > 0) want = Math.max(want, top + 0.12);
         }
         g.h += (Math.min(want, 1.02) - g.h) * Math.min(1, dt * 10);
         const rc = gatePt(g, g.s, g.h, K.CCY);
@@ -2089,6 +2280,13 @@ function updateGates(dt) {
             const mid = [piv[0] + (end[0] - piv[0]) * 0.55, piv[1], piv[2] + (end[2] - piv[2]) * 0.55];
             stick(g.struts[k], gatePt(g, g.s, 1.55, y), mid);
         });
+    }
+    if (N.ldBar) {
+        // lay-down bar: underside 0.65 m above the belt at LD_S; anything lying that is taller lifts it on its springs
+        let lift = 0;
+        for (const d of debris) if (!d.T.tall) lift = Math.max(lift, itemTopAt(d, LD_S, 0.05) - 0.64);
+        R.ldLift = (R.ldLift || 0) + (Math.min(lift, 0.25) - (R.ldLift || 0)) * Math.min(1, dt * 12);
+        N.ldBar.position.set(N.ldBar0.x + Math.sin(FINC) * R.ldLift, N.ldBar0.y + Math.cos(FINC) * R.ldLift, N.ldBar0.z);
     }
 }
 
@@ -2158,7 +2356,7 @@ function sync(dtReal) {
         if (N.HEAD_SWING) N.HEAD_SWING.rotation.y = R.yaw;
         for (const k of ['SORT_PADDLE_HAZ', 'SORT_PADDLE_BIO', 'SORT_PADDLE_REC', 'SORT_PADDLE_ORG']) {
             const t = R.pad[k] || 0;
-            if (N[k]) N[k].rotation.y = t > 0 ? K.PAD_SWING * Math.min(1, 1.6 * Math.sin(Math.PI * (1 - t / 0.6))) : 0;
+            if (N[k]) N[k].rotation.y = K.PAD_SWING * padAngle(PAD_CYCLE - t);
         }
         R.hatchA = (R.hatchA || 0) + ((R.hatch > 0.25 ? 1 : 0) - (R.hatchA || 0)) * Math.min(1, dtReal * 12);
         for (const k of ['BIO_HATCH', 'BIO_HATCH_B']) if (N[k]) N[k].rotation.x = 0.7 * R.hatchA;
@@ -2307,17 +2505,20 @@ const TOUR = [
     { t: 'Three bays, each deeper than the last', x: 'Bulkheads split the body into recyclables at the front, organics in the middle and landfill and bulky at the rear. Each bay only fills to just below the belt, so the rear bays are deepest. Paddle drops land on the emptiest spot in their bay, and the tamper rolls along the open strip beside the belt and presses it down. Leaves and brush kept apart can go to compost instead of the landfill. Watch a tamp cycle now.', hl: ['Tamper', 'Bucket_Wall', 'Bay_'], act: () => { S.variant = 'A'; BINS.A.tamp.force = true; }, variant: 'A', cam: (X, hy, s) => [P(X - 12, hy + s * 4.6, 11.5), P(X - 5.8, hy, 1.4)] },
     { t: 'The driver\'s seat', x: 'First person, from the half-cab. The road ahead and the barrier gutter are in direct view through the windshield and chin window. The dash monitors show the head camera and the bucket camera live. Try steering with ◀ ▶.', camName: 'cab' },
     { t: 'Right shoulder, same truck', x: 'On the right side there is no wall, just a flat edge into gravel and dirt. The lance module swaps to the other corner: the side-shift parks the head 450 mm right, a fold-out verge wing with an auger reaches about a metre past the edge, and a caster plus LiDAR track the pavement edge.', hl: ['Verge', 'Auger', 'Edge_', 'Lance_Boom_R', 'BroomR', 'Wing'], mode: 'right', cam: (X, hy, s) => [P(X + 10.5, -5.2 + R.drift, 3.0), P(X + 4.6, 0.0 + R.drift, 0.2)] },
-    { t: 'Option B: swap trailers, keep going', x: 'For long corridors the ramp carries everything except hazmat and remains onto a short tilt-bed trailer with its own transfer belt and plow. Truck and trailer stay just under the 65 ft combination limit. When the trailer fills, the truck drops it at a staging pad and hooks a pre-staged empty one in about 5 minutes; a hauler tows the full one to the facility and tilts it to dump. Watch a swap now.', hl: ['Transfer', 'Trailer', 'Plow'], variant: 'B', act: () => { DUMP.resume = true; startDump(); }, cam: (X, hy, s) => [P(X - 26, hy + s * 9, 8), P(X - 11, hy, 1.6)] },
+    { t: 'Option B: swap trailers, keep going', x: 'For long corridors the ramp carries everything except hazmat and remains onto a short tilt-bed trailer with its own transfer belt and plow. Truck and trailer come out right at the 65 ft combination limit, about 19.9 m folded for travel. When the trailer fills, the truck drops it at a staging pad and hooks a pre-staged empty one in about 5 minutes; a hauler tows the full one to the facility and tilts it to dump. Watch a swap now.', hl: ['Transfer', 'Trailer', 'Plow'], variant: 'B', act: () => { DUMP.resume = true; startDump(); }, cam: (X, hy, s) => [P(X - 26, hy + s * 9, 8), P(X - 11, hy, 1.6)] },
     { t: 'Unload at the yard', x: 'At the maintenance yard the rear doors lift and the moving-slat floor walks the load out the back. The bulkheads hinge up one at a time, so each stream goes into its own roll-off bin, which the district\'s hauler already empties on a schedule. Watch it run.', hl: ['Bucket_Rear_Doors', 'Bucket_Floor'], variant: 'A', act: () => { if (BINS.A.vol < 0.4) { for (let i = 0; i < 40; i++) binDeposit(BINS.A, rnd(-8, -3.9), rnd(0.6, 2.6), 0.12); binSurface(BINS.A); } setTimeout(startDump, 700); }, cam: (X, hy, s) => [P(X - 19, hy + s * 6, 5), P(X - 7, hy, 1.6)] },
     { t: 'Battery-electric', x: 'No diesel anywhere. About 400 kWh in frame-mounted packs, e-axles on the rear tandem, drum motors in the belt head pulleys, electric drives on the reel and brooms, and a megawatt-class charge port on the cab. Slow stop-and-go shoulder work is ideal for regenerative braking. Watch the Battery gauge as you drive.', hl: ['Battery_Pack', 'E_Axle', 'Charge_Port', 'Power_Electronics', 'Belt_Electric', 'HV_Cable'], cam: (X, hy, s) => [P(X - 2, hy + s * 10, 2.6), P(X - 3.5, hy, 0.9)] },
     { t: 'Curves and ramps', x: 'On a curve, a rigid front end would swing off the edge or into the barrier. So the head and the short feeder belt slew together on a kingpin at the bumper, ±12°, dropping onto the main belt right over the pivot, while the side-shift trims ±300 mm and the lance trims a few degrees. That keeps the lance on the edge through curves down to about 55 m radius. Watch it slew; the plan-view tool below works it out for any radius.', hl: ['Conveyor_Tail', 'Tail_Wall', 'Slew', 'Head_Load_Wheel'], act: () => { FORCE.swing = 7; }, cam: (X, hy) => [P(X - 3, hy + 0.01, 21), P(X + 2.5, hy, 0)] },
     { t: 'Transit and safety', x: 'Between work sites, transit mode folds the lance tips up to vertical, swings the verge wing back, lifts the head 600 mm on its parallel links with the feeder tilting up behind it, and stops the intake. While working, a truck-mounted attenuator shadow truck with an arrow board follows the rig. That is the whole machine. The controls below let you try every part of it.', act: () => { setTransit(true); setTimeout(() => setTransit(false), 12000); }, cam: (X, hy, s) => [P(X + 11, hy + s * 6, 3.4), P(X + 2.6, hy, 1.3)] }
 ];
-let tourI = -1;
+let tourI = -1, pendingTour = -1;
 function startTour(i) {
     tourI = clamp(i, 0, TOUR.length - 1);
     const st = TOUR[tourI];
+    closePanels();
+    hideToast();
     $('tour').hidden = false;
+    $('tText').scrollTop = 0;
     $('tourOpen').hidden = true;
     $('tTitle').textContent = st.t;
     $('tText').textContent = st.x;
@@ -2333,15 +2534,29 @@ function startTour(i) {
     setTimeout(() => highlight(st.hl), 50);
     if (st.act) st.act();
 }
-function endTour() {
+// leave the tour without moving the camera (used when the visitor picks a camera themselves)
+function leaveTour() {
+    if (tourI < 0) return;
+    const hadFocus = $('tour').contains(document.activeElement);
     tourI = -1;
     $('tour').hidden = true;
     $('tourOpen').hidden = false;
     highlight(null);
     camState.tour = null;
+    if (hadFocus) $('tourOpen').querySelector('button').focus({ preventScroll: true });
+}
+function endTour() {
+    leaveTour();
     setCam('orbit', true);
     pressSeg(document.querySelector('[data-k=cam]'), 'orbit');
+    summarize();
 }
+// feature cards elsewhere on the page start a step; before the model is ready the step waits for it
+window.lancerTour = i => {
+    if (!ready) { pendingTour = i; return; }
+    startTour(i);
+    $('tNext').focus({ preventScroll: true });
+};
 $('tourOpen').addEventListener('click', () => startTour(0));
 $('tNext').addEventListener('click', () => tourI >= TOUR.length - 1 ? endTour() : startTour(tourI + 1));
 $('tPrev').addEventListener('click', () => startTour(tourI - 1));
@@ -2444,6 +2659,18 @@ if (CAPTURE) {
         api: { S, R, K, BINS, setCam, makeItem, camState, startTour: i => startTour(i), setVariant, setMode, applyQuality, applyConfig, P, filmWeather, debris, FORCE, project: (name, dx, dy, dz) => { const o = modelRoot && modelRoot.getObjectByName(name); if (!o) return null; const v = new THREE.Vector3(); o.getWorldPosition(v); v.x += dx || 0; v.y += dy || 0; v.z += dz || 0; v.project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; }, anchors: names => { const out = {}, bx = new THREE.Box3(), v = new THREE.Vector3(); for (const n of names) { const o = modelRoot && modelRoot.getObjectByName(n); if (!o) continue; bx.setFromObject(o); bx.getCenter(v); v.project(camera); out[n] = [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; } return out; }, projectP: (x, y, z) => { const v = P(x, y, z); v.project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; } }
     };
 }
+// a device that got Cinematic by default but cannot hold about 24 fps drops to Fast once, and says so;
+// a quality the visitor picked themselves is never overridden
+const PERF = { n: 0, t: 0, done: false };
+function perfWatch(dt) {
+    if (PERF.done || !ready || S.quality !== 'cinematic' || tourI >= 0) return;
+    if (store.get('quality')) { PERF.done = true; return; }
+    if (++PERF.n < 30) return;   // skip the first frames, which include shader compiles
+    PERF.t += dt;
+    if (PERF.n < 120) return;
+    PERF.done = true;
+    if (PERF.t / 90 > 1 / 24) { applyQuality('fast'); summarize(); toast('<b>Switched to Fast rendering</b> so the demo runs smoothly here. Cinematic is in the Camera panel.'); }
+}
 function loop() {
     requestAnimationFrame(loop);
     const dtReal = Math.min(0.05, clock.getDelta());
@@ -2457,6 +2684,7 @@ function loop() {
     updateRain(dtReal * (S.paused ? 0 : 1));
     if (S.quality === 'cinematic' && composer) composer.render(); else renderer.render(scene, camera);
     renderFeeds();
+    perfWatch(dtReal);
     hudT += dtReal;
     if (hudT > 0.15) { hudT = 0; hud(); }
 }
@@ -2483,7 +2711,7 @@ for (const seg of document.querySelectorAll('.seg[data-k]')) {
         if (k === 'variant') return setVariant(v);
         pressSeg(seg, v);
         if (k === 'preset') { S.preset = v; store.set('preset', v); applyConfig(true); }
-        else if (k === 'cam') { if (tourI >= 0) { $('tour').hidden = true; $('tourOpen').hidden = false; tourI = -1; highlight(null); } setCam(v, true); }
+        else if (k === 'cam') { leaveTour(); setCam(v, true); if (narrow()) closePanels(); }
         else if (k === 'ts') S.ts = +v;
         else if (k === 'quality') { applyQuality(v); store.set('quality', v); }
         else if (k === 'weather') { S.rain = v === 'rain'; rain.visible = S.rain; scene.background.copy(S.rain ? SKY_RAIN : SKY); scene.fog.color.copy(scene.background); scene.fog.far = S.rain ? 170 : 260; applyWet(); }
@@ -2520,8 +2748,8 @@ addEventListener('keydown', e => {
     if (!keyOk(e)) return;
     const k = KEYMAP[e.code];
     if (k) { IN[k] = true; if (e.code.startsWith('Arrow')) e.preventDefault(); }
-    if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) { const i = (CAMS.indexOf(S.cam) + 1) % CAMS.length; pressSeg(document.querySelector('[data-k=cam]'), CAMS[i]); setCam(CAMS[i], true); onChange('cam', CAMS[i]); }
-    if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey) startTour(0);
+    if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) { leaveTour(); const i = (CAMS.indexOf(S.cam) + 1) % CAMS.length; pressSeg(document.querySelector('[data-k=cam]'), CAMS[i]); setCam(CAMS[i], true); onChange('cam', CAMS[i]); }
+    if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && tourI < 0) startTour(0);
     if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); togglePause(); }
     if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey) toggleFull();
 });
@@ -2530,6 +2758,7 @@ addEventListener('blur', () => { for (const k in IN) IN[k] = false; });
 
 // ---------- overlay controls: panels, live summaries, and a toast that says what to watch after each change
 const PANELS = ['pScn', 'pView', 'pDrive', 'pStats'];
+const narrow = () => stage.clientWidth <= 700;
 function openPanel(id) {
     for (const p of PANELS) {
         const on = p === id && $(p).hidden;
@@ -2539,14 +2768,31 @@ function openPanel(id) {
     }
 }
 function closePanels() { for (const p of PANELS) { $(p).hidden = true; const t = document.querySelector(`.dock .tab[data-panel=${p}]`); if (t) t.setAttribute('aria-expanded', 'false'); } }
-for (const t of document.querySelectorAll('.dock .tab[data-panel]')) t.addEventListener('click', () => openPanel(t.dataset.panel));
+for (const t of document.querySelectorAll('.dock .tab[data-panel]')) t.addEventListener('click', e => {
+    openPanel(t.dataset.panel);
+    // panels sit before the dock in the page, so a keyboard user is taken into the one they opened
+    const p = $(t.dataset.panel);
+    if (e.detail === 0 && !p.hidden) { const f = p.querySelector('button, input'); if (f) f.focus({ preventScroll: true }); }
+});
 $('tourOpen').addEventListener('click', closePanels, true);
 document.addEventListener('pointerdown', e => {
     if (e.target.closest('.panel, .dock, .toast')) return;
     // a tap on the 3D view closes panels so the truck is visible again, except Stats, which stays open to watch
     for (const p of ['pScn', 'pView', 'pDrive']) if (!$(p).hidden) closePanels();
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') { closePanels(); hideToast(); } });
+// Escape steps back one layer: an open panel (focus returns to its tab), then a toast, then the tour
+addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const open = PANELS.find(p => !$(p).hidden);
+    if (open) {
+        const back = $(open).contains(document.activeElement);
+        closePanels();
+        if (back) document.querySelector(`.dock .tab[data-panel=${open}]`).focus({ preventScroll: true });
+    } else if (!$('toast').hidden) hideToast();
+    else if (tourI >= 0) endTour();
+});
+// keep panels, the tour card and the cab monitors just above the dock, however many rows it wraps to
+new ResizeObserver(() => stage.style.setProperty('--dockH', `${$('dock').offsetHeight}px`)).observe($('dock'));
 const LABEL = {
     mode: { left: 'Median', right: 'Right edge' }, preset: { light: 'Leaves', litter: 'Litter', mixed: 'Mixed', storm: 'Storm' },
     cam: { orbit: 'Orbit', chase: 'Chase', cab: 'Cab', lance: 'Head', side: 'Side', bucket: 'Bins', top: 'Top', showcase: 'Showcase' }
@@ -2568,13 +2814,34 @@ function toast(html, act, ms) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 6500);
 }
+// a toast stays while the pointer or keyboard focus is on it, so its button never vanishes mid-reach
+for (const [ev, hold] of [['pointerenter', true], ['focusin', true], ['pointerleave', false], ['focusout', false]])
+    $('toast').addEventListener(ev, () => { clearTimeout(toastTimer); if (!hold) toastTimer = setTimeout(hideToast, 3000); });
 $('toastX').addEventListener('click', hideToast);
-$('toastGo').addEventListener('click', () => { if (toastAct) toastAct.run(); hideToast(); });
-function look(cam) { return () => { pressSeg(document.querySelector('[data-k=cam]'), cam); setCam(cam, true); summarize(); }; }
+$('toastGo').addEventListener('click', () => { const a = toastAct; hideToast(); if (a) a.run(); });
+function look(cam) { return () => { if (cam !== 'tour') leaveTour(); pressSeg(document.querySelector('[data-k=cam]'), cam); setCam(cam, true); summarize(); }; }
 const show = (label, cam) => ({ label, run: look(cam) });
+// first visit: once the demo fills the middle of the screen, say that it is live and offer the tour
+function introHint() {
+    if (CAPTURE || store.get('hinted')) return;
+    const t = setInterval(() => {
+        if (tourI >= 0) { clearInterval(t); return; }
+        const r = stage.getBoundingClientRect();
+        if (r.top > innerHeight * 0.5 || r.bottom < innerHeight * 0.5) return;
+        clearInterval(t);
+        store.set('hinted', '1');
+        setTimeout(() => {
+            if (tourI < 0 && $('toast').hidden) toast('<b>This truck is live.</b> It drives and collects on its own. Drag to look around, use the bar below to change things, or take the guided tour.',
+                { label: 'Start the tour', run: () => { startTour(0); $('tNext').focus({ preventScroll: true }); } }, 12000);
+        }, 1200);
+    }, 500);
+}
 // each change says what just happened and, where it helps, offers the camera that shows it
 function onChange(k, v) {
     summarize();
+    stage.classList.toggle('manual', !S.assist);
+    // the tour narrates its own changes, so its scenario switches do not raise toasts on top of it
+    if (tourI >= 0) return;
     const T = {
         mode: v === 'left' ? ['<b>Median barrier.</b> The lance rides the wall on tilted rollers and its broom cleans the gutter.', show('Look at the head', 'lance')]
             : ['<b>Open right edge.</b> The lance swaps for a verge wing and an auger that pull debris off the dirt edge.', show('Look at the head', 'lance')],
@@ -2584,7 +2851,7 @@ function onChange(k, v) {
         weather: v === 'rain' ? ['<b>Rain.</b> Wet road, so an item on the shoulder has less grip. The tip bar still pushes high enough to tip, not slide, a water heater.', show('Look at the head', 'lance')]
             : '<b>Overcast and dry.</b> Normal grip on the shoulder.',
         transit: v ? '<b>Transit mode.</b> Lance folds up, head lifts 600 mm, intake off. Cruise goes up to 55 mph.' : '<b>Back to work.</b> Lance down, head floating on the edge, intake on.',
-        steer: v === 'manual' ? '<b>Manual.</b> You hold the line with <b>A</b> and <b>D</b>. Watch the barrier gap meter top right.' : '<b>Edge-follow assist.</b> The head tracks the edge on its own.',
+        steer: v === 'manual' ? '<b>Manual.</b> You hold the line with <b>A</b> and <b>D</b> or the ◀ ▶ pad. Watch the barrier gap meter.' : '<b>Edge-follow assist.</b> The head tracks the edge on its own.',
         ts: +v > 1 ? `<b>${v}x time.</b> Good for watching bays fill and the battery drain.` : null,
         quality: v === 'cinematic' ? '<b>Cinematic.</b> Soft shadows, reflections and bloom. Switch back to Fast if it stutters.' : null
     }[k];
@@ -2598,6 +2865,9 @@ $('dropSeg').addEventListener('click', e => {
     const kind = b.dataset.drop, lip = R.x + K.LIP;
     const y = kind === 'tank20' ? 1.9 : (pickSpan()[0] + pickSpan()[1]) / 2;
     makeItem(kind, lip + (kind === 'tank20' ? 14 : 6), y);
+    // the truck has to be rolling with its head down for the drop to show anything
+    if (S.paused) togglePause();
+    if (S.transit) setTransit(false);
     if (S.target < 3) { S.target = 6; syncSpeed(); }
     closePanels();
     const what = {
@@ -2620,13 +2890,16 @@ $('fsBtn').addEventListener('click', toggleFull);
 document.addEventListener('fullscreenchange', () => { $('fsBtn').setAttribute('aria-pressed', String(!!document.fullscreenElement)); });
 if (!document.fullscreenEnabled) $('fsBtn').hidden = true;
 // live events: when something worth seeing starts and the camera is far away, offer to look
-let lastTip = '', lastItems = 0;
+let lastTip = '', lastItems = 0, tipToastAt = -1e9;
 setInterval(() => {
     if (!ready) return;
     summarize();
     const tw = R.tipWhy || '';
-    if (tw.startsWith('Tip bar pushing') && !lastTip.startsWith('Tip bar pushing') && S.cam !== 'lance' && tourI < 0 && $('toast').hidden)
+    // at most one tip bar alert a minute, so a busy stretch does not stack them up
+    if (tw.startsWith('Tip bar pushing') && !lastTip.startsWith('Tip bar pushing') && S.cam !== 'lance' && tourI < 0 && $('toast').hidden && performance.now() - tipToastAt > 60000) {
+        tipToastAt = performance.now();
         toast('<b>Tip bar engaged.</b> ' + tw.replace('Tip bar ', '') + '.', show('Watch it', 'lance'), 5000);
+    }
     lastTip = tw;
     if (R.items > lastItems && !$('pStats').hidden) { const c = $('sItems').closest('.stat'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
     lastItems = R.items;
@@ -2640,6 +2913,12 @@ setInterval(() => {
     pressSeg(document.querySelector('[data-k=quality]'), S.quality);
 }
 
+}
+</script>
+<script type="module">
+// page parts that do not need three.js, kept in their own script so they work even when the 3D demo cannot load
+{
+const $ = id => document.getElementById(id);
 // ---------- feature cards: each one opens its tour step
 const FEATS = [
     [1, 'The lance', 'Boom with a gutter broom and its own caster reaches the edge first.'],
@@ -2659,12 +2938,15 @@ const FEATS = [
     [15, 'Transit fold', 'Lance tips fold up, wing folds, head lifts 600 mm for travel.']
 ];
 $('featGrid').innerHTML = FEATS.map(([i, t, x]) => `<div class="feat"><h3>${t}</h3><p>${x}</p><button data-step="${i}">Show me</button></div>`).join('');
-document.querySelectorAll('.showme').forEach(b => b.addEventListener('click', () => { $('demo').scrollIntoView({ behavior: 'smooth', block: 'start' }); startTour(+b.dataset.step); }));
+// the demo script exposes lancerTour once it runs; without WebGL the button still scrolls to the demo's fallback
+function showStep(i) {
+    $('demo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (window.lancerTour) window.lancerTour(i);
+}
+document.querySelectorAll('.showme').forEach(b => b.addEventListener('click', () => showStep(+b.dataset.step)));
 $('featGrid').addEventListener('click', e => {
     const b = e.target.closest('button[data-step]');
-    if (!b) return;
-    $('demo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    startTour(+b.dataset.step);
+    if (b) showStep(+b.dataset.step);
 });
 
 // ---------- curve geometry tool (truck frame: origin at the rear tandem, x forward, y toward the edge)
@@ -2775,7 +3057,7 @@ const SHOTS = [
     ['transfer_closeup.jpg', 'The hand-off: the feeder drops onto the fixed main belt right over the bumper kingpin.'],
     ['transit_closeup.jpg', 'Transit: the parallel links lift the head 600 mm and the feeder tilts up about its own head pulley.'],
     ['laydown_closeup.jpg', 'Belt foot from above the barrier: the yellow lay-down bar, the red overheight light curtain and the first gas-strut hold-down roller.'],
-    ['variantB_trailer.jpg', 'Option B: a short swap trailer with its own transfer belt and plow, sized to keep the rig just under 65 ft in transit.'],
+    ['variantB_trailer.jpg', 'Option B: a short swap trailer with its own transfer belt and plow, sized to bring the rig to about 65 ft in transit.'],
     ['right_hero.jpg', 'Right shoulder: head side-shifted to the pavement edge with the verge module.'],
     ['right_verge_closeup.jpg', 'Verge module: fold-out wing, auger, edge-tracking wheel and broom.'],
     ['right_plan.jpg', 'Right shoulder plan view: the wing reaches about a metre onto the gravel.']
