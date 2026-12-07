@@ -161,6 +161,37 @@ footer { background: var(--night); color: #c3cbc5; padding: 40px var(--pad); }
 footer a { color: #e9eee9; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; font-size: 15px; }
 
+/* holo-GIF demo */
+.gif { background: var(--night); color: #e9eee9; border-radius: 12px; padding: clamp(16px, 2.5vw, 28px); margin-top: 28px; }
+.gif h3 { margin: 0; color: #fff; }
+.gif-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.gif button { color: #e9eee9; border-color: #2f3732; background: #111612; }
+.gif button:hover { border-color: #9fb3a6; }
+.seg button[aria-selected=true] { background: var(--laser); color: #04130a; border-color: var(--laser); }
+.gif-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.gif-stage svg { display: block; width: 100%; height: auto; border-radius: 8px; background: #050806; }
+.gif-side { display: flex; flex-direction: column; gap: 14px; }
+.gif-read b { display: block; font: 700 26px/1.1 var(--head); color: var(--laser); }
+.gif-read span { font-size: 15px; color: #a3aba5; }
+.gif-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gif-strip button { padding: 4px; min-height: 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; }
+.gif-strip button[aria-current=true] { border-color: var(--laser); box-shadow: inset 0 0 0 1px var(--laser); }
+.gif-strip svg { width: 100%; height: auto; display: block; }
+.gif-ctrl { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; }
+.gif-ctrl button { padding: 0; font-size: 20px; }
+.gif-ctrl .play { font-size: 15px; }
+.gif-fps { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.5em; align-items: center; gap: 10px; font-size: 15px; }
+.gif-fps b { font: 700 15px var(--head); text-align: right; white-space: nowrap; }
+.gif-fps input { accent-color: var(--laser); width: 100%; min-height: 44px; }
+.gif-fade { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 44px; cursor: pointer; }
+.gif-fade input { width: 20px; height: 20px; accent-color: var(--laser); }
+.gif-note { font-size: 14px; color: #a3aba5; margin: 0; }
+.gif-code { background: #0d110e; border-color: #222a25; color: #cfe8d6; margin-top: 16px; }
+.gif .small { color: #a3aba5; margin: 10px 0 0; }
+.pose { transition: opacity var(--fade, 0.25s) ease; }
+.cone { transition: opacity var(--fade, 0.25s) ease; }
+@media (max-width: 900px) { .gif-body { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
     .phases { grid-template-columns: minmax(0, 1fr); }
     .intro .wrap { grid-template-columns: minmax(0, 1fr); }
@@ -667,6 +698,48 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
         </div>
     </div>
 
+    <div class="gif" id="gifDemo">
+        <div class="gif-head">
+            <h3>See a holo-GIF play</h3>
+            <div class="seg" role="tablist" aria-label="Example animation">
+                <button type="button" role="tab" data-ex="gear" aria-selected="true">Gear advancing</button>
+                <button type="button" role="tab" data-ex="lid" aria-selected="false">Lid opening</button>
+                <button type="button" role="tab" data-ex="explode" aria-selected="false">Exploded view</button>
+            </div>
+        </div>
+        <div class="gif-body">
+            <div class="gif-stage">
+                <svg id="gifSvg" viewBox="0 0 640 400" role="img" aria-label="Simulated playback: four diodes at different angles light the plate in turn, and the hologram shows a different pose for each one"></svg>
+            </div>
+            <div class="gif-side">
+                <div class="gif-read" aria-live="polite"><b id="gifDiode">Diode 1 on</b><span id="gifPose">Pose 1 of 4</span></div>
+                <div class="gif-strip" id="gifStrip"></div>
+                <div class="gif-ctrl">
+                    <button type="button" id="gifPrev" aria-label="Previous frame">‹</button>
+                    <button type="button" id="gifPlay" class="play">Pause</button>
+                    <button type="button" id="gifNext" aria-label="Next frame">›</button>
+                </div>
+                <label class="gif-fps" for="gifFps"><span>Speed</span><input id="gifFps" type="range" min="1" max="12" step="1" value="4"><b id="gifFpsOut">4 fps</b></label>
+                <label class="gif-fade"><input id="gifFade" type="checkbox" checked> Fade between frames (PWM)</label>
+                <p class="gif-note" id="gifNote"></p>
+            </div>
+        </div>
+        <pre class="gif-code"><code>// Arduino: one diode per recorded reference angle
+const int diode[] = {3, 5, 6, 9};          // PWM pins
+const int order[] = {0, 1, 2, 3};          // or {0,1,2,3,2,1} to ping-pong
+void loop() {
+    for (int i = 0; i &lt; 4; i++) {
+        for (int b = 0; b &lt;= 255; b += 5) {  // fade next in, last out
+            analogWrite(diode[order[i]], b);
+            analogWrite(diode[order[(i + 3) % 4]], 255 - b);
+            delay(2);
+        }
+        delay(200);                         // hold: ~4 fps
+    }
+}</code></pre>
+        <p class="small">Simulated playback of a 4-exposure plate. On the real plate each frame is dimmer (about 1/N²), and only the diode at the recorded angle brings its pose back.</p>
+    </div>
+
     <h3 style="margin-top:36px">B. Build the stereogram printer</h3>
     <div class="cols">
         <div>
@@ -864,6 +937,160 @@ run_print.py  → shows each exposure on the LCD and drives the slit and shutter
         calc();
     });
     calc();
+}
+</script>
+<script>
+{
+    const root = document.getElementById('gifDemo');
+    const svg = document.getElementById('gifSvg');
+    const strip = document.getElementById('gifStrip');
+    const playBtn = document.getElementById('gifPlay');
+    const fps = document.getElementById('gifFps');
+    const fpsOut = document.getElementById('gifFpsOut');
+    const fade = document.getElementById('gifFade');
+    const outDiode = document.getElementById('gifDiode');
+    const outPose = document.getElementById('gifPose');
+    const note = document.getElementById('gifNote');
+    const G = '#39e46a';
+    const N = 4;
+
+    // gear outline: 12 teeth, so one tooth pitch is 30 degrees
+    const gearPath = (cx, cy, rOut, rIn, teeth) => {
+        let d = '';
+        const step = Math.PI * 2 / teeth;
+        for (let i = 0; i < teeth; i++) {
+            const a = i * step;
+            const pts = [[a, rIn], [a + step * 0.15, rOut], [a + step * 0.45, rOut], [a + step * 0.6, rIn]];
+            pts.forEach((p, j) => { d += (i === 0 && j === 0 ? 'M' : 'L') + (cx + Math.cos(p[0]) * p[1]).toFixed(1) + ',' + (cy + Math.sin(p[0]) * p[1]).toFixed(1); });
+        }
+        return d + 'Z';
+    };
+    const line = 'fill="none" stroke="' + G + '" stroke-width="2.5" stroke-linejoin="round"';
+    const halo = 'fill="none" stroke="' + G + '" stroke-opacity="0.25" stroke-width="7" stroke-linejoin="round"';
+    const twice = d => '<path d="' + d + '" ' + halo + '/><path d="' + d + '" ' + line + '/>';
+    const rect = (x, y, w, h) => 'M' + x + ',' + y + 'h' + w + 'v' + h + 'h' + (-w) + 'Z';
+    const housing = (cx, cy) => twice(rect(cx - 70, cy - 70, 140, 140)) + [[-52, -52], [52, -52], [-52, 52], [52, 52]].map(p => '<circle cx="' + (cx + p[0]) + '" cy="' + (cy + p[1]) + '" r="6" ' + line + '/>').join('');
+
+    const examples = {
+        gear: {
+            order: [0, 1, 2, 3],
+            note: 'Four exposures, the gear turned 7.5° between each. Four steps make one tooth, so the loop runs forever without a jump.',
+            draw: (i, cx, cy) => housing(cx, cy) + '<g transform="rotate(' + (i * 7.5) + ' ' + cx + ' ' + cy + ')">' + twice(gearPath(cx, cy, 50, 40, 12)) + '<circle cx="' + cx + '" cy="' + cy + '" r="14" ' + line + '/><path d="M' + cx + ',' + (cy - 14) + 'v-22" ' + line + '/></g>'
+        },
+        lid: {
+            order: [0, 1, 2, 3, 2, 1],
+            note: 'Four exposures, the lid propped 0°, 25°, 50° and 75°. Played as a ping-pong (1-2-3-4-3-2) so it opens and closes.',
+            draw: (i, cx, cy0) => {
+                const cy = cy0 + 40;
+                const a = i * 25;
+                const hx = cx - 70, hy = cy - 40;
+                const rad = a * Math.PI / 180;
+                const ex = hx + Math.cos(rad) * 140, ey = hy - Math.sin(rad) * 140;
+                const tx = Math.sin(rad) * 14, ty = Math.cos(rad) * 14;
+                const lid = 'M' + hx + ',' + hy + 'L' + ex.toFixed(1) + ',' + ey.toFixed(1) + 'L' + (ex - tx).toFixed(1) + ',' + (ey - ty).toFixed(1) + 'L' + (hx - tx).toFixed(1) + ',' + (hy - ty).toFixed(1) + 'Z';
+                return twice(rect(cx - 70, cy - 40, 140, 100)) + twice(gearPath(cx, cy + 10, 30, 23, 10)) + twice(lid) + '<circle cx="' + hx + '" cy="' + hy + '" r="5" ' + line + '/>';
+            }
+        },
+        explode: {
+            order: [0, 1, 2, 3, 2, 1],
+            note: 'Four exposures, the cover and bolts slid out a few mm more each time. Ping-pong playback assembles and explodes it.',
+            draw: (i, cx, cy) => {
+                const o = i * 14;
+                const bolts = [[-52, -52], [52, -52], [-52, 52], [52, 52]].map(p => {
+                    const bx = cx + p[0] * (1 + i * 0.28), by = cy + p[1] * (1 + i * 0.28) - o;
+                    return '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="6" ' + line + '/>';
+                }).join('');
+                return twice(rect(cx - 70, cy - 70 + o, 140, 140)) + twice(gearPath(cx, cy + o, 40, 32, 12)) + twice(rect(cx - 62, cy - 62 - o * 1.6, 124, 18)) + bolts;
+            }
+        }
+    };
+
+    // the rig: four diodes along an arc below the plate, each at its own reference angle
+    const plate = { x: 300, y: 50, w: 300, h: 300 };
+    const pc = { x: plate.x + plate.w / 2, y: plate.y + plate.h / 2 };
+    const diodes = [[130, 70], [80, 160], [80, 250], [130, 340]].map(p => ({ x: p[0], y: p[1] }));
+
+    let ex = 'gear';
+    let step = 0;
+    let timer = null;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let playing = !reduce;
+
+    const build = () => {
+        const e = examples[ex];
+        let s = '<defs><linearGradient id="plateG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16251b"/><stop offset="1" stop-color="#0b120d"/></linearGradient></defs>';
+        s += diodes.map((d, k) => '<polygon class="cone" data-k="' + k + '" points="' + d.x.toFixed(1) + ',' + d.y.toFixed(1) + ' ' + plate.x + ',' + plate.y + ' ' + plate.x + ',' + (plate.y + plate.h) + ' ' + (plate.x + plate.w) + ',' + (plate.y + plate.h) + '" fill="' + G + '" opacity="0"/>').join('');
+        s += '<rect x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="4" fill="url(#plateG)" fill-opacity="0.82" stroke="#3b4a40"/>';
+        s += '<rect x="' + (plate.x + 8) + '" y="' + (plate.y + 8) + '" width="' + (plate.w - 16) + '" height="' + (plate.h - 16) + '" fill="none" stroke="#24302a" stroke-dasharray="3 6"/>';
+        s += '<rect id="gifGlow" x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="4" fill="' + G + '" opacity="0.06"/>';
+        for (let i = 0; i < N; i++) s += '<g class="pose" data-i="' + i + '" opacity="0"><g transform="translate(' + pc.x + ' ' + pc.y + ') scale(0.8) translate(' + (-pc.x) + ' ' + (-pc.y) + ')">' + e.draw(i, pc.x, pc.y) + '</g></g>';
+        s += diodes.map((d, k) => '<g class="diode" data-k="' + k + '"><circle cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="15" fill="#1d2420" stroke="#4a564f" stroke-width="2"/><text x="' + d.x.toFixed(1) + '" y="' + (d.y + 7).toFixed(1) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="20" fill="#a3aba5">' + (k + 1) + '</text></g>').join('');
+        s += '<text x="' + (plate.x + plate.w) + '" y="' + (plate.y + plate.h + 32) + '" text-anchor="end" font-family="Archivo, sans-serif" font-size="20" fill="#7f8a84">Exposed plate</text><text x="80" y="390" font-family="Archivo, sans-serif" font-size="20" fill="#7f8a84">Diodes at the recorded angles</text>';
+        svg.innerHTML = s;
+        strip.innerHTML = [0, 1, 2, 3].map(i => '<button type="button" data-i="' + i + '" aria-label="Show pose ' + (i + 1) + '"><svg viewBox="60 20 380 380" aria-hidden="true">' + e.draw(i, 250, 210) + '</svg><span>D' + (i + 1) + '</span></button>').join('');
+        note.textContent = e.note;
+        root.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ex === ex)));
+        step = 0;
+        show();
+    };
+
+    const show = () => {
+        const e = examples[ex];
+        const i = e.order[step % e.order.length];
+        const per = 1 / Number(fps.value);
+        root.style.setProperty('--fade', fade.checked ? Math.min(0.45, per * 0.6).toFixed(2) + 's' : '0s');
+        svg.querySelectorAll('.pose').forEach(g => { g.setAttribute('opacity', g.dataset.i === String(i) ? '1' : '0'); });
+        svg.querySelectorAll('.cone').forEach(c => { c.setAttribute('opacity', c.dataset.k === String(i) ? '0.16' : '0'); });
+        svg.querySelectorAll('.diode').forEach(d => {
+            const on = d.dataset.k === String(i);
+            d.querySelector('circle').setAttribute('fill', on ? G : '#1d2420');
+            d.querySelector('circle').setAttribute('stroke', on ? '#d9ffe4' : '#4a564f');
+            d.querySelector('text').setAttribute('fill', on ? '#04130a' : '#a3aba5');
+        });
+        strip.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.i === String(i))));
+        outDiode.textContent = 'Diode ' + (i + 1) + ' on';
+        outPose.textContent = 'Pose ' + (i + 1) + ' of ' + N + (e.order.length > N ? ' · ping-pong' : ' · loop');
+    };
+
+    const schedule = () => {
+        clearInterval(timer);
+        timer = null;
+        if (playing) timer = setInterval(() => { step = (step + 1) % examples[ex].order.length; show(); }, 1000 / Number(fps.value));
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+    };
+
+    root.querySelector('.seg').addEventListener('click', ev => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        ex = b.dataset.ex;
+        build();
+        schedule();
+    });
+    strip.addEventListener('click', ev => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        playing = false;
+        step = examples[ex].order.indexOf(Number(b.dataset.i));
+        show();
+        schedule();
+    });
+    playBtn.addEventListener('click', () => { playing = !playing; schedule(); });
+    document.getElementById('gifPrev').addEventListener('click', () => { playing = false; const n = examples[ex].order.length; step = (step + n - 1) % n; show(); schedule(); });
+    document.getElementById('gifNext').addEventListener('click', () => { playing = false; step = (step + 1) % examples[ex].order.length; show(); schedule(); });
+    fps.addEventListener('input', () => { fpsOut.textContent = fps.value + ' fps'; show(); schedule(); });
+    fade.addEventListener('change', show);
+
+    // only run the timer while the demo is on screen
+    const io = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+            if (en.isIntersecting) schedule();
+            else { clearInterval(timer); timer = null; }
+        });
+    });
+    io.observe(root);
+
+    build();
+    schedule();
 }
 </script>
 </body>
