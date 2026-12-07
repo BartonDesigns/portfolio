@@ -58,6 +58,8 @@ code { font-family: var(--head); font-size: 0.9em; overflow-wrap: anywhere; }
 .mute { color: var(--mute); }
 .small { font-size: 14px; color: var(--mute); }
 .scroll { overflow-x: auto; }
+pre { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
+pre code { overflow-wrap: normal; font-size: 14px; }
 .nw { white-space: nowrap; }
 
 /* site bar */
@@ -182,7 +184,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#phases">Phases</a><a href="#table">Table</a><a href="#laser">Laser</a><a href="#layout">Layout</a><a href="#film">Film</a><a href="#exposure">Exposure</a><a href="#procedure">Procedure</a><a href="#trouble">Fixes</a><a href="#parts">Parts</a><a href="#safety">Safety</a><a href="#video">Video</a>
+        <a href="#phases">Phases</a><a href="#table">Table</a><a href="#laser">Laser</a><a href="#layout">Layout</a><a href="#film">Film</a><a href="#exposure">Exposure</a><a href="#procedure">Procedure</a><a href="#trouble">Fixes</a><a href="#parts">Parts</a><a href="#safety">Safety</a><a href="#video">Motion</a>
     </nav>
 </header>
 
@@ -190,7 +192,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
     <div>
     <div class="kicker">Lab build by Josh Barton · DIY holography</div>
     <h1>Record a green laser hologram you can hold</h1>
-    <p class="lede">A step-by-step guide to building an affordable, high-quality holography rig at home. The first target is an H1 transmission master: a sheet of film that, lit by a 532 nm laser, rebuilds a machined part in full 3D, with real depth and parallax. Then it grows toward white-light copies and holograms that move.</p>
+    <p class="lede">A step-by-step guide to building an affordable, high-quality holography rig at home. The first target is an H1 transmission master: a sheet of film that, lit by a 532 nm laser, rebuilds a machined part in full 3D, with real depth and parallax. Then it grows toward white-light copies and holograms that move, from a light-switched holo-GIF to a stereogram printer that plays your own animation.</p>
     </div>
     <div class="figs">
         <div><b>532 nm</b><span>green single-frequency laser for the final look</span></div>
@@ -618,32 +620,143 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
 
 <section class="band" id="video"><div class="wrap">
     <h2>Make holograms that move</h2>
-    <p>A single hologram can't play video. These are the honest options, from most to least practical for this rig.</p>
+    <p>A finished hologram is a still object. It shows motion in one of three ways, and every option below is one of them.</p>
+    <div class="phases">
+        <div class="phase"><h3>Position = time</h3><p class="mute" style="margin:0">Different strips hold different frames. Walking past, turning the plate or spinning a cylinder plays them. This is the stereogram family.</p></div>
+        <div class="phase"><h3>Light = time</h3><p class="mute" style="margin:0">Several holograms share one emulsion, each recorded at a different reference angle. Switching which light is on swaps the frame. A real holo-GIF, a few frames long.</p></div>
+        <div class="phase"><h3>Recompute = time</h3><p class="mute" style="margin:0">A phase spatial light modulator rebuilds the wavefront 60 times a second. True holographic video, but small and costly.</p></div>
+    </div>
+    <div class="note"><p><strong>For an animator:</strong> in a stereogram the camera track and the timeline are the same axis. Frame 40 is both 40% through the animation and the view from 40% along the plate. Design for it like a zoetrope.</p></div>
+
+    <h3>Options at a glance</h3>
     <div class="scroll"><table class="stack">
-        <thead><tr><th>Path</th><th>True hologram?</th><th>Motion</th><th>DIY</th><th>Fit</th></tr></thead>
+        <thead><tr><th>Method</th><th>What you get</th><th>True hologram?</th><th>Frames</th><th>Extra cost</th><th>Difficulty</th></tr></thead>
         <tbody>
-            <tr><td><strong>Holographic stereogram</strong></td><td>Yes</td><td>Frames from a video or animation play as you walk past</td><td>High: same table + an LCD + a moving slit</td><td class="ok">Best next step</td></tr>
-            <tr><td>Digital holography capture</td><td>Yes, as data</td><td>At camera frame rate</td><td>Medium: bare camera sensor + FFT code</td><td>Captures true 3D</td></tr>
-            <tr><td>Computer-generated holography on an SLM</td><td>Yes</td><td>Real time</td><td>Medium-hard; image ~1–2 cm, narrow view</td><td>R&amp;D track</td></tr>
-            <tr><td>Light-field or volumetric display</td><td>No</td><td>Yes</td><td>Buy, or hard build</td><td>Display for captured 3D</td></tr>
-            <tr><td>Pepper's ghost, phone pyramid, fan</td><td>No, 2D images</td><td>Yes</td><td>Easy</td><td>Not true 3D</td></tr>
+            <tr><td><strong>A. Holo-GIF</strong> (angle-multiplexed)</td><td>The real gearbox changes pose as lights switch, looping</td><td>Yes</td><td>2–5</td><td class="nw">~$60–200</td><td>Low, 1–3 weekends</td></tr>
+            <tr><td><strong>B. Stereogram printer</strong> (H1 → rainbow or reflection H2)</td><td>Walk past a white-light hologram and a 3D animation plays</td><td>Yes</td><td>60–300</td><td class="nw">~$200–500</td><td>Medium, 1–3 months</td></tr>
+            <tr><td>C. One-step hogel printer</td><td>Same as B, white-light, no H2 step</td><td>Yes</td><td>20–50 views per hogel</td><td class="nw">DIY ~$400–900</td><td>High</td></tr>
+            <tr><td>D. Cylindrical multiplex</td><td>360° moving hologram around a clear bulb</td><td>Yes</td><td>~360–1,080</td><td class="nw">~$300–800</td><td>Medium-high, after B</td></tr>
+            <tr><td>E. SLM live holography</td><td>Live holographic video, ~1–2 cm, narrow view</td><td>Yes</td><td>Real time</td><td class="nw">~$1,500–20,000</td><td>High, R&amp;D</td></tr>
+            <tr><td>F. Looking Glass preview</td><td>Glasses-free 3D preview of your frame sets</td><td>No</td><td>Live</td><td class="nw">$199–3,000</td><td>Low</td></tr>
+            <tr><td>G. Pepper's ghost, LED fan, pyramid</td><td>2D video that seems to float</td><td>No</td><td>Live</td><td class="nw">$30–300</td><td>Low</td></tr>
         </tbody>
     </table></div>
+    <p class="small">Do A first: it's a weekend on the table you already built, and your first motion is a real hologram of a real object. Then build B. C, D and E are later tracks; F is a preview screen for B, since it takes the same renders.</p>
+
     <div class="cols" style="margin-top:28px">
         <div>
-            <h3>The stereogram printer</h3>
+            <h3>A. Record a holo-GIF</h3>
+            <p>Thick emulsions are <strong>Bragg selective</strong>: a hologram recorded at one reference angle mostly goes dark when lit from a different one. So one plate can hold several frames.</p>
             <ol>
-                <li><strong>Source:</strong> film an object on a turntable, or render 60–300 frames of a 3D animation from a camera moving on a track or orbit.</li>
-                <li><strong>Print:</strong> show each frame on an LCD lit by the laser. A narrow slit in front of the film exposes one strip per frame. Step the slit, show the next frame, repeat, with a stepper, an Arduino and a laptop.</li>
-                <li><strong>Result:</strong> one hologram where moving your head plays the animation in 3D. Wrap the film into a cylinder for a 360° version.</li>
-                <li><strong>Upgrade:</strong> transfer it to a rainbow or reflection H2 so it plays under ordinary white light.</li>
+                <li>Set up the normal H1 layout. Put the reference mirror on a rotation mount with hard stops (a lazy-susan bearing and two pins) for 2–5 repeatable positions, at least <strong>10–15° apart</strong>.</li>
+                <li>For each frame: pose the object (turn a gear, open a hinge, move a part 2–5 mm), move the mirror to the next stop, settle 2+ minutes, expose.</li>
+                <li>Start each frame at about <strong>1/N</strong> of a single-exposure dose (N frames). Later frames often need a little more. Shoot a test strip per frame count.</li>
+                <li>Process as normal. Each frame is dimmer, roughly by 1/N², so 3–4 frames is the bright limit.</li>
             </ol>
+            <p class="small">Animate small, readable mechanical moves: a gear tooth advancing, a lid opening in three steps, a part exploding outward a few mm a frame. Clamp or glue every posed part; clay creeps.</p>
         </div>
         <div class="panel">
-            <h3>After the first H1</h3>
-            <p><strong>H2 transfer:</strong> light the H1 from the other side so it projects a real image, put new film where that image forms, and add a fresh reference beam. Mask the H1 to a slit for a rainbow hologram that plays in white light, or bring the reference in from behind for a reflection hologram.</p>
-            <p><strong>Denisyuk reflection:</strong> spread the laser straight through the film onto an object right behind it. No splitter, very forgiving, white-light viewable. A good Phase 1 warm-up and a nice gift.</p>
+            <h3>Play it back with an Arduino</h3>
+            <ul>
+                <li>One cheap <strong>520 nm diode module per frame</strong> (~$10–30 each), each with a small negative lens to spread it over the plate, mounted at the recorded angles.</li>
+                <li>Playback doesn't need long coherence, so multi-mode diodes are fine. 520 vs 532 nm shifts the image slightly; for a perfect match use the recording laser and a servo-flipped mirror per angle.</li>
+                <li>The Arduino lights the diodes in turn: 4–12 fps reads as a loop, 1–2 fps as a slideshow. Fade between frames with PWM.</li>
+                <li>Keep playback diodes below eye height and terminated: they are Class 3R/3B before the lens.</li>
+            </ul>
+            <p class="small"><strong>No-lights variant:</strong> mask the plate so frame 1 exposes the left third, frame 2 the middle, frame 3 the right. Walking past plays it. It's a three-strip stereogram and a cheap rehearsal for B.</p>
         </div>
+    </div>
+
+    <h3 style="margin-top:36px">B. Build the stereogram printer</h3>
+    <div class="cols">
+        <div>
+            <ol>
+                <li><strong>Frames.</strong> Render N views of an animated scene with the camera stepping along a straight track, or film a turntable. Frame <em>i</em> is camera position <em>i</em> and moment <em>i</em>.</li>
+                <li><strong>H1 slit master.</strong> Show each frame on an LCD lit by the laser through ground glass. A narrow vertical slit in front of the H1 exposes only strip <em>i</em>. Step the slit, show the next frame, repeat.</li>
+                <li><strong>H2 transfer.</strong> Light the H1 with the conjugate reference so it projects every frame back into space, and record a rainbow or reflection H2 there. The H1's strips become viewing windows.</li>
+                <li><strong>View.</strong> Each eye looks through a different window and sees a different frame: stereo depth. Moving sideways scrolls through the frames: the animation.</li>
+            </ol>
+            <pre><code>for i in 0..N-1:
+    show frame i on the LCD
+    move slit to strip i        # stepper
+    wait 5–15 s                 # table stops ringing
+    open shutter for t_exposure # servo</code></pre>
+            <p class="small">The stepper moves only the light slit mask, never the plate, so settling is short. 120 frames at ~10 s a cycle is a 20–30 minute print. Warm the laser 30–60 minutes and keep the room still for the whole run.</p>
+        </div>
+        <div class="panel">
+            <h3>Printer parts, on top of Phase 2</h3>
+            <div class="scroll"><table>
+                <thead><tr><th>Part</th><th class="n">Price</th></tr></thead>
+                <tbody>
+                    <tr><td>5.5–6" 2K <strong>mono</strong> LCD + HDMI board (resin-printer part). No colour filter, so it passes far more laser light</td><td class="n">~$40–120</td></tr>
+                    <tr><td>Ground or 1500-grit sanded glass diffuser</td><td class="n">~$10–30</td></tr>
+                    <tr><td>Object-beam spreading lens</td><td class="n">~$20–60</td></tr>
+                    <tr><td>Slit mask: two razor blades, 1–3 mm gap, 1–3 mm off the plate, never touching</td><td class="n">~$5</td></tr>
+                    <tr><td>NEMA 17 stepper, T8 lead screw, 300 mm rail, on its own post</td><td class="n">~$40–80</td></tr>
+                    <tr><td>Arduino + A4988/TMC2209 driver + the servo shutter</td><td class="n">~$20–30</td></tr>
+                    <tr><td>VRP-M 180×240 mm or Bayfol HX for the H1</td><td class="n">see Parts</td></tr>
+                    <tr><td><strong>Extra total</strong> (+$100–200 for a longer H2 table)</td><td class="n"><strong>~$150–350</strong></td></tr>
+                </tbody>
+            </table></div>
+            <p class="small">Rotate the laser's polarization to match the LCD's rear polarizer.</p>
+        </div>
+    </div>
+
+    <div class="cols" style="margin-top:28px">
+        <div>
+            <h3>Match the geometry</h3>
+            <p>Use the same viewing angle on the camera side and the printer side, or depth comes out squashed or stretched:</p>
+            <p><code>camera track ÷ camera distance to the zero-parallax plane = slit travel ÷ LCD-to-H1 distance</code></p>
+            <p><strong>Worked example:</strong> 240 mm strip region, 2 mm slit pitch, H1 300 mm from the diffuser gives <strong>120 frames</strong> and a <strong>~44°</strong> view. In Blender: camera 3.0 m from the zero-parallax plane on a 2.4 m track, 120 frames.</p>
+            <p><strong>Depth budget:</strong> white-light H2s blur away from the plate. Keep the subject within about ±3–5 cm of the zero-parallax plane on a 4×5 or 8×10, with the hero motion right on it.</p>
+            <p class="small">Build order: 30 frames of a still turntable object, then the same at 120 frames, then a 120-frame loop, then a rainbow H2, then reflection once the table is longer.</p>
+        </div>
+        <div class="panel">
+            <h3>Designing animation for it</h3>
+            <ol>
+                <li><strong>Each eye sees a different moment.</strong> With 65 mm between eyes and a 2 mm pitch, the eyes are ~32 frames apart. Over any 30 frames, a moving part should move less than its own thickness. Slow, eased moves with holds between.</li>
+                <li><strong>Loop length is plate width.</strong> 120 frames over 240 mm is one walk-past. Plan in ~30-frame beats. Ping-pong loops feel natural because viewers walk back.</li>
+                <li><strong>Parallel cameras with lens shift</strong>, never toe-in: camera moves along X, looks straight ahead, and shift X keeps the zero-parallax plane centred.</li>
+                <li><strong>Render for exposure.</strong> Monochrome luminance, black background, no depth of field, distortion or vignette. Motion blur is fine. Calibrate the LCD's gamma with a grey-ramp print.</li>
+                <li><strong>Turntable video works too.</strong> One locked-off rotation over 120 frames is a 120-frame stereogram; move something while it turns and you get motion as well.</li>
+            </ol>
+        </div>
+    </div>
+
+    <h3 style="margin-top:36px">The frame pipeline</h3>
+    <div class="scroll"><pre><code>Blender / Cinema 4D / After Effects 3D camera
+  │  straight track, parallel + lens shift, keyed with the animation
+  ▼
+N frames, PNG, black background      (or: ffmpeg -i turntable.mp4 frames/%04d.png, or a GIF)
+  ├─ stereogram_frames.py quilt  → Looking Glass quilt / contact sheet to preview depth and motion
+  ├─ stereogram_frames.py slit   → exposure frames + manifest for the B printer
+  └─ stereogram_frames.py hogel  → per-hogel direction images for the C printer
+  ▼
+run_print.py  → shows each exposure on the LCD and drives the slit and shutter over USB</code></pre></div>
+    <p class="small">The scripts (Blender camera rig, frame prep, Arduino sketch and print runner) live in the <code>tools/</code> folder of the <a href="https://github.com/BartonDesigns/holography">holography repo</a>.</p>
+
+    <div class="cols" style="margin-top:28px">
+        <div>
+            <h3>C, D and E: later tracks</h3>
+            <p><strong>C. One-step hogel printer.</strong> Each ~0.5–1 mm square of the final plate is exposed directly as a reflection hologram holding the directions of light leaving that point. White light straight off the printer, but it needs an X-Y stage and thousands of exposures. LitiHolo's 3DHP desktop printer does this commercially (Full Pro Pack listed at $5,449.99, Dec 2026). Build B first.</p>
+            <p><strong>D. Cylindrical multiplex.</strong> Lloyd Cross's 1970s "integral" holograms: each movie frame squeezed by a cylindrical lens into a ~1 mm strip, curled around a clear filament bulb whose vertical filament acts as the slit. ~3 frames per degree, ~1,080 for a full turn. The most spectacular result here; do it once B is reliable.</p>
+        </div>
+        <div class="panel">
+            <h3>E. Live holography on an SLM</h3>
+            <ul>
+                <li><strong>Viewing angle</strong> is about wavelength ÷ pixel pitch: ~4° at 8 µm, ~8° at 3.7 µm. One eye at a time, or through a lens.</li>
+                <li><strong>Image size</strong> is about the chip's size, 1–2 cm.</li>
+                <li><strong>Hardware:</strong> a hacked LCoS projector (~$100–300, binary phase at best), a used research SLM (~$1,000–5,000), or new (~€10,000–20,000).</li>
+                <li><strong>Pipeline:</strong> Blender RGB + depth → 8–32 depth layers → layer-based CGH per frame → played full-screen on the SLM at 60 Hz, monochrome at 532 nm.</li>
+            </ul>
+            <p class="small">A research track once film work is solid and a used SLM turns up. Not the way to a first animation.</p>
+        </div>
+    </div>
+
+    <h3 style="margin-top:36px">After the first H1</h3>
+    <div class="cols">
+        <p><strong>H2 transfer:</strong> light the H1 from the other side so it projects a real image, put new film where that image forms, and add a fresh reference beam. Mask the H1 to a slit for a rainbow hologram that plays in white light, or bring the reference in from behind for a reflection hologram.</p>
+        <p><strong>Denisyuk reflection:</strong> spread the laser straight through the film onto an object right behind it. No splitter, very forgiving, white-light viewable. A good Phase 1 warm-up and a nice gift.</p>
     </div>
 </div></section>
 
