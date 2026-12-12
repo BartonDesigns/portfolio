@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Josh Studio | Guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#202745;font:1rem/1.65 system-ui,sans-serif}main{max-width:46rem;margin:0 auto;padding:2.4rem clamp(1rem,4vw,3rem) 4rem}a{color:#354cc1} header{padding:1.5rem 0;border-bottom:1px solid #d4d9e7}h1{font-size:clamp(2.3rem,8vw,4.3rem);line-height:1;margin:.5rem 0;letter-spacing:-.065em}h2{font-size:1.45rem;margin-top:2rem}strong{font-weight:650}dd{margin:0 0 .9rem}dt{font-weight:650}code{background:#e9ecf8;border-radius:.3rem;padding:.1em .28em;overflow-wrap:anywhere}.links{display:flex;gap:1rem;flex-wrap:wrap}
+</style>
+</head>
+<body><main>
+<div class="links"><a href="./">Editor</a><a href="./source.zip" download>Download source</a><a href="./LICENSE">MIT license</a></div>
+<header><h1>Josh Studio</h1><p>Three editors, one local workspace. No account or upload required.</p></header>
+<h2>Projects and exports</h2>
+<p>Choose Photo, Vector or Video, then select <strong>Import</strong>. Use the mode’s export control to make a deliverable. Choose <strong>Save</strong> to keep all three editable workspaces together, and <strong>Open</strong> to load them again.</p>
+<p>Your <code>.josh.json</code> project embeds the media you imported. Treat it like your originals when sharing it. Save it before refreshing, closing the tab, or replacing a project.</p>
+<h2>File support</h2>
+<dl>
+<dt>Photo</dt><dd>Import browser-decodable stills such as PNG, JPEG and WebP. Export PNG, JPEG and WebP where supported. Animated formats are treated as a still.</dd>
+<dt>Vector</dt><dd>Import a safe subset of SVG. Complex SVGs that use unsupported elements, remote references or advanced effects may be rejected rather than silently changed. Export SVG or PNG.</dd>
+<dt>Video</dt><dd>Import formats such as MP4 and WebM when this browser can decode the source codec. Export MP4 or WebM if supported by its encoder. Exports run in real time, so leave the tab visible. Start with short clips on phones.</dd>
+</dl>
+<p>PSD, Illustrator and proprietary video project formats are not supported in this release. This is a lightweight editor, not a replacement for a full color-managed or multitrack production workflow.</p>
+<h2>Use with an assistant</h2>
+<p>Open the workspace you want to use. An assistant with browser access can work with the same tools. Developers can use the local <code>window.JoshEditor</code> API documented in the source ZIP. Project data is not a cloud account or a remote API.</p>
+</main></body></html>
