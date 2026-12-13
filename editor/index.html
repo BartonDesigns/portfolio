@@ -9,8 +9,8 @@
   <title>Josh Studio · Photo, vector and video editor</title>
   <meta name="description" content="A free, open-source editor for photos, vector art and video. Your project stays in your browser until you save it.">
   <script>if(location.pathname.endsWith('/editor')){const b=document.createElement('base');b.href=location.origin+location.pathname+'/';document.head.append(b)}</script>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=studio-20261213-tactile">
+  <script type="module" src="./app.js?v=studio-20261213-tactile"></script>
 </head>
 <body>
   <header class="je-bar">
@@ -34,6 +34,9 @@
       </button>
     </div>
     <div class="je-actions">
+      <button type="button" id="je-commands" aria-label="Commands" title="Search commands (Ctrl or ⌘ K)" aria-keyshortcuts="Control+K Meta+K">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg><span>Commands</span>
+      </button>
       <button type="button" id="je-open" aria-label="Open project" title="Open project" aria-keyshortcuts="Control+O Meta+O">
         <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6c0-1 .7-2 2-2h5l2 3h6a2 2 0 0 1 2 2M3 18l2.5-7H22l-2.3 7.5c-.2.9-1 1.5-2 1.5H5c-1.5 0-2-.7-2-2z"/></svg><span>Open</span>
       </button>
@@ -57,7 +60,7 @@
     </span>
     <span id="je-status" role="status" aria-live="polite"></span>
     <a href="./guide.html" target="_blank" rel="noopener">Guide</a>
-    <a href="./source.zip" download="josh-studio-source.zip">Source</a>
+    <a href="./source.zip?v=studio-20261213-tactile" download="josh-studio-source.zip">Source</a>
     <a class="je-license" href="./LICENSE" target="_blank" rel="noopener">License</a>
   </footer>
   <div id="je-drop" hidden></div>
@@ -65,6 +68,14 @@
     <span></span>
     <button type="button" aria-label="Dismiss error">×</button>
   </div>
+  <dialog id="je-command-dialog" aria-labelledby="je-command-title">
+    <header><h2 id="je-command-title">Commands</h2><button type="button" data-close aria-label="Close commands">×</button></header>
+    <label for="je-command-query" class="je-sr-only">Search commands</label>
+    <input type="search" id="je-command-query" placeholder="Search tools and actions" autocomplete="off" autofocus>
+    <ul id="je-command-list" aria-label="Matching commands"></ul>
+    <p data-empty hidden>No matching commands.</p>
+    <p class="je-command-hint">↑ ↓ to browse · Enter to run · Esc to close</p>
+  </dialog>
   <dialog id="je-confirm" aria-labelledby="je-confirm-title">
     <h2 id="je-confirm-title">Open this project?</h2>
     <p>It will replace the photo, vector art and video in this tab. Save your current project first if you want to keep it.</p>

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js';
-import { vector } from './vector.js';
-import { video } from './video.js';
+import { photo } from './photo.js?v=studio-20261213-tactile';
+import { vector } from './vector.js?v=studio-20261213-tactile';
+import { video } from './video.js?v=studio-20261213-tactile';
+import { mountCommands } from './commands.js?v=studio-20261213-tactile';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
@@ -239,9 +240,9 @@ function importFiles(files, id = active) {
 
 // Only the active mode can be edited. Each module validates its own values.
 const fields = {
-  photo: ['exposure', 'contrast', 'highlights', 'shadows', 'warmth', 'tint', 'saturation', 'vibrance', 'vignette', 'crop', 'turn', 'flip'],
+  photo: ['exposure', 'contrast', 'highlights', 'shadows', 'warmth', 'tint', 'saturation', 'vibrance', 'vignette', 'crop', 'turn', 'flip', 'opacity', 'blend', 'x', 'y', 'scale', 'angle', 'visible', 'index', 'filter', 'strength'],
   vector: ['index', 'attrs', 'text'],
-  video: ['in', 'out', 'speed', 'volume']
+  video: ['in', 'out', 'speed', 'volume', 'motion']
 };
 function apply(patch) {
   ready();
@@ -375,3 +376,21 @@ try {
   byId('je-start').textContent = 'Could not open Josh Studio. Reload the page to try again.';
   report(error);
 }
+
+// Use the same buttons and validation paths as pointer users, not parallel editing logic.
+mountCommands({
+  root: byId('je-command-dialog'), trigger: byId('je-commands'),
+  mode: () => active, canOpen: () => live.size === modes.length && !busy && !dialog.open,
+  editControl(action) {
+    const panel = live.get(active)?.root;
+    const attr = active === 'photo' ? 'data-b' : active === 'vector' ? 'data-c' : null;
+    const button = panel?.querySelector(attr
+      ? `button[${attr}="${active === 'vector' && action === 'export' ? 'svg' : action}"]`
+      : `button[data-${action}]`);
+    if (active === 'photo' && action === 'export' && (!button || button.closest('[hidden]')))
+      return panel?.querySelector('button[data-b="exportTab"]');
+    return button;
+  },
+  modeControl(id) { return byId('tab-' + id); },
+  projectControl(id) { return byId('je-' + id); },
+});
