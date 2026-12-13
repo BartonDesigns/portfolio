@@ -34,7 +34,7 @@ await studio.openProject(project);
 - `version` is the API version; `status()` reports the active mode and whether the app is busy.
 - `importFiles(files)` accepts browser `File` objects in the active mode. `downloadProject()` asks the browser to save the project.
 - Project v1 uses `{ format: 'josh-studio', version: 1, active, modes: { photo, vector, video } }`. Fields inside each mode go through that mode’s validation.
-- `apply(patch)` edits the active mode: photo uses numeric adjustments (for example, exposure and saturation); vector supports an object index plus editable attributes; video adjusts the selected clip’s in/out points, speed or volume. Explicitly switch modes before making edits. Check capability and error responses in the open browser.
+- `apply(patch)` edits the active mode: photo accepts tone and filter adjustments on a layer (zero-based index, bottom first), visibility, 0–100 opacity and raster transforms; vector supports an object index plus editable attributes; video adjusts the selected clip’s in/out points, speed, volume or motion. Explicitly switch modes before making edits. Check capability and error responses in the open browser.
 - In browsers that support WebMCP, page-local tools can inspect status, switch mode, and apply an edit. They do not receive project or media bytes.
 
 ## Run locally or self-host
@@ -42,3 +42,27 @@ await studio.openProject(project);
 Extract `source.zip`, then serve the extracted folder with any static web server. For example, run `python3 -m http.server 8000` in that directory and open `http://localhost:8000/`. Use HTTP(S), not `file://`, so the browser can load ES modules. Hosting the files under a directory such as `/editor/` works without a bundler or backend.
 
 Copyright © 2026 Josh Barton. See [LICENSE](./LICENSE).
+
+### Motion and compatibility
+
+`video` motion uses an array of keys `{time, zoom, x, y, opacity}` in ascending source seconds. Zoom is 1–4, x/y are ±1 output frame dimension, opacity is 0–1. A clip can hold up to 256 keys. Preview and export share the interpolation. The editing timeline's 30 fps grid is independent of the footage's original FPS.
+
+Older v1 projects still open. New layer and motion properties need this release or a later one to display correctly. Keep the original saved copy if you may need to return to an older release.
+
+### Workspace commands
+
+Open **Commands** (search icon or **Ctrl/⌘ K**) to switch modes or find Open, Save,
+Import, Undo, Redo and Export. The list only shows actions that are available for
+the current workspace. Use arrow keys to browse and Enter to run an action.
+
+## What counts as an editing feature
+
+An editing control is ready when it changes the workspace directly, supports undo
+where applicable, survives project save/reopen, and feeds the final media exporter.
+The editor runs locally; project portability does not require an account or sending
+originals to a server.
+
+The highest-value next workflows are masks and selective raster edits; vector
+Boolean paths and typography controls; and multitrack video/audio with a reusable
+vector title layer. Native PSD, AI and Premiere/After Effects project interchange,
+third-party plug-ins, and studio-grade color management are separate projects.

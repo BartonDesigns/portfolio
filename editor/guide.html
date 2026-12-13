@@ -10,18 +10,26 @@
 </style>
 </head>
 <body><main>
-<div class="links"><a href="./">Editor</a><a href="./source.zip" download>Download source</a><a href="./LICENSE">MIT license</a></div>
+<div class="links"><a href="./">Editor</a><a href="./source.zip?v=studio-20261213-tactile" download>Download source</a><a href="./LICENSE">MIT license</a></div>
 <header><h1>Josh Studio</h1><p>Three editors, one local workspace. No account or upload required.</p></header>
 <h2>Projects and exports</h2>
 <p>Choose Photo, Vector or Video, then select <strong>Import</strong>. Use the mode’s export control to make a deliverable. Choose <strong>Save</strong> to keep all three editable workspaces together, and <strong>Open</strong> to load them again.</p>
 <p>Your <code>.josh.json</code> project embeds the media you imported. Treat it like your originals when sharing it. Save it before refreshing, closing the tab, or replacing a project.</p>
+<h2>Find commands</h2>
+<p>Open <strong>Commands</strong> with the search icon or <kbd>Ctrl/⌘ K</kbd>. Search for a mode or action, then use arrows and Enter or tap the result. Undo, Redo and Export appear when available in the current workspace.</p>
+<h2>Editing workflows</h2>
+<dl>
+<dt>Photo: build a layer stack</dt><dd><strong>Layers → + Image</strong> adds an overlay without replacing the original. Use <strong>+ Adjustment</strong> for a look on the layers beneath it. Reorder layers, edit their opacity and blend, or drag an image on the canvas. <strong>Before</strong> shows the source for comparison; export flattens the visible stack.</dd>
+<dt>Vector: edit the art, not just the settings</dt><dd>Select an object to move, resize or rotate it. Switch to <strong>Nodes</strong> to drag points and Bézier handles on supported paths. Use the <strong>Layers</strong> tab to reorder, lock or hide artwork. Hidden layers stay in the project but are not exported.</dd>
+<dt>Video: work on the timeline</dt><dd>Scrub the playhead, drag clip edges to trim, and step on the 30 fps editing grid. Add motion keys inside a clip for scale, position, and opacity; preview and export apply the same interpolation. The grid is not source-frame detection.</dd>
+</dl>
 <h2>File support</h2>
 <dl>
 <dt>Photo</dt><dd>Import browser-decodable stills such as PNG, JPEG and WebP. Export PNG, JPEG and WebP where supported. Animated formats are treated as a still.</dd>
 <dt>Vector</dt><dd>Import a safe subset of SVG. Complex SVGs that use unsupported elements, remote references or advanced effects may be rejected rather than silently changed. Export SVG or PNG.</dd>
 <dt>Video</dt><dd>Import formats such as MP4 and WebM when this browser can decode the source codec. Export MP4 or WebM if supported by its encoder. Exports run in real time, so leave the tab visible. Start with short clips on phones.</dd>
 </dl>
-<p>PSD, Illustrator and proprietary video project formats are not supported in this release. This is a lightweight editor, not a replacement for a full color-managed or multitrack production workflow.</p>
+<p>PSD, Illustrator and proprietary video project formats are not supported in this release. This release still uses one sequential video track. Native Adobe interchange, a full mask system, and studio color management are not available.</p>
 <h2>Use with an assistant</h2>
 <p>Open the workspace you want to use. An assistant with browser access can work with the same tools. Developers can use the local <code>window.JoshEditor</code> API documented in the source ZIP. Project data is not a cloud account or a remote API.</p>
 </main></body></html>
