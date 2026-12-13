@@ -71,8 +71,7 @@ third-party plug-ins, and studio-grade color management are separate projects.
 
 Choose **Pencil** (P), then drag on the artboard. Switch to **Nodes** to edit the
 stroke's smooth curve. Pencil draws vector strokes rather than raster paint.
-A finger, a stylus, or a mouse can all draw; pressure-sensitive brushes are not
-part of this release.
+A finger, a stylus, or a mouse can all draw. For pressure-sensitive raster strokes, switch to Photo → Brushes.
 
 A same-page assistant can append an undoable batch of editable paths:
 
@@ -90,3 +89,46 @@ The coordinates are in the current artboard. This appends paths without clearing
 the canvas. Supported browser-native WebMCP can expose the same action as
 `josh_studio_draw`; browser/agent support varies. The drawing action returns
 counts, not project or media bytes, and it has no upload or remote URL input.
+
+
+### Hollow Forge brushes in Photo
+
+Open `?mode=photo&tool=brush` or press **B**. Paint on an imported photo, or
+choose **New canvas** for a transparent surface up to 4096 × 4096. The first
+stroke adds a paint layer if you have not selected a visible one. Use **E** to
+erase paint, not the photo underneath. The eraser guide marks your path until
+release. Use **[** and **]** for diameter; **Esc** discards a pending stroke.
+Save before replacing a photo. New canvas is undoable; opening another photo
+or project starts fresh history.
+
+**Pen dynamics** separates diameter and pigment response, with three pressure
+curves, stabilization and a pen-lift taper. Pressure requires pen events from a
+compatible device and browser. Fingers and mice do not simulate pressure.
+Texture is seeded at original pixel coordinates across three scales. The
+preview is downsampled; export PNG at the document width to inspect native
+detail. The layer supports normal Photo transforms, filters and blending.
+Paint is 8-bit RGBA, not an imported ABR preset. Version 1 projects with
+`blank-v1` and `paint-v1` sources require this build or newer.
+
+```js
+const studio = window.JoshEditor;
+studio.switchMode('photo');
+// Optional; replaces the photo workspace with a blank, undoable document.
+studio.newCanvas({width:4096, height:4096});
+studio.paint({newLayer:true, name:'Patina', strokes:[
+  {preset:'moss', color:'#9bb182', size:184, flow:85, grain:92, seed:9,
+   points:[[300,500,.15],[700,630,1],[1260,540,.05]]}
+]});
+```
+
+Each call is one undo step. Use `charcoal`, `bristle`, `moss`, `ember`, `mist`,
+`ink` or `erase`. Each point is [x, y, optional pressure 0–1] in the untransformed
+paint layer. Optional fields: color #RRGGBB, size 1–512, flow 1–100, grain
+0–100, sizePressure and flowPressure 0–100, integer seed 1–2147483647.
+The API accepts calibrated samples; the live pen tool applies its response
+curve, stabilizer and lift before saving them. No network access is needed.
+Up to 512 strokes per call, 8192 samples per stroke and 4096 strokes per paint
+source. A 36 MP document-wide image/paint budget (transparent base excluded),
+240,000-point limit and bounded pixel-work budget protect project replay.
+Wide and dense marks use that budget faster. History stores stroke data rather
+than full bitmaps. Larger canvases need more local memory.
