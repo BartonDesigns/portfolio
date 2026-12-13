@@ -9,20 +9,81 @@ function time(t){
   return [Math.floor(n/6000),Math.floor(n/100)%60,n%100].map(v=>String(v).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')
 }
 function check(ok,msg='Invalid video project.'){if(!ok)throw new Error(msg)}
+// A 30 Hz editing grid matches the canvas recording target, not necessarily the
+// input frame rate. All cuts / motion times remain in source seconds on disk.
+const rate=30
+const frameTime=t=>Math.round(t*rate)/rate
+const near=(a,b)=>Math.abs(a-b)<1e-6
+const maxKeys=256
+const axes=['zoom','x','y','opacity']
+const neutral=()=>({zoom:1,x:0,y:0,opacity:1})
+function validatedMotion(keys,duration){
+  check(Array.isArray(keys)&&keys.length<=maxKeys,'Up to 256 motion keys per clip.')
+  return keys.map((k,i)=>{
+    check(k&&[k.time,k.zoom,k.x,k.y,k.opacity].every(Number.isFinite)
+      &&k.time>=0&&k.time<=duration+.005&&(!i||k.time-keys[i-1].time>1e-6)
+      &&k.zoom>=1&&k.zoom<=4&&Math.abs(k.x)<=1&&Math.abs(k.y)<=1
+      &&k.opacity>=0&&k.opacity<=1,'Invalid video motion key.')
+    return {time:k.time,zoom:k.zoom,x:k.x,y:k.y,opacity:k.opacity}
+  })
+}
+// Keys use the original media clock, so a split or a trim cannot retime them.
+export function motionAt(c,t){
+  const keys=c.motion
+  if(!keys?.length)return neutral()
+  let i=keys.findIndex(k=>k.time>=t)
+  if(i===-1)i=keys.length-1
+  const a=keys[Math.max(0,i-1)],b=keys[i]
+  const u=a===b?0:clamp((t-a.time)/(b.time-a.time),0,1)
+  const value={}
+  for(const k of axes)value[k]=u===1?b[k]:a[k]+(b[k]-a[k])*u
+  return value
+}
+export function upsertKey(c,t,values){
+  const keys=(c.motion||[]).filter(k=>!near(k.time,t))
+  check(keys.length<maxKeys,'Up to 256 motion keys per clip.')
+  return [...keys,{time:t,...motionAt(c,t),...values}].sort((a,b)=>a.time-b.time)
+}
+export function locate(clips,t){
+  t=clamp(t,0,duration(clips))
+  for(let i=0;i<clips.length;i++){
+    const c=clips[i]
+    if(t<length(c)-1e-9||i===clips.length-1)return {i,pos:clamp(c.in+t*c.speed,c.in,c.out)}
+    t-=length(c)
+  }
+}
+export function trimEdge(c,key,shift,limit){
+  const step=c.speed/rate
+  const gap=Math.min(c.out-c.in,step)
+  const x=c[key]+frameTime(shift)*c.speed
+  return key==='in'?clamp(x,0,c.out-gap):clamp(x,c.in+gap,limit)
+}
 export function validateSequence(clips,sources){
   check(Array.isArray(clips)&&clips.length<=maxClips)
   return clips.map(c=>{
     check(c&&Number.isInteger(c.src)&&sources[c.src]&&[c.in,c.out,c.speed,c.volume].every(Number.isFinite))
     check(c.in>=0&&c.out>c.in&&c.out<=sources[c.src].duration+.005&&c.in<sources[c.src].duration)
     check([.5,.75,1,1.25,1.5,2].includes(c.speed)&&c.volume>=0&&c.volume<=1)
-    return {src:c.src,in:c.in,out:Math.min(c.out,sources[c.src].duration),speed:c.speed,volume:c.volume}
+    const clip={src:c.src,in:c.in,out:Math.min(c.out,sources[c.src].duration),speed:c.speed,volume:c.volume}
+    if(c.motion!==undefined)clip.motion=validatedMotion(c.motion,sources[c.src].duration)
+    return clip
   })
 }
 export function splitSequence(clips,i,t){
   const c=clips[i]
-  check(c&&Number.isFinite(t)&&t-c.in>=.05&&c.out-t>=.05,'Move at least 0.05 s away from either end to split.')
+  check(c&&Number.isFinite(t)&&(t-c.in)/c.speed>=1/rate-1e-8&&(c.out-t)/c.speed>=1/rate-1e-8,'Leave at least one 30 fps timeline frame on either side of the split.')
   check(clips.length<maxClips,'Maximum 250 clips per sequence.')
-  return [...clips.slice(0,i),{...c,out:t},{...c,in:t},...clips.slice(i+1)]
+  const left={...c,out:t},right={...c,in:t}
+  if(c.motion?.length){
+    // Pin each new endpoint without adding an extra key to a full track
+    // when the split is outside the keyed range.
+    const seam={time:t,...motionAt(c,t)}
+    const before=c.motion.filter(k=>k.time<t&&!near(k.time,t))
+    const after=c.motion.filter(k=>k.time>t&&!near(k.time,t))
+    left.motion=before.length===c.motion.length?before:[...before,seam]
+    right.motion=after.length===c.motion.length?after:[seam,...after]
+  }
+  return [...clips.slice(0,i),left,right,...clips.slice(i+1)]
 }
 function encode(blob){
   return new Promise((resolve,reject)=>{
@@ -91,13 +152,43 @@ const css=`
 .jv input[type=range]{accent-color:var(--accent);margin:0;min-width:0;width:100%;height:28px}
 .jv .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.jv .push{margin-left:auto}
 .jv .screen{overflow:hidden;position:relative;background:#141619;display:grid;place-items:center;border-radius:12px;min-width:0;height:clamp(200px,calc(100dvh - 486px),660px)}
+.jv .jv-frame{position:relative;overflow:hidden;background:#000;isolation:isolate;max-width:100%;max-height:100%}
 .jv video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 .jv .welcome{background:#f0f2f7;color:#414657;text-align:center;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px}
 .jv .screen:has(.welcome:not([hidden])){height:clamp(260px,calc(100dvh - 178px),820px)}.jv .welcome strong{font-size:20px;letter-spacing:-.5px}.jv .note{font-size:13px;color:#67707f}
 .jv .readout{font:13px ui-monospace,monospace;white-space:nowrap}
-.jv .strip{display:flex;gap:3px;overflow:auto;padding:3px 0}.jv .strip button{min-width:100px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#edf0f6;border-color:transparent}
-.jv .strip button[aria-pressed=true]{background:#e1e7ff;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.jv .strip small{display:block;font-size:12px;color:#555e74}.jv .editor{min-width:0;display:grid;gap:10px}.jv .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:16px}
+.jv .strip{overflow-x:auto;overscroll-behavior-x:contain;min-width:0;scrollbar-color:#c0c8d7 transparent;padding:0 12px 4px;background:#e5e9f0;border-radius:9px;user-select:none;-webkit-user-select:none}
+.jv .line{position:relative;height:106px;min-width:100%;--needle:#d43e29}
+.jv .ruler{position:absolute;inset:0 0 auto;height:34px;cursor:ew-resize;touch-action:none;overflow:hidden;background:linear-gradient(#c3cad8,#c3cad8) bottom/100% 1px no-repeat}
+.jv .ruler span{position:absolute;bottom:0;border-left:1px solid #a3aec3;font:11px ui-monospace,monospace;color:#535f74;height:22px;padding:0 4px;pointer-events:none;white-space:nowrap}
+.jv .ruler:focus-visible{outline-offset:-3px}.jv .segment{position:absolute;top:38px;height:48px;overflow:hidden;border-radius:5px}
+.jv .segment button{font-size:12px;line-height:1.28;background:#ccd5e7;border:1px solid #e7edf6;border-radius:5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;text-align:left;width:100%;height:100%;padding:5px 10px;touch-action:pan-x pan-y}
+.jv .segment button[aria-pressed=true]{background:#d4dfff;border:2px solid var(--accent);padding:4px 14px}
+.jv .segment button:focus-visible{outline-offset:-4px}
+.jv .segment small{display:block;font-size:11px;color:#485777}
+.jv .line .edge{position:absolute;z-index:3;top:37px;width:19px;height:50px;min-height:0;padding:0;border:0;border-radius:4px;cursor:ew-resize;touch-action:none;display:grid;place-items:center;background:transparent}
+.jv .edge:after{content:'';background:var(--accent);border-radius:3px;width:9px;height:42px;box-shadow:inset 0 0 0 1px #0001}
+.jv .edge:before{content:'';position:absolute;background:#fff;width:2px;height:14px;border-radius:2px;z-index:1}
+.jv .line .edge:hover:not(:disabled){background:#3853d921}
+.jv .edge[data-edge=in]{transform:translateX(-65%)}.jv .edge[data-edge=out]{transform:translateX(-35%)}
+.jv .needle{position:absolute;z-index:4;top:3px;bottom:1px;pointer-events:none;background:var(--needle);width:2px;transform:translateX(-1px);box-shadow:0 0 0 1px #ffffff54}
+.jv .needle:before{content:'';position:absolute;left:-5px;top:0;width:12px;height:13px;background:var(--needle);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.jv .line .pin{position:absolute;z-index:2;bottom:0;min-height:18px;width:18px;transform:translateX(-50%);border:0;padding:0;background:none;display:grid;place-items:center}
+.jv .pin:before{content:'';display:block;transform:rotate(45deg);width:8px;height:8px;background:var(--accent);border:1px solid white}
+.jv .pin:hover:before,.jv .pin:focus-visible:before{background:#172a87}
+.jv .motion{border:1px solid #d8dde6;border-radius:10px;padding:10px 12px;background:#fff}
+.jv .motion summary{font-weight:650;cursor:pointer}.jv .motion[open] summary{margin-bottom:10px}.jv .motion .fields{margin-top:8px}.jv .motion b{margin-left:auto;font:12px ui-monospace,monospace}
+.jv .tools{background:#fff;border:1px solid #dfe3ec;border-radius:10px;padding:7px}
+.jv .transport button{padding:4px 11px;font-size:13px}
+.jv .zoom{display:flex;gap:8px;align-items:center;font-size:12px}.jv .zoom input[type=range]{width:80px}
+.jv .tools button{min-height:34px;font-size:13px}
+.jv button:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px 3px #26335924}
+.jv .line button:active:not(:disabled){box-shadow:none}
+.jv .jv-keyboard{font-size:12px;color:#596274}
+.jv .line[data-edit] .edge:after{background:#172a87}
+.jv .line[data-edit]{cursor:ew-resize}
+.jv .line[data-edit] *{cursor:inherit}
+.jv .editor{min-width:0;display:grid;gap:10px}.jv .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:16px}
 .jv .fields label{min-width:0;display:grid;align-content:start;gap:6px}.jv .fields input[type=number]{width:100px}
 .jv .output{border-top:1px solid #dfe2e8;padding-top:14px;display:grid;gap:8px}
 .jv .seek{flex:1 1 150px}.jv .name{font-weight:600;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -107,12 +198,18 @@ const css=`
 function mount(root,api){
   root.innerHTML=`<style>${css}</style><section class="jv" aria-label="Video editor">
   <input hidden type=file multiple accept="video/*,.mkv,.m4v">
-  <div class="screen"><div class="welcome"><strong>Start a sequence</strong><span class="note">MP4, WebM, MOV and other videos your browser can decode</span><button class="jvmain" data-add>Add videos</button></div></div>
+  <div class="screen"><div class="jv-frame"></div><div class="welcome"><strong>Start a sequence</strong><span class="note">MP4, WebM, MOV and other videos your browser can decode</span><button class="jvmain" data-add>Add videos</button></div></div>
   <div class="bar" data-record hidden><progress max="1" value="0"></progress><span class="readout"></span><button data-cancel>Cancel export</button></div>
   <div class="editor" hidden>
-    <div class="bar"><button data-play class="jvmain">Play</button><button data-start>Restart</button><input type=range class="seek" aria-label="Sequence playhead" step=".001" min="0" value="0"><output class="readout"></output></div>
-    <div class="strip" aria-label="Clips"></div>
-    <div class="bar"><button data-add>Add videos</button><button data-split>Split</button><button data-earlier>Earlier</button><button data-later>Later</button><button data-remove>Remove</button><button class="push" data-undo>Undo</button><button data-redo>Redo</button></div>
+    <div class="bar transport"><button data-play class="jvmain" title="Play / pause (Space)">Play</button><button data-start>Restart</button><button data-prev aria-label="Step back one timeline frame" title="Previous frame (←)">❮</button><button data-next aria-label="Step forward one timeline frame" title="Next frame (→)">❯</button><input type=range class="seek" aria-label="Sequence playhead" step=".001" min="0" value="0"><output class="readout"></output></div>
+    <div class="bar"><strong>Sequence</strong><span class="note">30 fps grid</span><label class="zoom push">Zoom <input data-zoom type=range min=0 max=6 step=1 value=0><span data-scale>Fit</span></label></div>
+    <div class="strip" aria-label="Clips"><div class="line">
+      <div class="ruler" tabindex=0 role=slider aria-label="Timeline scrubber" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div class="segments"></div><div class="pins"></div>
+      <button class="edge" data-edge="in" title="Drag to trim in" aria-label="Trim in at playhead"></button><button class="edge" data-edge="out" title="Drag to trim out" aria-label="Trim out at playhead"></button>
+      <div class="needle"></div>
+    </div></div>
+    <div class="bar tools"><button data-add>Add videos</button><button data-split title="Split at playhead (S)">Split</button><button data-markin title="Trim in to playhead (I)">Set in</button><button data-markout title="Trim out to playhead (O)">Set out</button><button data-earlier>Earlier</button><button data-later>Later</button><button data-remove>Remove</button><button class="push" data-undo>Undo</button><button data-redo>Redo</button></div>
     <div class="name"></div>
     <div class="fields">
       <label><span class="bar">In (s)<input type=number min="0" step=".001" class="push" data-in></span><input type=range aria-label="Trim start" min="0" step=".001" data-left></label>
@@ -120,11 +217,20 @@ function mount(root,api){
       <label>Speed<select data-speed><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
       <label>Audio level <span data-percent></span><input type=range min="0" max="1" step=".01" value="1" data-vol></label>
     </div>
+    <details class="motion"><summary>Motion &amp; opacity <span data-keycount class="note"></span></summary>
+      <div class="bar"><button data-key>+ Keyframe</button><button data-delkey>Delete key</button><button data-prevkey>Previous key</button><button data-nextkey>Next key</button><button data-clearkeys class="push">Reset motion</button></div>
+      <div class="fields">${axes.map((a,i)=>'<label><span class="bar">'+['Scale','Pan X','Pan Y','Opacity'][i]+' <b data-val-'+a+'></b></span><input type=range data-axis-'+a+' min="'+[100,-100,-100,0][i]+'" max="'+[400,100,100,100][i]+'" step=1></label>').join('')}</div>
+      <div class="note">Adjusting a slider sets a key at the playhead. Move forward and adjust again to animate. Opacity fades to black.</div>
+    </details>
+    <div class="jv-keyboard">Drag the ruler to scrub or a blue edge to trim. Space: play · ← / →: step · Shift: 10 frames · I / O: trim · S: split</div>
     <div class="output"><div class="bar"><select aria-label="Output resolution" data-res><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="2160">Up to 4K</option></select><select aria-label="File format" data-fmt></select><button class="jvmain push" data-export>Export video</button></div><div class="note" data-info></div></div>
   </div><div class="bar" hidden data-recover><button>Undo removal</button></div>
   </section>`
   const $=s=>root.querySelector('.jv '+s),field=k=>$('[data-'+k+']')
   const stage=$('.screen'),seek=$('.seek'),strip=$('.strip'),picker=$('input[type=file]')
+  const box=$('.jv-frame'),line=$('.line'),ruler=$('.ruler'),needle=$('.needle')
+  const edges=[...root.querySelectorAll('.jv .edge')]
+  let drag=null,preview=null,zoom=1
   const context=window.AudioContext||window.webkitAudioContext
   const formats=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
   const canRecord=context&&window.MediaRecorder?.isTypeSupported&&HTMLCanvasElement.prototype.captureStream
@@ -143,11 +249,82 @@ function mount(root,api){
     if(current())video().pause()
     if(!dead)field('play').textContent='Play'
   }
+  const at=()=>duration(clips.slice(0,index))+(pos-current().in)/current().speed
+  const visibleKeys=()=>current().motion?.filter(k=>k.time>=current().in&&k.time<=current().out)||[]
+  function fit(){
+    if(!clips.length||dead||!stage.clientWidth||!stage.clientHeight)return
+    const v=sources[clips[0].src].node,k=Math.min(stage.clientWidth/v.videoWidth,stage.clientHeight/v.videoHeight)
+    box.style.width=k*v.videoWidth+'px';box.style.height=k*v.videoHeight+'px'
+    handles();ticks()
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(fit):null
+  observer?.observe(stage)
+  function showMotion(){
+    const m=preview||motionAt(current(),pos),v=video()
+    v.style.transform='translate('+m.x*100+'%,'+m.y*100+'%) scale('+m.zoom+')'
+    v.style.opacity=m.opacity
+    for(const a of axes){
+      const n=Math.round(m[a]*100),input=field('axis-'+a)
+      if(+input.value!==n)input.value=n
+      field('val-'+a).textContent=n+'%'
+    }
+    const keys=visibleKeys(),isKey=keys.some(k=>near(k.time,pos))
+    field('key').disabled=busy||!!drag||isKey
+    field('delkey').disabled=busy||!!drag||!isKey
+    field('prevkey').disabled=busy||!!drag||!keys.some(k=>k.time<pos-1e-6)
+    field('nextkey').disabled=busy||!!drag||!keys.some(k=>k.time>pos+1e-6)
+    field('clearkeys').disabled=busy||!!drag||!current().motion?.length
+    field('markin').disabled=field('markout').disabled=busy||!!drag||pos<=current().in||pos>=current().out
+  }
   function clock(){
     if(!clips.length||dead)return
     const c=current(),t=duration(clips.slice(0,index))+(pos-c.in)/c.speed,total=duration(clips)
     seek.max=total;seek.value=t;$('output').textContent=time(t)+' / '+time(total)
+    const frac=t/total
+    needle.style.left=(frac*100)+'%'
+    ruler.setAttribute('aria-valuemax',total);ruler.setAttribute('aria-valuenow',clamp(t,0,total))
+    ruler.setAttribute('aria-valuetext',time(t)+' of '+time(total))
+    if(playing&&zoom>1)follow(frac)
+    showMotion()
     if(render){$('progress').value=t/total;$('[data-record] span').textContent=time(t)+' / '+time(total)}
+  }
+  function follow(frac=at()/duration(clips)){
+    const x=frac*line.clientWidth
+    if(x<strip.scrollLeft||x>strip.scrollLeft+strip.clientWidth-24)strip.scrollLeft=Math.max(0,x-strip.clientWidth/3)
+  }
+  function handles(){
+    if(!clips.length)return
+    const c=current(),t=duration(clips.slice(0,index)),total=duration(clips)
+    for(const edge of edges){
+      const end=edge.dataset.edge==='out'
+      const ratio=(t+(end?length(c):0))/total
+      edge.style.left=100*ratio+'%'
+      edge.hidden=!drag&&length(c)/total*line.clientWidth<16
+    }
+  }
+  function layoutClips(){
+    const total=duration(clips)
+    let t=0
+    const children=$('.segments').children
+    for(let i=0;i<clips.length;i++){
+      const c=clips[i],el=children[i]
+      el.style.left=(100*t/total)+'%';el.style.width=(100*length(c)/total)+'%'
+      el.querySelector('small').textContent=time(length(c))+(c.speed!==1?' · '+c.speed+'×':'')
+      t+=length(c)
+    }
+    handles()
+  }
+  function ticks(){
+    if(!clips.length)return
+    const total=duration(clips),n=clamp(Math.floor(line.clientWidth/98),2,350)
+    const unit=10**Math.floor(Math.log10(total/n))
+    const step=([1,2,5,10].find(f=>f*unit>=total/n)||10)*unit
+    const marks=[]
+    for(let i=0;i<400&&i*step<total;i++){
+      const e=document.createElement('span')
+      e.style.left=100*i*step/total+'%';e.textContent=time(i*step);marks.push(e)
+    }
+    ruler.replaceChildren(...marks)
   }
   function ensureAudio(){
     if(!ac&&context){
@@ -167,7 +344,7 @@ function mount(root,api){
   }
   function select(i,t){
     if(current())video().pause()
-    index=i;const c=current(),v=video()
+    index=i;preview=null;const c=current(),v=video()
     pos=clamp(t??c.in,c.in,c.out)
     for(const s of sources)s.node.hidden=s.node!==v
     sound()
@@ -181,12 +358,30 @@ function mount(root,api){
     for(const el of root.querySelectorAll('.jv .editor button,.jv .editor input,.jv select,.jv [data-add],.jv [data-recover] button'))el.disabled=busy
     if(empty){for(const s of sources)s.node.hidden=true;return}
     const c=current(),s=source()
-    strip.replaceChildren(...clips.map((item,i)=>{
-      const b=document.createElement('button'),name=sources[item.src].name
-      b.textContent=(i+1)+'. '+name;b.title=name;b.disabled=busy
-      b.setAttribute('aria-pressed',i===index);b.style.flex=length(item)+' 0 0px'
-      const d=document.createElement('small');d.textContent=time(length(item));b.append(d)
-      b.onclick=()=>{stop();select(i)}
+    $('.segments').replaceChildren(...clips.map((item,i)=>{
+      const wrap=document.createElement('div'),b=document.createElement('button'),name=sources[item.src].name
+      wrap.className='segment';b.textContent=(i+1)+'. '+name;b.title=name;b.disabled=busy
+      b.setAttribute('aria-pressed',i===index);b.setAttribute('aria-label','Clip '+(i+1)+', '+name+', '+time(length(item)))
+      b.append(document.createElement('small'))
+      b.onclick=e=>{
+        if(drag||busy)return
+        const rect=wrap.getBoundingClientRect()
+        const u=e.detail&&rect.width?clamp((e.clientX-rect.left)/rect.width,0,1):0
+        stop();select(i,item.in+clamp(frameTime(length(item)*u)*item.speed,0,item.out-item.in))
+        if(!e.detail)$('.segments').children[i].firstElementChild.focus({preventScroll:true})
+      }
+      wrap.append(b);return wrap
+    }))
+    layoutClips();fit()
+    $('.pins').hidden=false
+    const start=duration(clips.slice(0,index)),total=duration(clips)
+    const keys=visibleKeys()
+    field('keycount').textContent=keys.length?' · '+keys.length+' visible':''
+    $('.pins').replaceChildren(...keys.map(k=>{
+      const b=document.createElement('button')
+      b.className='pin';b.disabled=busy;b.style.left=100*(start+(k.time-c.in)/c.speed)/total+'%'
+      b.title='Keyframe at '+time(k.time)+' source';b.setAttribute('aria-label',b.title)
+      b.onclick=()=>{stop();select(index,k.time)}
       return b
     }))
     $('.name').textContent=s.name+' · '+s.node.videoWidth+' × '+s.node.videoHeight+' · '+time(s.duration)
@@ -204,7 +399,7 @@ function mount(root,api){
   function snapshot(){return {clips:clips.slice(),index,pos}}
   function remember(){stop();undo.push(snapshot());if(undo.length>50)undo.shift();redo=[]}
   function restore(from,to){
-    if(!from.length||busy)return
+    if(!from.length||busy||drag)return
     stop();to.push(snapshot())
     const data=from.pop();clips=data.clips;index=data.index
     if(clips.length)select(index,data.pos);else paint()
@@ -215,18 +410,24 @@ function mount(root,api){
   function move(by){
     remember();const i=index+by;clips.splice(i,0,...clips.splice(index,1));index=i;select(i,pos)
   }
-  function jump(t){
+  function jump(t,scroll=true){
+    if(!current()||busy||drag)return
     stop()
-    for(let i=0;i<clips.length;i++){
-      const c=clips[i]
-      if(t<length(c)||i===clips.length-1){select(i,c.in+t*c.speed);return}
-      t-=length(c)
-    }
+    const hit=locate(clips,t)
+    if(hit.i!==index)select(hit.i,hit.pos)
+    else{preview=null;pos=hit.pos;video().currentTime=pos;clock()}
+    if(scroll)follow()
   }
   function draw(){
     const {ctx,canvas}=render,v=video(),w=canvas.width,h=canvas.height
     const k=Math.min(w/v.videoWidth,h/v.videoHeight),a=k*v.videoWidth,b=k*v.videoHeight
-    ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.drawImage(v,(w-a)/2,(h-b)/2,a,b)
+    const m=motionAt(current(),pos)
+    ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)
+    ctx.save()
+    ctx.globalAlpha=m.opacity
+    ctx.translate(w*(.5+m.x),h*(.5+m.y))
+    ctx.scale(m.zoom,m.zoom);ctx.drawImage(v,-a/2,-b/2,a,b)
+    ctx.restore()
   }
   function finish(err){
     stop()
@@ -277,8 +478,8 @@ function mount(root,api){
     }catch(e){if(id===serial)finish(e)}
   }
   async function record(){
-    check(!busy&&!document.hidden,'Keep the editor visible during export.')
-    stop();busy=true;paint()
+    check(!busy&&!drag&&!document.hidden,'Finish trimming and keep the editor visible during export.')
+    stop();preview=null;busy=true;paint()
     const before=snapshot(),chunks=[]
     let stream,rec,cleared=false
     const cleanup=()=>{
@@ -318,16 +519,117 @@ function mount(root,api){
       if(!render)render={};render.err=e;cleanup()
     }
   }
-  function hidden(){if(document.hidden&&render)finish(Error('Export canceled because the tab was hidden.'))}
+  function hidden(){
+    if(document.hidden&&drag)dragEnd(true)
+    if(document.hidden&&render)finish(Error('Export canceled because the tab was hidden.'))
+  }
   document.addEventListener('visibilitychange',hidden)
   field('cancel').onclick=()=>finish(Error('Export canceled.'))
   field('export').onclick=run(record)
   field('play').onclick=()=>{
+    if(drag)return
     if(playing){stop();return}
     if(pos>=current().out-.001)select(index===clips.length-1?0:index+1)
     play()
   }
   seek.oninput=()=>jump(+seek.value)
+  field('zoom').oninput=e=>{
+    zoom=2**Number(e.target.value);line.style.width=zoom*100+'%'
+    field('scale').textContent=zoom===1?'Fit':zoom+'×'
+    ticks();handles();follow()
+  }
+  function step(n){jump(at()+n/rate)}
+  field('prev').onclick=()=>step(-1);field('next').onclick=()=>step(1)
+  const sourceGrid=()=>current().in+frameTime((pos-current().in)/current().speed)*current().speed
+  function mark(k){
+    if(!current()||busy||drag)return
+    const c=current(),t=sourceGrid()
+    if(t<=c.in||t>=c.out||(k==='out'?t-c.in:c.out-t)/c.speed<1/rate-1e-8){
+      tell('Move the playhead inside the clip and leave at least one frame.');return
+    }
+    patch({[k]:t},k==='in'?t:Math.max(c.in,t-c.speed/rate))
+  }
+  field('markin').onclick=()=>mark('in');field('markout').onclick=()=>mark('out')
+  const scrub=e=>{
+    const r=line.getBoundingClientRect(),total=duration(clips)
+    const u=clamp((e.clientX-r.left)/r.width,0,1)
+    jump(u===1?total:frameTime(u*total),false)
+  }
+  ruler.onpointerdown=e=>{
+    if(e.button||!e.isPrimary||busy||drag||!current())return
+    ruler.setPointerCapture(e.pointerId);scrub(e)
+  }
+  ruler.onpointermove=e=>{if(ruler.hasPointerCapture(e.pointerId))scrub(e)}
+  function dragEnd(cancel){
+    if(!drag)return
+    const {before,k}=drag,t=current()[k]
+    drag=null;delete line.dataset.edit
+    clips=before.clips;index=before.index;pos=before.pos
+    if(cancel||near(t,current()[k])){select(index,pos);return}
+    patch({[k]:t},k==='in'?t:Math.max(current().in,t-current().speed/rate))
+  }
+  for(const edge of edges){
+    const k=edge.dataset.edge
+    edge.onpointerdown=e=>{
+      if(e.button||!e.isPrimary||busy||drag||!current())return
+      e.preventDefault();edge.setPointerCapture(e.pointerId);stop()
+      drag={before:snapshot(),k,id:e.pointerId,x:e.clientX,scale:duration(clips)/line.clientWidth}
+      line.dataset.edit=k
+      $('.editor').querySelectorAll('button:not(.edge),input,select').forEach(el=>el.disabled=true)
+    }
+    edge.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return
+      const c=drag.before.clips[index]
+      const t=trimEdge(c,k,(e.clientX-drag.x)*drag.scale,source().duration)
+      if(near(t,current()[k]))return
+      clips[index]={...c,[k]:t}
+      pos=k==='in'?t:Math.max(c.in,t-c.speed/rate)
+      video().currentTime=pos;layoutClips();clock()
+      field(k).value=+t.toFixed(3);field(k==='in'?'left':'right').value=t
+      $('.pins').hidden=true
+    }
+    edge.onpointerup=e=>{if(drag?.id===e.pointerId)dragEnd(false)}
+    edge.onpointercancel=edge.onlostpointercapture=e=>{if(drag?.id===e.pointerId)dragEnd(true)}
+    edge.onclick=e=>{if(!e.detail)mark(k)}
+  }
+  function keyframe(values){
+    const motion=upsertKey(current(),pos,values)
+    preview=null;patch({motion})
+  }
+  field('key').onclick=run(()=>keyframe({}))
+  field('delkey').onclick=()=>patch({motion:current().motion.filter(k=>!near(k.time,pos))})
+  field('clearkeys').onclick=()=>patch({motion:[]})
+  field('prevkey').onclick=()=>{const k=visibleKeys().reverse().find(k=>k.time<pos-1e-6);if(k){stop();select(index,k.time);follow()}}
+  field('nextkey').onclick=()=>{const k=visibleKeys().find(k=>k.time>pos+1e-6);if(k){stop();select(index,k.time);follow()}}
+  for(const a of axes){
+    const el=field('axis-'+a)
+    el.oninput=()=>{
+      stop();preview={...motionAt(current(),pos),[a]:el.valueAsNumber/100};showMotion()
+    }
+    el.onchange=()=>{
+      try{keyframe({[a]:el.valueAsNumber/100})}
+      catch(e){preview=null;showMotion();report(e)}
+    }
+    el.onpointercancel=()=>{preview=null;showMotion()}
+  }
+  function keyboard(e){
+    if(dead||busy||!current()||root.hidden||root.closest('[inert],[hidden]')||document.querySelector('dialog[open]')||
+      e.defaultPrevented||e.altKey||e.isComposing||e.target.closest?.('input,select,textarea,[contenteditable],[role=tab],dialog'))return
+    const k=e.key.toLowerCase()
+    if(drag){if(k==='escape'){e.preventDefault();dragEnd(true)}return}
+    if(e.ctrlKey||e.metaKey){
+      if(k==='z'){e.preventDefault();field(e.shiftKey?'redo':'undo').click()}
+      return
+    }
+    if(k===' '&&e.target.closest?.('button,summary,a'))return
+    const actions={' ':()=>field('play').click(),arrowright:()=>step(e.shiftKey?10:1),arrowleft:()=>step(e.shiftKey?-10:-1),
+      home:()=>jump(0),end:()=>jump(duration(clips)),i:()=>mark('in'),o:()=>mark('out'),s:()=>field('split').click()}
+    if(Object.hasOwn(actions,k)){
+      e.preventDefault()
+      if(!e.repeat||k.startsWith('arrow'))actions[k]()
+    }
+  }
+  document.addEventListener('keydown',keyboard)
   field('start').onclick=()=>jump(0)
   field('earlier').onclick=()=>move(-1);field('later').onclick=()=>move(1)
   field('undo').onclick=field('recover').firstElementChild.onclick=()=>restore(undo,redo)
@@ -337,7 +639,7 @@ function mount(root,api){
     if(clips.length)select(index);else paint()
   }
   field('split').onclick=run(()=>{
-    const next=splitSequence(clips,index,pos)
+    const next=splitSequence(clips,index,sourceGrid())
     remember();clips=next;select(index+1)
   })
   field('speed').onchange=e=>patch({speed:+e.target.value})
@@ -355,7 +657,7 @@ function mount(root,api){
     }
   }
   async function ingest(files,project){
-    check(!busy&&!dead,'Finish or cancel the current operation first.')
+    check(!busy&&!dead&&!drag,'Finish or cancel the current operation first.')
     check(files.length+(project?0:clips.length)<=maxClips,'Maximum 250 clips.')
     stop();busy=true;paint()
     const pending=[]
@@ -375,7 +677,7 @@ function mount(root,api){
         remember()
         pending.forEach((s,j)=>clips.push({src:sources.length+j,in:0,out:s.duration,speed:1,volume:1}))
       }
-      for(const s of pending){sources.push(s);stage.append(s.node)}
+      for(const s of pending){sources.push(s);box.append(s.node)}
       pending.length=0
       index=i
       if(clips.length)select(i)
@@ -394,13 +696,13 @@ function mount(root,api){
   return {
     importFiles,describe,
     suspend(){
-      check(!busy,'Finish importing or cancel video export before switching modes.')
+      check(!busy&&!drag,'Finish trimming, importing or cancel video export before switching modes.')
       stop()
     },
     apply(changes){
-      check(!dead&&!busy&&current(),'Open a clip and finish any current operation first.')
+      check(!dead&&!busy&&!drag&&current(),'Open a clip and finish any current operation first.')
       check(changes&&typeof changes==='object'&&!Array.isArray(changes)&&Object.keys(changes).length>0
-        &&Object.keys(changes).every(k=>['in','out','speed','volume'].includes(k)),'Choose in, out, speed or volume.')
+        &&Object.keys(changes).every(k=>['in','out','speed','volume','motion'].includes(k)),'Choose in, out, speed, volume or motion.')
       const c={...current(),...changes}
       check(c.out<=source().duration,'Out exceeds the source duration.')
       const [valid]=validateSequence([c],sources)
@@ -408,9 +710,9 @@ function mount(root,api){
       return describe()
     },
     async save(){
-      check(!busy&&!dead,'Wait for the current operation to finish.')
+      check(!busy&&!dead&&!drag,'Wait for the current operation to finish.')
       const ids=[...new Set(clips.map(c=>c.src))],media=[]
-      const next=clips.map(c=>({...c,src:ids.indexOf(c.src)}))
+      const next=clips.map(c=>({...c,src:ids.indexOf(c.src),...(c.motion?{motion:c.motion.map(k=>({...k}))}:{})}))
       const used=ids.map(i=>sources[i])
       for(const s of used)media.push({name:s.name,data:await encode(s.blob)})
       return {version:1,media,clips:next}
@@ -420,7 +722,7 @@ function mount(root,api){
       await ingest(data.media,data)
     },
     destroy(){
-      dead=true;stop();document.removeEventListener('visibilitychange',hidden)
+      dead=true;stop();observer?.disconnect();document.removeEventListener('keydown',keyboard);document.removeEventListener('visibilitychange',hidden)
       if(render?.rec)finish(Error('Editor closed.'))
       sources.forEach(release);output?.stream.getTracks().forEach(t=>t.stop());ac?.close();root.replaceChildren()
     }
