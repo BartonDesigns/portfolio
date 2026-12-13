@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cV91G+bUs0t2PiAbGkx7o0Hjy+G8U+0mFUTu7qDiPlM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Josh Studio · Photo, vector and video editor</title>
+  <meta name="description" content="A free, open-source editor for photos, vector art and video. Your project stays in your browser until you save it.">
+  <script>if(location.pathname.endsWith('/editor')){const b=document.createElement('base');b.href=location.origin+location.pathname+'/';document.head.append(b)}</script>
+  <link rel="stylesheet" href="./styles.css?v=studio-20261213-tactile">
+  <script type="module" src="./app.js?v=studio-20261213-tactile"></script>
+</head>
+<body>
+  <header class="je-bar">
+    <div class="je-brand">
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="9" fill="#3853d9"/>
+        <path d="M8 8h16v5H8z" fill="#c4d1ff"/>
+        <path d="M19 8h5v9a8 8 0 0 1-8 8H8v-5h8a3 3 0 0 0 3-3z" fill="white"/>
+      </svg>
+      <span>Josh Studio</span>
+    </div>
+    <div class="je-tabs" role="tablist" aria-label="Editor mode">
+      <button type="button" role="tab" id="tab-photo" data-mode="photo" aria-controls="panel-photo" aria-selected="true">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m3.5 18 4-4 3 3 6-7 4.5 5"/></svg>Photo
+      </button>
+      <button type="button" role="tab" id="tab-vector" data-mode="vector" aria-controls="panel-vector" aria-selected="false" tabindex="-1">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 13 3 3 8-5 5-8-3zM3 3l7 7m2 11 9-9"/><circle cx="11.5" cy="11.5" r="2"/></svg>Vector
+      </button>
+      <button type="button" role="tab" id="tab-video" data-mode="video" aria-controls="panel-video" aria-selected="false" tabindex="-1">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Video
+      </button>
+    </div>
+    <div class="je-actions">
+      <button type="button" id="je-commands" aria-label="Commands" title="Search commands (Ctrl or ⌘ K)" aria-keyshortcuts="Control+K Meta+K">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg><span>Commands</span>
+      </button>
+      <button type="button" id="je-open" aria-label="Open project" title="Open project" aria-keyshortcuts="Control+O Meta+O">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6c0-1 .7-2 2-2h5l2 3h6a2 2 0 0 1 2 2M3 18l2.5-7H22l-2.3 7.5c-.2.9-1 1.5-2 1.5H5c-1.5 0-2-.7-2-2z"/></svg><span>Open</span>
+      </button>
+      <button type="button" id="je-save" aria-label="Save project" title="Save a project file with all three modes" aria-keyshortcuts="Control+S Meta+S">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Save</span>
+      </button>
+      <button type="button" id="je-import">
+        <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Import
+      </button>
+    </div>
+    <input type="file" hidden id="je-project-file" accept=".json,application/json">
+    <input type="file" hidden multiple id="je-media-files">
+  </header>
+  <main id="je-workspace" aria-label="Workspace">
+    <p id="je-start">Opening Josh Studio… <noscript>Enable JavaScript to use this editor.</noscript></p>
+  </main>
+  <footer class="je-footer">
+    <span class="je-local" title="Your files stay in this browser">
+      <svg class="je-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+      <span>Local editing</span>
+    </span>
+    <span id="je-status" role="status" aria-live="polite"></span>
+    <a href="./guide.html" target="_blank" rel="noopener">Guide</a>
+    <a href="./source.zip?v=studio-20261213-tactile" download="josh-studio-source.zip">Source</a>
+    <a class="je-license" href="./LICENSE" target="_blank" rel="noopener">License</a>
+  </footer>
+  <div id="je-drop" hidden></div>
+  <div id="je-alert" role="alert" hidden>
+    <span></span>
+    <button type="button" aria-label="Dismiss error">×</button>
+  </div>
+  <dialog id="je-command-dialog" aria-labelledby="je-command-title">
+    <header><h2 id="je-command-title">Commands</h2><button type="button" data-close aria-label="Close commands">×</button></header>
+    <label for="je-command-query" class="je-sr-only">Search commands</label>
+    <input type="search" id="je-command-query" placeholder="Search tools and actions" autocomplete="off" autofocus>
+    <ul id="je-command-list" aria-label="Matching commands"></ul>
+    <p data-empty hidden>No matching commands.</p>
+    <p class="je-command-hint">↑ ↓ to browse · Enter to run · Esc to close</p>
+  </dialog>
+  <dialog id="je-confirm" aria-labelledby="je-confirm-title">
+    <h2 id="je-confirm-title">Open this project?</h2>
+    <p>It will replace the photo, vector art and video in this tab. Save your current project first if you want to keep it.</p>
+    <div><button type="button" id="je-cancel" autofocus>Cancel</button><button type="button" id="je-replace">Open project</button></div>
+  </dialog>
+</body>
+</html>
