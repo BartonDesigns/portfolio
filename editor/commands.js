@@ -6,6 +6,7 @@ const commands = [
   ['undo', 'Undo edit', 'history back', 'Ctrl/⌘ Z'],
   ['redo', 'Redo edit', 'history forward', 'Ctrl/⌘ Shift Z'],
   ['export', 'Export media', 'render image svg video download', ''],
+  ['pencil', 'Pencil tool', 'draw sketch ink freehand', 'P'],
   ['photo', 'Switch to Photo', 'mode image raster', ''],
   ['vector', 'Switch to Vector', 'mode illustration svg', ''],
   ['video', 'Switch to Video', 'mode timeline film', ''],

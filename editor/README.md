@@ -66,3 +66,27 @@ The highest-value next workflows are masks and selective raster edits; vector
 Boolean paths and typography controls; and multitrack video/audio with a reusable
 vector title layer. Native PSD, AI and Premiere/After Effects project interchange,
 third-party plug-ins, and studio-grade color management are separate projects.
+
+### Drawing in Vector
+
+Choose **Pencil** (P), then drag on the artboard. Switch to **Nodes** to edit the
+stroke's smooth curve. Pencil draws vector strokes rather than raster paint.
+A finger, a stylus, or a mouse can all draw; pressure-sensitive brushes are not
+part of this release.
+
+A same-page assistant can append an undoable batch of editable paths:
+
+```js
+const studio = window.JoshEditor;
+await studio.switchMode('vector');
+studio.draw({ layers: [
+  { type: 'path', name: 'Ink', attrs: {
+    d: 'M20 20 Q80 150 140 30', fill: 'none', stroke: '#142f47', 'stroke-width': 4
+  }}
+] });
+```
+
+The coordinates are in the current artboard. This appends paths without clearing
+the canvas. Supported browser-native WebMCP can expose the same action as
+`josh_studio_draw`; browser/agent support varies. The drawing action returns
+counts, not project or media bytes, and it has no upload or remote URL input.

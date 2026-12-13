@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261213-tactile';
-import { vector } from './vector.js?v=studio-20261213-tactile';
-import { video } from './video.js?v=studio-20261213-tactile';
-import { mountCommands } from './commands.js?v=studio-20261213-tactile';
+import { photo } from './photo.js?v=studio-20261213-pencil';
+import { vector } from './vector.js?v=studio-20261213-pencil';
+import { video } from './video.js?v=studio-20261213-pencil';
+import { mountCommands } from './commands.js?v=studio-20261213-pencil';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
@@ -254,6 +254,21 @@ function apply(patch) {
   editor.apply(patch);
   status('Adjustment applied.');
 }
+// Drawings add validated paths to the active artboard. No URL, file, media
+// bytes, existing layer content, or arbitrary code are exposed by this API.
+function draw(payload) {
+  ready();
+  guard(active === 'vector', 'Switch to Vector to draw.');
+  guard(record(payload) && Object.keys(payload).length === 1 &&
+    Array.isArray(payload.layers) && payload.layers.length > 0 &&
+    payload.layers.length <= 1500, 'Provide between 1 and 1,500 drawing paths.');
+  validateTree(payload);
+  const editor = live.get('vector').editor;
+  guard(typeof editor.draw === 'function', 'Drawing is unavailable in this build.');
+  const result = editor.draw(payload);
+  status('Added ' + result.added + (result.added === 1 ? ' drawing path.' : ' drawing paths.'));
+  return result;
+}
 function metadata() {
   return { version: VERSION, active, busy: busy || dialog.open, modes: [...modes] };
 }
@@ -263,7 +278,7 @@ function switchMode(id) { ready(); select(id); return metadata(); }
 // returned by the model-facing tools. No network endpoint or storage is used.
 function exposeAPI() {
   window.JoshEditor = Object.freeze({
-    version: VERSION, status: metadata, switchMode, apply,
+    version: VERSION, status: metadata, switchMode, apply, draw,
     importFiles: files => importFiles(files),
     saveProject, downloadProject, openProject: data => openProject(data)
   });
@@ -278,10 +293,10 @@ function exposeAPI() {
         annotations: { readOnlyHint: readOnly },
         async execute(args) {
           try {
-            perform(args);
-            return { content: [{ type: 'text', text: JSON.stringify(metadata()) }] };
+            const result = perform(args);
+            return { content: [{ type: 'text', text: JSON.stringify(result ?? metadata()) }] };
           } catch {
-            return { isError: true, content: [{ type: 'text', text: 'Check the active mode, selection and adjustment values.' }] };
+            return { isError: true, content: [{ type: 'text', text: 'Check the active mode and tool input.' }] };
           }
         }
       });
@@ -296,6 +311,21 @@ function exposeAPI() {
       guard(args.mode === active, 'Switch mode first.');
       apply(args.patch);
     });
+  register('josh_studio_draw',
+    'Add editable SVG paths as one undoable Vector edit. Switch to Vector first. Use artboard coordinates, plain fills and strokes, and path commands M L H V C S Q T Z (lowercase supported). No external resources.',
+    { layers: { type: 'array', minItems: 1, maxItems: 1500, items: {
+      type: 'object', required: ['type','attrs'], additionalProperties: false,
+      properties: { type: { type: 'string', enum: ['path'] }, name: { type:'string', maxLength:100 },
+        attrs: { type:'object', required:['d'], additionalProperties:false, properties:{
+          d:{type:'string', maxLength:200000}, fill:{type:'string'}, stroke:{type:'string'},
+          'stroke-width':{type:'number',minimum:0}, opacity:{type:'number',minimum:0,maximum:1},
+          'fill-opacity':{type:'number',minimum:0,maximum:1}, 'stroke-opacity':{type:'number',minimum:0,maximum:1},
+          'fill-rule':{type:'string',enum:['nonzero','evenodd']},
+          'stroke-linecap':{type:'string',enum:['butt','round','square']},
+          'stroke-linejoin':{type:'string',enum:['round','bevel','miter']},
+        }},
+      },
+    }} }, draw);
 }
 
 // UI actions share the same guarded implementation as the public API.
@@ -369,7 +399,8 @@ window.addEventListener('drop', event => {
 
 try {
   live = stage();
-  show('photo');
+  const startMode = new URLSearchParams(location.search).get('mode');
+  show(modes.includes(startMode) ? startMode : 'photo');
   byId('je-start').remove();
   exposeAPI();
 } catch (error) {
@@ -383,6 +414,8 @@ mountCommands({
   mode: () => active, canOpen: () => live.size === modes.length && !busy && !dialog.open,
   editControl(action) {
     const panel = live.get(active)?.root;
+    if (action === 'pencil')
+      return active === 'vector' ? panel?.querySelector('button[data-tool="Pencil"]') : null;
     const attr = active === 'photo' ? 'data-b' : active === 'vector' ? 'data-c' : null;
     const button = panel?.querySelector(attr
       ? `button[${attr}="${active === 'vector' && action === 'export' ? 'svg' : action}"]`
