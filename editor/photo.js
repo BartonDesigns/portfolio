@@ -50,6 +50,186 @@ const neutral=()=>Object.fromEntries(toneKeys.map(k=>[k,0]));
 const instance=(asset,label)=>({asset,label,visible:true,opacity:100,blend:'source-over',x:0,y:0,angle:0,scale:100,filter:'none',strength:100,...neutral()});
 const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const within=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
+// Ash atelier. Pressure ribbons are rasterized at document resolution, never
+// from the screen buffer. Per-stroke maximum coverage prevents event-rate
+// buildup. Sparse 128px masks keep the working set local to the mark.
+const tips = {
+  charcoal:['Kiln charcoal',84,82,82], bristle:['Boar bristle',128,93,84],
+  moss:['Crypt moss',188,82,94], ember:['Ember dust',174,100,96],
+  mist:['Ash wash',260,36,42], ink:['Iron ink',24,100,12], erase:['Eraser',100,100,0]
+};
+const paintLimit={points:240000,strokes:4096,work:360000000};
+const paintError=()=>{throw Error('Brush limit reached. Use a shorter stroke, smaller tip or a fresh document.')};
+const only=(v,keys)=>isObject(v)&&Object.keys(v).every(k=>keys.includes(k));
+function strokeSpec(o,W,H,budget){
+  if(!only(o,['points','preset','color','size','flow','grain','seed','sizePressure','flowPressure'])||typeof o.preset!=='string'||!Object.hasOwn(tips,o.preset)||
+    !Array.isArray(o.points)||!o.points.length||o.points.length>8192)throw Error('Invalid paint stroke.');
+  const {preset,color='#382a22',size=tips[preset][1],flow=tips[preset][2],grain=tips[preset][3],seed=1,sizePressure=96,flowPressure=100}=o;
+  if(typeof color!=='string'||!/^#[a-f0-9]{6}$/i.test(color)||!within(size,1,512)||!within(flow,1,100)||
+    !within(sizePressure,0,100)||!within(flowPressure,0,100)||!within(grain,0,100)||!Number.isInteger(seed)||!within(seed,1,2147483647))throw Error('Invalid brush settings.');
+  budget.points+=o.points.length;budget.strokes++;
+  if(budget.points>paintLimit.points||budget.strokes>paintLimit.strokes)paintError();
+  const points=[];
+  for(const p of o.points){
+    if(!Array.isArray(p)||![2,3].includes(p.length)||!within(p[0],0,W)||!within(p[1],0,H)||
+      p.length===3&&!within(p[2],0,1))throw Error('Invalid paint coordinates or pressure.');
+    const [x,y,f=1]=p,a=points.at(-1);
+    const d=a?Math.hypot(x-a[0],y-a[1]):0;
+    // Matches the subdivision in rasterStroke, including many repeated taps.
+    const pad=size+2;
+    budget.work+=Math.max(1,Math.ceil(d/Math.max(16,size)))*(Math.min(d,Math.max(16,size))+pad)**2;
+    if(budget.work>paintLimit.work)paintError();
+    points.push([x,y,f]);
+  }
+  return {preset,color,size,flow,grain,seed,sizePressure,flowPressure,points};
+}
+const emptyBudget=()=>({points:0,strokes:0,work:0});
+function paintSource(raw,W,H,prev){
+  if(!Array.isArray(raw)||raw.length>paintLimit.strokes)paintError();
+  const budget=prev?{...prev.budget}:emptyBudget(),strokes=prev?prev.strokes.slice():[];
+  for(const s of raw)strokes.push(strokeSpec(s,W,H,budget));
+  return {image:{width:W,height:H},strokes,budget};
+}
+function hash2(x,y,seed){
+  let n=Math.imul(x,1597334677)^Math.imul(y,3812015801)^seed;
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  return ((n^(n>>>16))>>>0)/4294967296;
+}
+function field(x,y,seed){
+  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+  const a=hash2(i,j,seed),b=hash2(i+1,j,seed),c=hash2(i,j+1,seed),d=hash2(i+1,j+1,seed);
+  return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
+}
+// ctx only needs getImageData / putImageData. The same renderer can be tested
+// headlessly. The mask is in global pixels, so adjacent tiles have no seams.
+function rasterStroke(ctx,W,H,s){
+  const {size,preset,seed,points}=s,tiles=new Map(),T=128;
+  const bristle=preset==='bristle',mist=preset==='mist',ink=preset==='ink'||preset==='erase';
+  const amount=s.grain/100,flow=s.flow/100,color=parseInt(s.color.slice(1),16),red=color>>>16,green=color>>8&255,blue=color&255;
+  function segment(ax,ay,ap,bx,by,bp,prev,next){
+    const dx=bx-ax,dy=by-ay,d2=dx*dx+dy*dy,len=Math.sqrt(d2),ra=widthAt(s,ap),rb=widthAt(s,bp),r=Math.max(ra,rb),da=densityAt(s,ap),db=densityAt(s,bp);
+    const x0=Math.max(0,Math.floor(Math.min(ax,bx)-r-.5)),x1=Math.min(W,Math.ceil(Math.max(ax,bx)+r+.5));
+    const y0=Math.max(0,Math.floor(Math.min(ay,by)-r-.5)),y1=Math.min(H,Math.ceil(Math.max(ay,by)+r+.5));
+    for(let yt=y0;yt<y1;yt=(yt|127)+1)for(let xt=x0;xt<x1;xt=(xt|127)+1){
+      const left=xt&~127,top=yt&~127,key=top*W+left;
+      let tile=tiles.get(key);
+      if(!tile){tile={left,top,mask:new Uint8Array(T*T),x0:xt,y0:yt,x1:0,y1:0};tiles.set(key,tile)}
+      const xmax=Math.min(x1,left+T),ymax=Math.min(y1,top+T);
+      tile.x0=Math.min(xt,tile.x0);tile.y0=Math.min(yt,tile.y0);
+      tile.x1=Math.max(xmax,tile.x1);tile.y1=Math.max(ymax,tile.y1);
+      for(let y=yt;y<ymax;y++)for(let x=xt;x<xmax;x++){
+        const xx=x+.5-ax,yy=y+.5-ay,t=d2?clamp((xx*dx+yy*dy)/d2):0;
+        // Interior caps only fill the outside wedge at a bend. Let a
+        // neighboring span own its projection, avoiding pressure terraces.
+        if(t===0&&prev&&xx*(ax-prev[0])+yy*(ay-prev[1])<0)continue;
+        if(t===1&&next&&(xx-dx)*(next[0]-bx)+(yy-dy)*(next[1]-by)>0)continue;
+        const px=xx-t*dx,py=yy-t*dy,rad=ra+(rb-ra)*t;
+        const d=Math.sqrt(px*px+py*py);if(d>=rad+.5)continue;
+        const u=d/rad,edge=clamp(rad+.5-d);
+        let a=edge*(da+(db-da)*t);
+        if(mist)a*=Math.max(0,1-u*u)**3;
+        else if(!ink)a*=clamp((1-u)*(bristle?6:2.2));
+        if(bristle){
+          const v=(len?(dx*yy-dy*xx)/len:yy)/Math.max(1,size/78);
+          const hairs=.68*hash2(Math.floor(v),0,seed)+.32*hash2(Math.floor(v*3),1,seed);
+          a*=1-amount*clamp((.78-hairs)*2.5);
+        }
+        const j=(y-top)*T+x-left,alpha=Math.round(a*255);
+        if(alpha>tile.mask[j])tile.mask[j]=alpha;
+      }
+    }
+  }
+  for(let i=points.length===1?0:1;i<points.length;i++){
+    const [ax,ay,ap]=points[Math.max(0,i-1)],[bx,by,bp]=points[i];
+    const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/Math.max(16,size)));
+    let x=ax,y=ay,p=ap;
+    for(let j=1;j<=n;j++){
+      const t=j/n,X=ax+(bx-ax)*t,Y=ay+(by-ay)*t,P=ap+(bp-ap)*t;
+      segment(x,y,p,X,Y,P,j>1?points[i-1]:points[i-2],j<n?points[i]:points[i+1]);x=X;y=Y;p=P;
+    }
+  }
+  for(const {mask,left,top,x0,x1,y0,y1} of tiles.values()){
+    if(x0>=x1||y0>=y1)continue;
+    const image=ctx.getImageData(x0,y0,x1-x0,y1-y0),d=image.data;
+    let j=0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++,j+=4){
+      let a=mask[(y-top)*T+x-left]/255;
+      if(!a)continue;
+      if(amount){
+        // Single-pixel tooth + two independent fields, sampled without tiling.
+        const fine=hash2(x,y,seed),mid=field(x*.29,y*.29,seed^91),coarse=field(x*.056,y*.056,seed^137);
+        let grain;
+        if(preset==='moss')grain=clamp((coarse*.48+mid*.32+fine*.2-.39)*6);
+        else if(preset==='ember')grain=clamp((mid*.5+fine*.31+coarse*.19-.728)*20)*(.4+.6*fine);
+        else if(preset==='charcoal')grain=clamp((fine*.53+mid*.29+coarse*.18-.27)*2);
+        else grain=.23+.48*fine+.19*mid+.1*coarse;
+        a*=1-amount*(1-grain);
+      }
+      a*=flow;
+      if(preset==='erase'){d[j+3]*=1-a;continue}
+      const old=d[j+3]/255*(1-a),out=a+old;
+      if(out===0)continue;
+      d[j]=(red*a+d[j]*old)/out;d[j+1]=(green*a+d[j+1]*old)/out;d[j+2]=(blue*a+d[j+2]*old)/out;d[j+3]=255*out;
+    }
+    ctx.putImageData(image,x0,y0);
+  }
+}
+// Immutable stroke lists in history; only the visible document keeps bitmaps.
+const surfaces=new WeakMap();
+function surface(asset){
+  if(!asset.strokes)return asset.image;
+  let c=surfaces.get(asset);
+  if(!c){
+    c=document.createElement('canvas');c.width=asset.image.width;c.height=asset.image.height;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw Error('Canvas unavailable. Try a smaller image.');
+    for(const s of asset.strokes)rasterStroke(ctx,c.width,c.height,s);
+    surfaces.set(asset,c);
+  }
+  return c;
+}
+function releasePaint(prev,next){
+  if(!prev)return;
+  const keep=new Set(next?.layers.map(l=>l.asset));
+  for(const {asset} of prev.layers)if(asset?.strokes&&!keep.has(asset)){
+    const c=surfaces.get(asset);if(c)c.width=c.height=0;
+    surfaces.delete(asset);
+  }
+}
+function blankSource(width,height){
+  if(!Number.isInteger(width)||!Number.isInteger(height)||!within(width,1,4096)||!within(height,1,4096))throw Error('Canvas sides must be 1 to 4096 pixels.');
+  return {image:{width,height},original:{kind:'blank-v1',width,height},blank:true};
+}
+// Pen sensor samples are calibrated before the ribbon is interpolated. Width
+// blooms earlier than pigment so light touches leave a thin translucent line.
+function response(v,curve='balanced'){
+  return v ** (curve==='soft'?.62:curve==='firm'?1.65:1);
+}
+function widthAt(s,p){return Math.max(.5,s.size*.5*(1-s.sizePressure/100*(1-p**.76)))}
+function densityAt(s,p){return 1-s.flowPressure/100*(1-p**1.22)}
+function finishPen(points,size,taper){
+  if(points.length<2||!taper)return points;
+  const out=points.map(p=>p.slice()),last=out.length-1;
+  let total=0;
+  for(let i=last;i>0;i--)total+=Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
+  const length=Math.min(total*.38,Math.max(3,size*1.35)*taper/100);
+  if(length<.5)return points;
+  let distance=0;
+  for(let i=last;i>0;i--){
+    const a=out[i-1],b=out[i],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(distance+d>length){
+      const k=(length-distance)/d;
+      out.splice(i,0,[b[0]+(a[0]-b[0])*k,b[1]+(a[1]-b[1])*k,b[2]+(a[2]-b[2])*k]);
+      b[2]*=distance/length;
+      break;
+    }
+    b[2]*=distance/length;
+    distance+=d;
+  }
+  return out;
+}
+
 function checkLayer(o,asset,W,H){
   if(!isObject(o)||typeof o.label!=='string'||!o.label.trim()||o.label.length>240||typeof o.visible!=='boolean'||
     !within(o.opacity,0,100)||!mixes.includes(o.blend)||!within(o.angle,-180,180)||!within(o.scale,1,500)||
@@ -62,11 +242,13 @@ function checkLayer(o,asset,W,H){
 }
 function checkStack(layers){
   if(layers.length>maxLayers)throw Error('Use up to 24 photo layers.');
-  let pixels=0,bytes=0;
+  let pixels=0,bytes=0,work=0,points=0;
   for(const a of new Set(layers.map(l=>l.asset)))if(a){
-    pixels+=a.image.width*a.image.height;
+    if(!a.blank)pixels+=a.image.width*a.image.height;
+    if(a.budget){work+=a.budget.work;points+=a.budget.points}
     bytes+=a.original?.length||0;
   }
+  if(work>paintLimit.work||points>paintLimit.points)paintError();
   if(pixels>maxPixels||bytes>maxLength)throw Error('Use up to 36 MP and 40 MB of source photos combined. Resize a layer first.');
 }
 function filterPixel(d,i,k,m){
@@ -109,7 +291,7 @@ function transform(c,W,H,s,width,height,l){
   c.scale((s.flip?-1:1)*(s.turn%2?height:width)/w,(s.turn%2?width:height)/h);
   c.translate(W/2+l.x-x-w/2,H/2+l.y-y-h/2);
   c.rotate(l.angle*Math.PI/180);
-  const img=l.asset.image, fit=Math.min(W/img.width,H/img.height)*l.scale/100;
+  const img=surface(l.asset), fit=Math.min(W/img.width,H/img.height)*l.scale/100;
   c.scale(fit,fit);
   c.imageSmoothingQuality='high';
   c.drawImage(img,-img.width/2,-img.height/2);
@@ -138,7 +320,7 @@ function composite(doc,out,width,height,originalOnly=false,white=false){
   // Preserve the exact legacy crop path (and its full-resolution memory budget)
   // for the common case of one untransformed image with tone adjustments.
   const single=layers[0],ratio=s.turn%2?s.crop[2]/s.crop[3]:s.crop[3]/s.crop[2];
-  if((originalOnly||layers.length===1&&single.visible&&single.opacity===100&&single.x===0&&single.y===0&&single.angle===0&&single.scale===100&&single.filter==='none'&&single.blend==='source-over')&&
+  if(!base.blank&&(originalOnly||layers.length===1&&single.visible&&single.opacity===100&&single.x===0&&single.y===0&&single.angle===0&&single.scale===100&&single.filter==='none'&&single.blend==='source-over')&&
       height===Math.max(1,Math.round(width*ratio))){
     render(base.image,{...s,...single},out,width,originalOnly,white);return;
   }
@@ -148,7 +330,7 @@ function composite(doc,out,width,height,originalOnly=false,white=false){
   let temp;
   try{
     for(const l of originalOnly?[instance(base,'Original')]:layers){
-      if(!l.visible||l.opacity===0)continue;
+      if(!l.visible||l.opacity===0||l.asset?.blank)continue;
       if(!l.asset){processLayer(ctx,l,width,height);continue}
       const effects=toneKeys.some(k=>l[k]!==0)||l.filter!=='none'&&l.strength!==0;
       ctx.save();
@@ -185,33 +367,38 @@ function serialize(doc){
   // with the original layer and are mirrored here for single-photo clients.
   const first=layers.find(l=>l.asset===base),state={...s,crop:s.crop.slice()};
   for(const key of toneKeys)state[key]=first[key];
-  return {version:1,name,original:base.original,state,layers:stack,index,sources:assets.slice(1).map(a=>a.original)};
+  return {version:1,name,original:base.blank?{...base.original}:base.original,state,layers:stack,index,
+    sources:assets.slice(1).map(a=>a.strokes?{kind:'paint-v1',strokes:a.strokes.map(s=>({...s,points:s.points.map(p=>p.slice())}))}:a.original)};
 }
 async function deserialize(data,current){
   if(data?.version!==1||typeof data.name!=='string'||!data.state)throw Error('Invalid photo project.');
   const raw=data.layers,urls=data.sources;
   if(raw!==undefined){
     if(!Array.isArray(raw)||raw.length<1||raw.length>maxLayers||!Array.isArray(urls)||urls.length>=raw.length||
-      !urls.every(url=>typeof url==='string')||!Number.isInteger(data.index)||!within(data.index,0,raw.length-1)||
+      !urls.every(url=>typeof url==='string'||only(url,['kind','strokes'])&&url.kind==='paint-v1'&&Array.isArray(url.strokes))||!Number.isInteger(data.index)||!within(data.index,0,raw.length-1)||
       !raw.every(o=>isObject(o)&&(o.source===null||Number.isInteger(o.source)&&within(o.source,0,urls.length)))||
       Array.from({length:urls.length+1},(_,i)=>i).some(i=>!raw.some(o=>o.source===i))||
-      urls.reduce((n,u)=>n+u.length,data.original?.length||0)>maxLength)throw Error('Invalid photo layer stack.');
+      urls.reduce((n,u)=>n+(typeof u==='string'?u.length:0),data.original?.length||0)>maxLength)throw Error('Invalid photo layer stack.');
   }else if(urls!==undefined||data.index!==undefined)throw Error('Missing photo layer stack.');
-  const base={original:data.original,image:data.original===null?sample():await decode(data.original)};
+  const base=only(data.original,['kind','width','height'])&&data.original.kind==='blank-v1'?blankSource(data.original.width,data.original.height):{original:data.original,image:data.original===null?sample():await decode(data.original)};
   if(!current())return;
   const W=base.image.width,H=base.image.height;
   const out=fresh(base,data.name.slice(0,240),validate(data.state,W,H));
   if(raw===undefined)return out;
   const assets=[base];
-  let pixels=W*H;
+  let pixels=base.blank?0:W*H;
   for(const original of urls){
+    if(typeof original!=='string'){
+      if((pixels+=W*H)>maxPixels)throw Error('Paint stack exceeds 36 MP.');
+      assets.push(paintSource(original.strokes,W,H));continue;
+    }
     const image=await decode(original);
     if(!current())return;
     if((pixels+=image.width*image.height)>maxPixels)throw Error('Photo stack exceeds 36 MP.');
     assets.push({image,original});
   }
   out.layers=raw.map(o=>checkLayer(o,o.source===null?null:assets[o.source],W,H));
-  out.index=data.index;
+  out.index=data.index;checkStack(out.layers);
   return out;
 }
 // An original built-in print. No network or account is required.
@@ -374,20 +561,54 @@ const paths={
 const icon=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>';
 const action=(id,label)=>'<button type="button" class="jp-icon" aria-label="'+label+'" title="'+label+'" data-b="'+id+'">'+icon(id)+'</button>';
 const adjust=(key,title,min,max,step=1)=>'<label><span>'+title+'</span><output></output><input aria-label="'+title+'" data-k="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
-const template='<style>'+css+photoCss+'</style><div class="jp">'+
+const brushCss=`
+.jp .jp-tabs button{padding:6px 7px}
+.jp .jp-frame.jp-brushing canvas{cursor:crosshair;touch-action:none}
+.jp .jp-brush-dot{position:absolute;pointer-events:none;border:1px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #15110fa8;transform:translate(-50%,-50%)}
+.jp .jp-well{border-radius:9px;background:#1e2021;padding:8px 12px;margin-bottom:12px;color:#e6c897}
+.jp .jp-well canvas{width:100%;height:52px;display:block}.jp .jp-well small{font:500 10px system-ui;letter-spacing:.12em;text-transform:uppercase}
+.jp .jp-brush-page :is(input[type=color],select){cursor:pointer;min-height:34px}
+.jp .jp-brush-page input[type=color]{width:45px;padding:1px 3px;border:1px solid var(--line);background:var(--paper);border-radius:6px}
+.jp .jp-swatch{display:flex;gap:4px;margin:5px 0 11px}
+.jp .jp-swatch button{flex:1;height:30px;min-height:30px;padding:0;border:1px solid #0002}
+.jp .jp-swatch button:enabled:hover{outline:2px solid var(--blue);outline-offset:1px}
+.jp .jp-brush-page summary{font-size:13px;font-weight:600;cursor:pointer;margin:14px 0}
+.jp .jp-brush-page details{border-top:1px solid var(--line);margin-top:12px}
+.jp .jp-brush-page input[type=range]{margin-bottom:9px}.jp .jp-brush-page label{touch-action:manipulation}
+.jp .jp-brush-readout{font-variant-numeric:tabular-nums}
+.jp .jp-brush-page .jp-blank{margin-top:8px;border-top:1px solid var(--line);padding-top:12px}
+`;
+const brushSlider=(key,title,min,max,value)=>'<label><span>'+title+'</span><output></output><input aria-label="'+title+'" data-brush="'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'"></label>';
+const brushPage=`<div class="jp-page jp-brush-page" hidden>
+  <div class="jp-line"><b>Brush</b><select aria-label="Brush preset" class="jp-preset">${Object.entries(tips).map(([id,[label]])=>'<option value="'+id+'">'+label+'</option>').join('')}</select><input aria-label="Paint color" type="color" value="#d9ad73" class="jp-pigment"></div>
+  <div class="jp-well"><small>Hollow forge &nbsp; / &nbsp; <span class="jp-brush-readout"></span></small><canvas width="512" height="104" aria-label="Live brush sample"></canvas></div>
+  <div class="jp-swatch">${Object.entries({'Coal':'#191922','Lichen':'#82895a','Verdigris':'#4c7873','Rust':'#a4492e','Ember':'#ff8b39','Bronze':'#d9ad73','Bone':'#f2e9d8','Snow':'#ffffff'}).map(([k,v])=>'<button title="'+k+'" aria-label="'+k+'" data-pigment="'+v+'" style="background:'+v+'"></button>').join('')}</div>
+  ${brushSlider('size','Diameter',1,512,84)}${brushSlider('flow','Flow',1,100,82)}${brushSlider('grain','Grain',0,100,82)}
+  <div class="jp-line"><button data-b="newPaint">+ Paint layer</button><button data-b="eraser" title="Erase paint (E)">Eraser</button></div>
+  <small class="jp-sublabel jp-destination"></small>
+  <details><summary>Pen dynamics</summary>
+  <div class="jp-line">Response<select aria-label="Pressure response" class="jp-curve"><option value="soft">Soft touch</option><option value="balanced" selected>Balanced</option><option value="firm">Firm touch</option></select></div>
+  ${brushSlider('sizePressure','Pressure → size',0,100,96)}${brushSlider('flowPressure','Pressure → flow',0,100,100)}
+  ${brushSlider('taper','Lift taper',0,100,65)}${brushSlider('smooth','Stabilizer',0,90,30)}
+  <small class="jp-sublabel">Pen pressure controls width and pigment separately. A mouse or finger paints at full pressure. Use [ and ] for size.</small></details>
+  <div class="jp-line jp-blank"><select aria-label="New canvas size" class="jp-paper"><option value="4096x4096">4K square</option><option value="3840x2160">4K landscape</option><option value="2160x3840">4K portrait</option><option value="3072x3840">4:5 portrait</option><option value="1920x1080">Full HD</option></select><button data-b="blank">New canvas</button></div>
+  <small class="jp-sublabel">Replaces this photo with a transparent canvas. Save first to keep both.</small>
+</div>`;
+
+const template='<style>'+css+photoCss+brushCss+'</style><div class="jp">'+
   '<div class="jp-main"><div class="jp-bar">'+
   '<button data-b="pick" title="Replace the current photo document">Open photo</button><input hidden type="file" accept="'+types+'">'+
   action('undo','Undo')+action('redo','Redo')+'<span class="jp-split"></span>'+
-  action('move','Move selected layer')+'<button data-b="pan">Pan</button>'+action('crop','Crop')+action('turn','Rotate canvas 90°')+action('flip','Flip canvas')+
+  '<button data-b="brush" title="Brushes (B)">Brush</button>'+action('move','Move selected layer')+'<button data-b="pan">Pan</button>'+action('crop','Crop')+action('turn','Rotate canvas 90°')+action('flip','Flip canvas')+
   action('compare','Before')+'<button class="jp-primary" data-b="exportTab">Export</button></div>'+
   '<div class="jp-view" tabindex="0" aria-label="Photo canvas. Use arrow keys to nudge a selected image; hold Shift to move ten pixels.">'+
-  '<div class="jp-frame"><canvas aria-label="Edited photo"></canvas><div hidden class="jp-box"><div class="jp-grip"></div></div></div></div>'+
+  '<div class="jp-frame"><canvas aria-label="Edited photo"></canvas><i hidden class="jp-brush-dot"></i><div hidden class="jp-box"><div class="jp-grip"></div></div></div></div>'+
   '<div class="jp-foot"><div class="jp-caption"></div>'+action('zoomOut','Zoom out')+'<button data-b="zoom" title="Fit canvas"></button>'+action('zoomIn','Zoom in')+'</div></div>'+
   '<aside><div class="jp-cropping" hidden><div class="jp-line"><b>Crop canvas</b><button data-b="full">Full image</button></div>'+
   '<p>Drag the crop or pull its corner. Coordinates are before rotation and flip.</p>'+
   '<div class="jp-crop-fields">'+['Left','Top','Width','Height'].map((s,i)=>'<label>'+s+'<input type="number" data-c="'+i+'"></label>').join('')+'</div>'+
   '<button data-b="cancel">Cancel</button> <button data-b="commit" class="jp-primary">Apply crop</button></div>'+
-  '<div class="jp-adjust"><div class="jp-tabs">'+['Layers','Adjust','Export'].map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')+'</div>'+
+  '<div class="jp-adjust"><div class="jp-tabs">'+['Layers','Adjust','Export','Brushes'].map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')+'</div>'+
   '<div class="jp-page"><div class="jp-controls"><button data-b="layer">+ Image</button><input class="jp-layerpick" hidden type="file" accept="'+types+'"><button data-b="adjust">+ Adjustment</button></div>'+
   '<div class="jp-rows" aria-label="Layers, top first"></div><div class="jp-stacks">'+action('up','Move layer up')+action('down','Move layer down')+'<button data-b="duplicate">Duplicate</button>'+action('delete','Delete layer')+'</div>'+
   '<section><input class="jp-rename" aria-label="Layer name" maxlength="240" type="text">'+
@@ -401,7 +622,7 @@ const template='<style>'+css+photoCss+'</style><div class="jp">'+
   '<label class="jp-line">Width (px)<input class="jp-size" type="number" min="1"><output class="jp-height"></output></label>'+
   '<label hidden class="jp-quality">Quality<output>92%</output><input type="range" min="1" max="100" value="92"></label>'+
   '<button class="jp-primary jp-wide" data-b="export">Export PNG</button><small hidden class="jp-matte">Transparency will become white.</small>'+
-  '<small class="jp-sublabel">Exports a flat image of visible layers. Use Save for the editable project, including hidden layers and original images.</small></div></div></aside></div>';
+  '<small class="jp-sublabel">Exports a flat image of visible layers. Use Save for the editable project, including hidden layers and original images.</small></div>'+brushPage+'</div></aside></div>';
 
 function mount(root,api){
   root.innerHTML=template;
@@ -418,6 +639,169 @@ function mount(root,api){
   const active=()=>doc.layers[doc.index];
   const axes=()=>({x:[-2*W(),2*W()],y:[-2*H(),2*H()],angle:[-180,180],scale:[1,500]});
   const resetView=()=>{zoom=1;panX=panY=0;pan=false};
+  const preset=q('.jp-preset'),pigment=q('.jp-pigment'),cursor=q('.jp-brush-dot'),curve=q('.jp-curve');
+  const slider=k=>q('[data-brush="'+k+'"]'),value=k=>+slider(k).value;
+  let pen=null,brushRaf=0,lastTip='charcoal',swatchRaf=0;
+  const paintable=l=>l.asset?.strokes&&l.visible&&l.opacity>0;
+  const brushOn=()=>page===3&&!crop&&!pan&&!before;
+  function settings(){
+    return {preset:preset.value,color:pigment.value,size:value('size'),flow:value('flow'),grain:value('grain'),
+      sizePressure:value('sizePressure'),flowPressure:value('flowPressure'),seed:1+Math.floor(Math.random()*2147483647)};
+  }
+  function sampleTip(){
+    if(dead)return;
+    const c=q('.jp-well canvas'),ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.clearRect(0,0,c.width,c.height);
+    const tip=settings(),points=[];
+    for(let i=0;i<=48;i++){
+      const t=i/48;
+      points.push([36+t*440,52+Math.sin(t*6.28)*12,response(Math.sin(t*Math.PI)**.7,curve.value)]);
+    }
+    if(tip.preset==='erase'){ctx.fillStyle='#c7a773';ctx.fillRect(0,0,c.width,c.height)}
+    rasterStroke(ctx,c.width,c.height,{...tip,size:Math.min(74,Math.max(4,tip.size*.52)),seed:71,points});
+  }
+  function showTip(){
+    for(const i of all('[data-brush]'))i.previousElementSibling.textContent=i.value+(i.dataset.brush==='size'?' px':'%');
+    q('.jp-brush-readout').textContent=value('size')+' px';
+    btn('eraser').setAttribute('aria-pressed',String(preset.value==='erase'));
+    cancelAnimationFrame(swatchRaf);swatchRaf=requestAnimationFrame(sampleTip);
+  }
+  function changeTip(){
+    const [label,size,flow,grain]=tips[preset.value];
+    if(preset.value!=='erase')lastTip=preset.value;
+    slider('size').value=size;slider('flow').value=flow;slider('grain').value=grain;
+    showTip();
+  }
+  preset.onchange=changeTip;
+  for(const el of [...all('[data-brush]'),pigment,curve])el.oninput=showTip;
+  for(const b of all('[data-pigment]'))b.onclick=()=>{pigment.value=b.dataset.pigment;showTip()};
+  btn('eraser').onclick=()=>{preset.value=preset.value==='erase'?lastTip:'erase';changeTip()};
+  btn('brush').onclick=()=>{showTab(3);view.focus({preventScroll:true})};
+  function brushState(){
+    cursor.hidden=true;
+    btn('brush').disabled=!!crop;
+    btn('brush').setAttribute('aria-pressed',String(brushOn()));
+    frame.classList.toggle('jp-brushing',brushOn());
+    btn('move').setAttribute('aria-pressed',String(!pan&&!crop&&!brushOn()));
+    if(page!==3)return;
+    const l=active();
+    q('.jp-destination').textContent=before?'Showing original. Turn Before off to paint.':pan?'Panning. Tap Brush to paint.':
+      paintable(l)?'Painting on '+l.label+' · '+l.asset.strokes.length+(l.asset.strokes.length===1?' stroke':' strokes'):'Your next stroke creates a new paint layer above '+l.label+'.';
+  }
+  function newCanvas(o){
+    if(dead||crop||drag||pen||!only(o,['width','height']))throw Error('Finish the current edit first.');
+    const base=blankSource(o.width,o.height),next=fresh(base,'Untitled '+o.width+' × '+o.height);
+    next.layers[0].label='Transparent base';
+    previousWidth=0;resetView();serial++;commit(next);showTab(3);
+    api.status('Transparent canvas · '+o.width+' × '+o.height+' px. Paint or undo to restore the photo.');
+    return {width:o.width,height:o.height};
+  }
+  btn('blank').onclick=()=>{try{const [width,height]=q('.jp-paper').value.split('x').map(Number);newCanvas({width,height})}catch(e){api.status(e.message)}};
+  function paint(payload,empty=false){
+    if(dead||crop||drag||pen)throw Error('Finish the current edit first.');
+    if(!only(payload,['name','newLayer','strokes'])||!Array.isArray(payload.strokes)||
+      (!empty&&!payload.strokes.length)||payload.strokes.length>512||
+      payload.newLayer!==undefined&&typeof payload.newLayer!=='boolean'||
+      payload.name!==undefined&&(typeof payload.name!=='string'||!payload.name.trim()||payload.name.length>240))throw Error('Invalid paint request. Use up to 512 strokes.');
+    const curr=active(),prev=!payload.newLayer&&paintable(curr)?curr.asset:null;
+    if(!prev&&payload.strokes[0]?.preset==='erase')throw Error('Select a visible paint layer to erase.');
+    const asset=paintSource(payload.strokes,W(),H(),prev);
+    let next;
+    if(prev)next=withLayer(doc,{asset});
+    else {
+      const layers=doc.layers.slice(),index=doc.index+1;
+      layers.splice(index,0,instance(asset,payload.name?.trim()||'Paint '+(1+layers.filter(l=>l.asset?.strokes).length)));
+      next={...doc,layers,index};
+    }
+    checkStack(next.layers);
+    // Transfer the native cache only if no other layer references it. Undo
+    // will reconstruct a discarded cache from its immutable command list.
+    const prior=prev&&surfaces.get(prev);
+    if(prior&&!next.layers.some(l=>l.asset===prev)){
+      surfaces.delete(prev);
+      try{
+        const ctx=prior.getContext('2d',{willReadFrequently:true});
+        for(let i=prev.strokes.length;i<asset.strokes.length;i++)rasterStroke(ctx,W(),H(),asset.strokes[i]);
+        surfaces.set(asset,prior);
+      }catch(error){prior.width=prior.height=0;draw();throw error}
+    }else surface(asset);
+    commit(next);
+    return {added:payload.strokes.length,index:doc.index,strokes:asset.strokes.length};
+  }
+  btn('newPaint').onclick=()=>{try{paint({newLayer:true,strokes:[]},true)}catch(e){api.status(e.message)}};
+  function localPoint(x,y,l=active()){
+    const [cx,cy,w,h]=doc.s.crop,[a,b]=displacement(x,y);
+    let u=cx+w/2+a,v=cy+h/2+b;
+    if(paintable(l)){
+      const theta=-l.angle*Math.PI/180,k=100/l.scale,dx=u-W()/2-l.x,dy=v-H()/2-l.y;
+      u=W()/2+k*(dx*Math.cos(theta)-dy*Math.sin(theta));
+      v=H()/2+k*(dx*Math.sin(theta)+dy*Math.cos(theta));
+    }
+    return [u,v];
+  }
+  function paintPoint(e,final=false){
+    const d=pen,r=d.rect,[w,h]=dim(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    if(x<0||y<0||x>1||y>1)return;
+    const [u,v]=localPoint((x-.5)*w,(y-.5)*h);
+    if(u<0||v<0||u>W()||v>H())return;
+    const last=d.points.at(-1),p=d.isPen?response(clamp(final&&e.pressure===0?(last?.[2]??1):e.pressure),final&&e.pressure===0?'balanced':d.curve):1;
+    const a=last&&!final?d.smooth:0;
+    const pt=last?[u*(1-a)+a*last[0],v*(1-a)+a*last[1],p*(1-a)+a*last[2]]:[u,v,p];
+    if(last&&Math.hypot(pt[0]-last[0],pt[1]-last[1])<(final?.01:Math.max(.4,d.tip.size/24)))return;
+    if(d.points.length>=8191){d.full=true;return}
+    d.points.push(pt);
+    // The live overlay draws in view pixels. The committed stroke below goes
+    // through the untouched source-space samples and native textured renderer.
+    d.preview.push([x*canvas.width,y*canvas.height,pt[2]]);
+    if(!brushRaf)brushRaf=requestAnimationFrame(previewInk);
+  }
+  function previewInk(){
+    brushRaf=0;if(!pen||!pen.preview.length)return;
+    const d=pen,k=canvas.width/dim()[0]*(paintable(active())?active().scale/100:1);
+    const points=d.preview.splice(0);
+    if(d.tail)points.unshift(d.tail);
+    d.tail=points.at(-1);
+    if(d.tip.preset==='erase'){
+      // Only the selected layer is erased. Mark the pending path instead of
+      // erasing lower layers in the flattened screen preview.
+      const ctx=canvas.getContext('2d');
+      ctx.save();ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+      for(const [x,y] of points)ctx.lineTo(x,y);
+      ctx.strokeStyle='#1119';ctx.lineWidth=3;ctx.stroke();
+      ctx.strokeStyle='#fffc';ctx.lineWidth=1;ctx.stroke();ctx.restore();return;
+    }
+    rasterStroke(canvas.getContext('2d'),canvas.width,canvas.height,{...d.tip,size:d.tip.size*k,points});
+  }
+  function startInk(e){
+    if(pen||drag||e.button!==0)return;
+    if(preset.value==='erase'&&!paintable(active())){api.status('Select a paint layer to erase.');return}
+    e.preventDefault();view.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+    cancelAnimationFrame(raf);
+    pen={id:e.pointerId,tip:settings(),points:[],preview:[],rect:canvas.getBoundingClientRect(),isPen:e.pointerType==='pen',
+      curve:curve.value,taper:value('taper'),smooth:value('smooth')/100};
+    paintPoint(e);
+  }
+  function stopInk(e){
+    if(!pen||e&&pen.id!==e.pointerId)return;
+    const d=pen;
+    if(e?.type==='pointerup')paintPoint(e,true);
+    pen=null;cancelAnimationFrame(brushRaf);brushRaf=0;cursor.hidden=true;
+    if(e?.type!=='pointerup'||!d.points.length){draw();return}
+    try{
+      const points=d.isPen?finishPen(d.points,d.tip.size,d.taper):d.points;
+      paint({strokes:[{...d.tip,points}]});
+      if(d.full)api.status('Stroke limit reached. Continue in a new stroke.');
+    }catch(error){api.status(error.message);draw()}
+  }
+  canvas.onpointerleave=()=>{cursor.hidden=true};
+  function hoverInk(e){
+    if(e.pointerType==='touch')return;
+    const rect=canvas.getBoundingClientRect(),k=rect.width/dim()[0]*(paintable(active())?active().scale/100:1);
+    const size=2*widthAt(pen?.tip||settings(),pen?.points.at(-1)?.[2]??1)*k;
+    cursor.hidden=false;
+    Object.assign(cursor.style,{left:e.clientX-rect.left+'px',top:e.clientY-rect.top+'px',width:size+'px',height:size+'px'});
+  }
+
   function position(){
     const [w,h]=crop?[W(),H()]:dim();
     const k=zoom*Math.min(Math.max(1,view.clientWidth-32)/w,Math.max(1,view.clientHeight-32)/h);
@@ -432,7 +816,7 @@ function mount(root,api){
   function draw(){
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
-      if(dead||!view.clientWidth||!view.clientHeight)return;
+      if(dead||pen||!view.clientWidth||!view.clientHeight)return;
       const [w,h]=crop?[W(),H()]:dim();
       const k=position();
       const f=Math.min(1,k*(window.devicePixelRatio||1),(drag||last?1152:2048)/Math.max(w,h));
@@ -452,10 +836,14 @@ function mount(root,api){
   size.oninput=updateSize;
   size.onchange=()=>{size.value=Math.round(clamp(+size.value,1,dim()[0]));updateSize()};
   function showTab(n){
+    if(pen)stopInk();
     page=n;
+    if(n===3){before=false;pan=false;showTip()}
+    brushState();
     all('.jp-page').forEach((el,i)=>{el.hidden=i!==n});
     all('[data-tab]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));
     aside.scrollTop=0;
+    if(!dead)sync();
   }
   all('[data-tab]').forEach((el,i)=>el.onclick=()=>showTab(i));
   btn('exportTab').onclick=()=>showTab(2);
@@ -474,8 +862,8 @@ function mount(root,api){
       
       if(l.asset){
         const thumb=document.createElement('canvas');thumb.width=76;thumb.height=58;
-        const im=l.asset.image,k=Math.min(76/im.width,58/im.height),w=im.width*k,h=im.height*k;
-        thumb.getContext('2d').drawImage(im,(76-w)/2,(58-h)/2,w,h);select.append(thumb);
+        const im=surface(l.asset),k=Math.min(76/im.width,58/im.height),w=im.width*k,h=im.height*k;
+        if(!l.asset.blank)thumb.getContext('2d').drawImage(im,(76-w)/2,(58-h)/2,w,h);select.append(thumb);
       }else{
         const ic=document.createElement('i');ic.innerHTML=icon('adjust');select.append(ic);
       }
@@ -529,7 +917,7 @@ function mount(root,api){
     btn('delete').disabled=l.asset===doc.base&&doc.layers.filter(o=>o.asset===doc.base).length===1;
     btn('delete').title=btn('delete').disabled?'Original retained for Before. Hide it instead.':'Delete layer';
     for(const id of ['duplicate','adjust','layer'])btn(id).disabled=doc.layers.length>=maxLayers;
-    layerList();
+    brushState();layerList();
     if(w!==previousWidth){size.value=w;previousWidth=w}updateSize();draw();
   }
   function display(k,v){return ['opacity','strength'].includes(k)?v+'%':(v>0?'+':'')+v}
@@ -539,7 +927,7 @@ function mount(root,api){
     // Never let discarded large sources accumulate across arbitrary add/delete cycles.
     const seen=new Set();let px=0,encoded=0;
     for(let i=undo.length-1;i>=0;i--){
-      for(const {asset} of undo[i].layers)if(asset&&!seen.has(asset)){
+      for(const {asset} of undo[i].layers)if(asset&&!asset.strokes&&!asset.blank&&!seen.has(asset)){
         seen.add(asset);px+=asset.image.width*asset.image.height;encoded+=asset.original?.length||0;
       }
       if(px>48000000||encoded>84000000){undo.splice(0,i+1);break}
@@ -548,7 +936,7 @@ function mount(root,api){
   }
   function commit(next,prev=doc){
     checkStack(next.layers);
-    remember(prev);doc=next;before=false;drag=last=crop=null;sync();showActive();
+    if(pen)stopInk();releasePaint(prev,next);remember(prev);doc=next;before=false;drag=last=crop=null;sync();showActive();
   }
   function withLayer(prev,patch,i=prev.index){
     const layers=prev.layers.slice(),l=layers[i];layers[i]={...l,...patch};
@@ -611,18 +999,18 @@ function mount(root,api){
   }
   function history(from,to){
     if(!from.length||crop)return;
-    to.push(doc);doc=from.pop();before=false;drag=last=null;sync();showActive();
+    if(pen)stopInk();releasePaint(doc,from.at(-1));to.push(doc);doc=from.pop();previousWidth=0;before=false;drag=last=null;sync();showActive();
   }
   btn('undo').onclick=()=>history(undo,redo);btn('redo').onclick=()=>history(redo,undo);
   btn('compare').onclick=()=>{before=!before;sync()};
   btn('reset').onclick=()=>apply({...neutral(),filter:'none',strength:100});
   btn('turn').onclick=()=>apply({turn:(doc.s.turn+1)%4});
   btn('flip').onclick=()=>apply({flip:!doc.s.flip,turn:(4-doc.s.turn)%4});
-  btn('move').onclick=()=>{pan=before=false;sync();view.focus({preventScroll:true})};
+  btn('move').onclick=()=>{pan=before=false;if(page===3)showTab(0);sync();view.focus({preventScroll:true})};
   btn('pan').onclick=()=>{pan=!pan;sync()};
   function zoomBy(factor){
     zoom=clamp(zoom*factor,1,8);
-    if(zoom<1.001)resetView();else pan=true;
+    if(zoom<1.001)resetView();else if(page!==3)pan=true;
     sync();
   }
   btn('zoomIn').onclick=()=>zoomBy(Math.SQRT2);
@@ -638,6 +1026,7 @@ function mount(root,api){
     return withLayer(prev,{x:clamp(Math.round(l.x+a),-2*W(),2*W()),y:clamp(Math.round(l.y+b),-2*H(),2*H())});
   }
   canvas.onpointerdown=e=>{
+    if(brushOn()){startInk(e);return}
     if(e.button!==0||crop||drag||(!pan&&(!active().visible||!active().asset||before)))return;
     view.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     const r=canvas.getBoundingClientRect(),[w,h]=dim();
@@ -645,6 +1034,14 @@ function mount(root,api){
     frame.classList.add('jp-dragging');
   };
   canvas.onpointermove=e=>{
+    if(brushOn()){
+      hoverInk(e);
+      if(pen?.id===e.pointerId){
+        const events=e.getCoalescedEvents?.();
+        for(const sample of events?.length?events:[e])paintPoint(sample);
+      }
+      return;
+    }
     if(!drag||drag.id!==e.pointerId||crop)return;
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     if(drag.pan){panX=drag.panX+x;panY=drag.panY+y;position();return}
@@ -653,6 +1050,7 @@ function mount(root,api){
     draw();
   };
   function endDrag(e){
+    if(pen){stopInk(e);return}
     if(!drag||drag.id!==e.pointerId||crop)return;
     const d=drag;drag=null;
     if(e.type==='pointercancel'){doc=d.prev;panX=d.panX;panY=d.panY}
@@ -662,11 +1060,20 @@ function mount(root,api){
   canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=endDrag;
   function keys(e){
     if(dead||root.hidden||root.inert||root.closest('[inert]')||e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(pen){if(e.key==='Escape')stopInk();return}
     if(crop&&e.key==='Escape'){btn('cancel').click();return}
     if(crop||drag)return;
     const cmd=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(cmd&&(key==='z'||key==='y')){e.preventDefault();btn(key==='y'||e.shiftKey?'redo':'undo').click();return}
-    if(cmd||e.altKey||!root.contains(e.target))return;
+    if(cmd||e.altKey)return;
+    if(key==='b'||key==='e'){
+      e.preventDefault();btn('brush').click();
+      if((key==='e')!==(preset.value==='erase'))btn('eraser').click();return;
+    }
+    if(brushOn()&&(key==='['||key===']')){
+      e.preventDefault();slider('size').value=Math.round(clamp(value('size')*(key==='['?.8:1.25)+(key==='['?-1:1),1,512));showTip();return;
+    }
+    if(!root.contains(e.target))return;
     if(key==='delete'&&page===0){e.preventDefault();btn('delete').click();return}
     const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
     if(dir&&active().asset&&active().visible&&!before&&e.target===view){
@@ -729,7 +1136,7 @@ function mount(root,api){
   };
 
   function install(next){
-    previousWidth=0;doc=next;before=false;drag=last=crop=null;undo=[];redo=[];resetView();showTab(0);sync();showActive();
+    if(pen)stopInk();releasePaint(doc,next);previousWidth=0;doc=next;before=false;drag=last=crop=null;undo=[];redo=[];resetView();showTab(0);sync();showActive();
   }
   async function importFiles(files){
     if(files.length!==1)throw Error('Open a single photo. Use + Image for additional layers.');
@@ -756,14 +1163,14 @@ function mount(root,api){
   };
   showTab(0);sync();
   return {
-    importFiles,apply,
+    importFiles,apply,paint,newCanvas,suspend(){if(pen)stopInk()},
     async save(){return serialize(doc)},
     async load(data){
       const ticket=++serial;
       const next=await deserialize(data,()=>!dead&&ticket===serial);
       if(next&&!dead&&ticket===serial)install(next);
     },
-    destroy(){dead=true;serial++;observer.disconnect();cancelAnimationFrame(raf);document.removeEventListener('keydown',keys);root.replaceChildren();doc=last=drag=null;undo=[];redo=[]}
+    destroy(){dead=true;cancelAnimationFrame(brushRaf);cancelAnimationFrame(swatchRaf);releasePaint(doc);pen=null;serial++;observer.disconnect();cancelAnimationFrame(raf);document.removeEventListener('keydown',keys);root.replaceChildren();doc=last=drag=null;undo=[];redo=[]}
   };
 }
 export const photo={id:'photo',label:'Photo',formats:'Open one photo · + Image adds a layer · PNG, JPEG, WebP, AVIF, BMP, GIF still, HEIC/HEIF where supported',mount};

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261213-pencil';
-import { vector } from './vector.js?v=studio-20261213-pencil';
-import { video } from './video.js?v=studio-20261213-pencil';
-import { mountCommands } from './commands.js?v=studio-20261213-pencil';
+import { photo } from './photo.js?v=studio-20261213-forge';
+import { vector } from './vector.js?v=studio-20261213-forge';
+import { video } from './video.js?v=studio-20261213-forge';
+import { mountCommands } from './commands.js?v=studio-20261213-forge';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
@@ -269,6 +269,20 @@ function draw(payload) {
   status('Added ' + result.added + (result.added === 1 ? ' drawing path.' : ' drawing paths.'));
   return result;
 }
+function paint(payload) {
+  ready();
+  guard(active === 'photo', 'Switch to Photo to paint.');
+  validateTree(payload);
+  const result = live.get('photo').editor.paint(payload);
+  status('Painted '+result.added+(result.added===1?' stroke.':' strokes.'));
+  return result;
+}
+function newCanvas(options) {
+  ready();
+  guard(active === 'photo', 'Switch to Photo for a new canvas.');
+  validateTree(options);
+  return live.get('photo').editor.newCanvas(options);
+}
 function metadata() {
   return { version: VERSION, active, busy: busy || dialog.open, modes: [...modes] };
 }
@@ -278,7 +292,7 @@ function switchMode(id) { ready(); select(id); return metadata(); }
 // returned by the model-facing tools. No network endpoint or storage is used.
 function exposeAPI() {
   window.JoshEditor = Object.freeze({
-    version: VERSION, status: metadata, switchMode, apply, draw,
+    version: VERSION, status: metadata, switchMode, apply, draw, paint, newCanvas,
     importFiles: files => importFiles(files),
     saveProject, downloadProject, openProject: data => openProject(data)
   });
@@ -401,6 +415,8 @@ try {
   live = stage();
   const startMode = new URLSearchParams(location.search).get('mode');
   show(modes.includes(startMode) ? startMode : 'photo');
+  if (active === 'photo' && new URLSearchParams(location.search).get('tool') === 'brush')
+    live.get('photo').root.querySelector('[data-b="brush"]').click();
   byId('je-start').remove();
   exposeAPI();
 } catch (error) {
