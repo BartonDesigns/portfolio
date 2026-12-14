@@ -96,6 +96,29 @@ the canvas. Supported browser-native WebMCP can expose the same action as
 counts, not project or media bytes, and it has no upload or remote URL input.
 
 
+### Line feel
+
+Choose **Brushes** in Photo or **Pencil** in Vector. The line preview changes
+with the controls. Each setting applies to your next gesture. Natural is the
+default when you open the workspace.
+
+- **Smooth** steadies wobbles for ink contours. Pencil makes cubic curves.
+- **Natural** keeps small turns and applies light stabilization.
+- **Rugged** adds irregular bends along the path. Photo also breaks up
+  paint coverage at the edges. Pencil makes editable angular segments.
+
+Set Smoothing and Roughness separately from 0 to 100. Set both to zero
+to follow your hand directly. Grain controls paper texture independently.
+Photo applies the same controls to masks and erasing. For mouse or finger
+tapers, enable **Taper mouse and touch lines** in Pen dynamics.
+
+The stabilizer uses distance along the gesture in screen pixels. It keeps
+the start and lift fixed. Studio captures the settings at pointer down.
+Photo stores the resulting geometry, pressure and texture seed. The paint
+API accepts optional `roughness` from 0 to 100 for edge texture on supplied
+points. Vector stores ordinary path geometry. Saved projects need no
+pointer data from the original device.
+
 ### Raster painting and masks
 
 Choose **+ Paint** in Layers and **Brush** (B) to paint onto a transparent
@@ -130,7 +153,7 @@ transparent document up to 4096 × 4096. Save your work before replacing it.
   masks. Export at document width for the full-resolution composite.
 
 **Pen dynamics** separates diameter and pigment response, with three pressure
-curves, stabilization and a pen-lift taper. Pressure requires pen events from a
+curves and a pen-lift taper. Pressure requires pen events from a
 compatible device and browser. Fingers and mice do not simulate pressure.
 Choose **Custom brush edge** to set hardness from a soft center-to-edge falloff
 to a crisp, antialiased tip. Turn it off for the preset's original edge.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261214-layer-paint';
-import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-20261214-layer-paint';
-import { vector } from './vector.js?v=studio-20261214-layer-paint';
-import { video } from './video.js?v=studio-20261214-layer-paint';
-import { mountCommands } from './commands.js?v=studio-20261214-layer-paint';
+import { photo } from './photo.js?v=studio-fluid-1';
+import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
+import { vector } from './vector.js?v=studio-fluid-1';
+import { video } from './video.js?v=studio-fluid-1';
+import { mountCommands } from './commands.js?v=studio-fluid-1';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';

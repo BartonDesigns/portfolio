@@ -1,4 +1,5 @@
 // MIT • Designer Josh Editor • static SVG subset, no remote dependencies
+import {linePanel,lineStyles,bindFeel,shapeLine} from './line.js?v=studio-fluid-1';
 const NS = 'http://www.w3.org/2000/svg';
 const geometry = new Map(Object.entries({
   rect:'x y width height rx ry', circle:'cx cy r', ellipse:'cx cy rx ry',
@@ -254,6 +255,9 @@ const markup=`<style>
  .je-ve .ve-layer{grid-template-columns:32px minmax(0,1fr) 44px 44px;min-height:44px}
  .je-ve .ve-layer button,.je-ve .ve-layer .ve-grip{min-height:42px}
 }
+${lineStyles}
+.je-ve .ve-feel-sample{display:block;width:100%;height:36px;margin:0 auto 2px;background:#f2f5fa;border-radius:6px}
+.je-ve .ve-pencil-feel{min-width:0}
 </style>
 <div class="ve-bar" role="toolbar" aria-label="Vector tools">
 ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" title="${name} (${key})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span></button>`).join('')}
@@ -272,6 +276,8 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <fieldset class="ve-section ve-props">
 <strong class="ve-title"></strong>
 <div class="ve-hint"></div>
+<div class="ve-pencil-feel" hidden>${linePanel}
+<svg class="ve-feel-sample" role="img" aria-label="Pencil preview" viewBox="0 0 224 36"><path fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
 <div class="ve-path" hidden>
 <div class="ve-row"><button data-c="finish">Finish path</button><button data-c="close">Close path</button><button data-c="cancel-path">Cancel</button></div>
 </div>
@@ -426,6 +432,30 @@ function inkPath(points){
     else d+=' Q'+xy(b)+' '+xy({x:(b.x+c.x)/2,y:(b.y+c.y)/2});
   }
   return d+' L'+xy(points.at(-1)); // zero-length round cap paints a tap
+}
+// Convert the stabilized path to ordinary editable SVG commands. Strong
+// smoothing interpolates each anchor with aligned, length-limited tangents.
+function pencilLine(points,feel){
+  const q=shapeLine(points.map(p=>[p.x,p.y,1]),{...feel,limit:760}).map(([x,y])=>({x,y}));
+  const xy=p=>round(p.x)+' '+round(p.y);
+  if(q.length<3)return inkPath(q);
+  if(feel.rough>=35||!feel.smooth)return 'M'+q.map(xy).join(' L');
+  if(feel.smooth<60)return inkPath(q);
+  const tangents=q.map((p,i)=>{
+    const a=q[i-1]||p,b=q[i+1]||p;
+    const dx=p.x-a.x,dy=p.y-a.y,ex=b.x-p.x,ey=b.y-p.y;
+    const prev=Math.hypot(dx,dy),next=Math.hypot(ex,ey);
+    if(prev&&next&&dx*ex+dy*ey<.25*prev*next)return [0,0];
+    const length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+    return [(b.x-a.x)/length,(b.y-a.y)/length];
+  });
+  let d='M'+xy(q[0]);
+  for(let i=1;i<q.length;i++){
+    const a=q[i-1],b=q[i],r=Math.hypot(b.x-a.x,b.y-a.y)/3;
+    const [u,v]=tangents[i-1],[x,y]=tangents[i];
+    d+=' C'+xy({x:a.x+u*r,y:a.y+v*r})+' '+xy({x:b.x-x*r,y:b.y-y*r})+' '+xy(b);
+  }
+  return d;
 }
 function appendDrawing(data,input){
   okay(input&&Object.keys(input).length===1&&Object.hasOwn(input,'layers')&&Array.isArray(input.layers)
@@ -651,6 +681,14 @@ function mount(root,api){
   const coarse=matchMedia('(pointer: coarse)').matches;
   const pencil={fill:'none',stroke:palette[0],'stroke-width':5,opacity:1,'stroke-linejoin':'round','stroke-linecap':'round'};
   let snapping=true,sorting=null,anchor=null,link=false;
+  function lineSample(feel){
+    const path=$('.ve-feel-sample path'),width=Math.min(9,Math.max(1,+pencil['stroke-width']||1));
+    const sample=Array.from({length:55},(_,i)=>({x:9+i*3.8,y:18-8*Math.sin(i*.116)+1.9*Math.sin(i*1.82)}));
+    path.setAttribute('d',pencilLine(sample,{...feel,unit:1,width,seed:71}));
+    path.setAttribute('stroke',pencil.stroke);path.setAttribute('stroke-width',width);
+    path.setAttribute('stroke-dasharray',pencil['stroke-dasharray']??'none');
+  }
+  const lineFeel=bindFeel(ui,lineSample);
   const draft=[],forward=[];
   const inking=()=>tool==='Pencil'||tool==='Pen';
   let data=sample(), tool='Select', selected=-1, drag=null, disposed=false;
@@ -791,6 +829,8 @@ function mount(root,api){
     else if(l)$('.ve-hint').textContent='Drag to resize or rotate. Shift constrains, Alt skips snap.';
     if(tool==='Pencil')$('.ve-hint').textContent='Drag to draw or tap for a dot. Press A for nodes, V to select.';
     if(tool==='Pen')$('.ve-hint').textContent=draft.length?'Tap or drag the next anchor. Tap the first to close, or finish for an open path.':'Tap to place an anchor. Drag as you place it to pull curve handles.';
+    $('.ve-pencil-feel').hidden=tool!=='Pencil';
+    if(tool==='Pencil')lineSample(lineFeel());
     $('.ve-path').hidden=tool!=='Pen';
     cmd('finish').disabled=draft.length<2;
     cmd('close').disabled=draft.length<3;
@@ -1143,7 +1183,8 @@ function mount(root,api){
       if(e.isPrimary===false)return;
       okay(data.layers.length<1500,'Layer limit reached.');
       const points=[point(e)],preview=svgNode('path',{...pencil,d:inkPath(points),'pointer-events':'none'});
-      drag={kind:'ink',points,preview,id:e.pointerId};
+      const feel={...lineFeel(),unit:1/svg.getScreenCTM().a,width:+pencil['stroke-width']||1,seed:1+Math.floor(Math.random()*2147483646)};
+      drag={kind:'ink',points,preview,feel,id:e.pointerId};
       art.append(preview);
       svg.setPointerCapture(e.pointerId);return;
     }
@@ -1214,8 +1255,11 @@ function mount(root,api){
     for(const sample of e.getCoalescedEvents?.()||[])sampleInk(points,point(sample,inverse),inverse.a);
     const tip=point(e,inverse);
     sampleInk(points,tip,inverse.a);
-    if(finish&&points.length>1)points[points.length-1]=tip;
-    const d=inkPath(points);
+    if(finish){
+      if(points.length>1)points[points.length-1]=tip;
+      else if(points[0].x!==tip.x||points[0].y!==tip.y)points.push(tip);
+    }
+    const d=pencilLine(points,drag.feel);
     preview.setAttribute('d',d);
     if(finish){
       const next=appendDrawing(data,{layers:[{type:'path',attrs:{...pencil,d}}]});
