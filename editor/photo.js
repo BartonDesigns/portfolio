@@ -343,16 +343,19 @@ function reviseMark(asset,index,patch){
 }
 function markAt(asset,x,y,tolerance){
   const hidden=new Set(asset.hidden);
+  let closest=-1,best=tolerance;
   for(let i=asset.strokes.length-1;i>=0;i--){
     if(hidden.has(i))continue;
     const s=asset.strokes[i];
     for(let j=0;j<s.points.length;j++){
       const [ax,ay,ap]=s.points[Math.max(0,j-1)],[bx,by,bp]=s.points[j];
       const dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1));
-      if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=widthAt(s,ap+(bp-ap)*t)+tolerance)return i;
+      const edge=Math.hypot(x-ax-t*dx,y-ay-t*dy)-widthAt(s,ap+(bp-ap)*t);
+      if(edge<=0)return i;
+      if(edge<best){best=edge;closest=i}
     }
   }
-  return -1;
+  return closest;
 }
 function checkLayer(o,asset,W,H){
   if(!isObject(o)||typeof o.label!=='string'||!o.label.trim()||o.label.length>240||typeof o.visible!=='boolean'||
@@ -685,6 +688,25 @@ const photoCss = `
   .jp input[type=number],.jp input[type=text],.jp select{font-size:16px}.jp .jp-controls{margin-bottom:4px}
 }
 @media(max-height:500px){.jp{grid-template-columns:minmax(0,1fr) minmax(225px,40%);grid-template-rows:100%}.jp .jp-main{position:relative}.jp .jp-grid{grid-template-columns:1fr}.jp .jp-view{height:auto;min-height:0;flex:1}.jp aside section.jp-sliders{display:block}}
+.jp .jp-stroke-top,.jp .jp-stroke-mobile,.jp [data-mark=advanced]{display:none}
+@media(max-width:780px) and (min-height:501px){
+  .jp.jp-stroke-mode{grid-template-rows:minmax(0,1fr) auto}
+  .jp.jp-stroke-mode .jp-bar,.jp.jp-stroke-mode .jp-normal-caption,.jp.jp-stroke-mode .jp-desktop-stroke,
+  .jp.jp-stroke-mode .jp-tabs,.jp.jp-stroke-mode .jp-layer-list,.jp.jp-stroke-mode .jp-layer-settings,
+  .jp.jp-stroke-mode .jp-stroke-tools:not(.jp-stroke-tools-open){display:none}
+  .jp.jp-stroke-mode .jp-stroke-top{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .jp-stroke-top div{flex:1;min-width:0}.jp-stroke-top strong,.jp-stroke-top span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jp-stroke-top span{font-size:11px;color:var(--muted,#67707f)}
+  .jp.jp-stroke-mode .jp-stroke-mobile{display:block}
+  .jp.jp-stroke-mode aside{max-height:34dvh;padding:0 12px env(safe-area-inset-bottom,0px);overscroll-behavior:contain}
+  .jp.jp-stroke-mode .jp-marks{padding:8px 0;margin:0;border:0}
+  .jp.jp-stroke-mode .jp-marks .jp-line{margin-bottom:5px}
+  .jp.jp-stroke-mode .jp-pick-copy{font-size:12px;color:var(--muted,#67707f);margin:0 0 5px;min-height:17px}
+  .jp.jp-stroke-mode .jp-foot{justify-content:center;min-height:48px;background:var(--paper);border-top:1px solid var(--line)}
+  .jp.jp-stroke-mode .jp-stroke-top button,.jp.jp-stroke-mode .jp-foot button,.jp.jp-stroke-mode .jp-marks button{min-height:44px;min-width:44px}
+  .jp.jp-stroke-mode [data-mark=advanced]{display:inline-block}
+  .jp.jp-stroke-mode .jp-stroke-tools{border-top:1px solid var(--line);padding-top:8px}
+}
 @media(prefers-reduced-motion:reduce){.jp button{transition:none}}
 `;
 const paths={
@@ -748,29 +770,34 @@ const template='<style>'+css+photoCss+brushCss+'</style><div class="jp">'+
   action('undo','Undo')+action('redo','Redo')+'<span class="jp-split"></span>'+
   '<button data-b="brush" title="Brushes (B)">Brush</button>'+action('move','Move selected layer')+'<button data-b="pan">Pan</button>'+action('crop','Crop')+action('turn','Rotate canvas 90°')+action('flip','Flip canvas')+
   action('compare','Before')+'<button class="jp-primary" data-b="exportTab">Export</button></div>'+
+  '<div class="jp-stroke-top"><div><strong>Select a stroke</strong><span class="jp-stroke-layer"></span></div><button data-mark="undo">Undo</button><button data-mark="exit">Done</button></div>'+
   '<div class="jp-view" tabindex="0" aria-label="Photo canvas. Use arrow keys to nudge a selected image; hold Shift to move ten pixels.">'+
   '<div class="jp-frame"><canvas aria-label="Edited photo"></canvas><i hidden class="jp-brush-dot"></i><div hidden class="jp-box"><div class="jp-grip"></div></div></div></div>'+
-  '<div class="jp-foot"><div class="jp-caption"></div>'+action('zoomOut','Zoom out')+'<button data-b="zoom" title="Fit canvas"></button>'+action('zoomIn','Zoom in')+'</div></div>'+
+  '<div class="jp-foot"><div class="jp-caption jp-normal-caption"></div>'+action('zoomOut','Zoom out')+'<button data-b="zoom" title="Fit canvas"></button>'+action('zoomIn','Zoom in')+'</div></div>'+
   '<aside><div class="jp-cropping" hidden><div class="jp-line"><b>Crop canvas</b><button data-b="full">Full image</button></div>'+
   '<p>Drag the crop or pull its corner. Coordinates are before rotation and flip.</p>'+
   '<div class="jp-crop-fields">'+['Left','Top','Width','Height'].map((s,i)=>'<label>'+s+'<input type="number" data-c="'+i+'"></label>').join('')+'</div>'+
   '<button data-b="cancel">Cancel</button> <button data-b="commit" class="jp-primary">Apply crop</button></div>'+
   '<div class="jp-adjust"><div class="jp-tabs">'+['Layers','Adjust','Export','Brushes'].map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')+'</div>'+
-  '<div class="jp-page"><div class="jp-controls"><button data-b="layer">+ Image</button><input class="jp-layerpick" hidden type="file" accept="'+types+'"><button data-b="adjust">+ Adjustment</button></div>'+
+  '<div class="jp-page"><div class="jp-layer-list"><div class="jp-controls"><button data-b="layer">+ Image</button><input class="jp-layerpick" hidden type="file" accept="'+types+'"><button data-b="adjust">+ Adjustment</button></div>'+
   '<div class="jp-rows" aria-label="Layers, top first"></div><div class="jp-stacks">'+action('up','Move layer up')+action('down','Move layer down')+'<button data-b="duplicate">Duplicate</button>'+action('delete','Delete layer')+'</div>'+
   `<div class="jp-line jp-folders"><select class="jp-range" aria-label="Group selected layer through another adjacent layer" title="Select a range of adjacent layers"></select><button data-b="group" title="Group selected range (Ctrl/⌘ G)">Group</button><button data-b="ungroup" title="Dissolve this folder (Shift Ctrl/⌘ G)">Ungroup</button></div>
-<button data-b="strokes" class="jp-wide" aria-expanded="false">Strokes</button>
+<button data-b="strokes" class="jp-wide" aria-expanded="false">Select a stroke</button></div>
 <section class="jp-marks" hidden>
-  <div class="jp-line"><b>Stroke editor</b><button data-mark="locate" aria-pressed="false">Locate</button><button data-mark="close">Done</button></div>
-  <small class="jp-sublabel">Pick a mark on this layer in the canvas, or scrub through its history. Locate shows its path, never exported.</small>
+  <div class="jp-stroke-mobile"><p class="jp-pick-copy" role="status"></p><div class="jp-line jp-pick-actions" hidden><b class="jp-picked"></b></div></div>
+  <div class="jp-stroke-tools">
+  <div class="jp-line jp-desktop-stroke"><b>Stroke editor</b><button data-mark="locate" aria-pressed="false">Locate</button><button data-mark="close">Done</button></div>
+  <small class="jp-sublabel jp-desktop-stroke">Pick a mark on this layer in the canvas, or scrub through its history. Locate shows its path, never exported.</small>
   <div class="jp-line"><button data-mark="prev" aria-label="Previous stroke">‹</button><label>Stroke <input aria-label="Stroke number" type="number" min="1" step="1" class="jp-mark-index"></label><output class="jp-total"></output><button data-mark="next" aria-label="Next stroke">›</button></div>
   <input type="range" class="jp-scrub" aria-label="Browse strokes" min="1" step="1">
   <div class="jp-line"><select aria-label="Stroke brush" class="jp-mark-preset"><option value="charcoal">Kiln charcoal</option><option value="bristle">Boar bristle</option><option value="moss">Crypt moss</option><option value="ember">Ember dust</option><option value="mist">Ash wash</option><option value="ink">Iron ink</option><option value="erase">Eraser</option></select><input type="color" class="jp-mark-color" aria-label="Stroke color"></div>
   <div class="jp-grid"><label>Size<input type="number" aria-label="Stroke size" data-mark-field="size" min="1" max="512" step="any"></label><label>Flow<input type="number" aria-label="Stroke flow" data-mark-field="flow" min="1" max="100" step="any"></label><label>Grain<input type="number" aria-label="Stroke grain" data-mark-field="grain" min="0" max="100" step="any"></label><button data-mark="toggle">Hide</button></div>
   <small class="jp-sublabel jp-pressure"></small>
   <div class="jp-stacks"><button data-mark="down">Earlier</button><button data-mark="up">Later</button><button data-mark="delete">Delete stroke</button></div>
+  </div>
+  <button data-mark="advanced" aria-expanded="false" class="jp-wide">Browse all strokes</button>
 </section>`+
-  '<section><input class="jp-rename" aria-label="Layer name" maxlength="240" type="text">'+
+  '<section class="jp-layer-settings"><input class="jp-rename" aria-label="Layer name" maxlength="240" type="text">'+
   '<div class="jp-line">Blend<select class="jp-blend" aria-label="Blend mode">'+mixes.map((m,i)=>'<option value="'+m+'">'+(i?m[0].toUpperCase()+m.slice(1).replace("-"," "):'Normal')+'</option>').join('')+'</select></div>'+
   adjust('opacity','Opacity',0,100)+'<div class="jp-geom"><div class="jp-grid">'+['x','y','scale','angle'].map((k,i)=>'<label>'+['X','Y','Size %','Angle °'][i]+'<input type="number" data-pos="'+k+'"></label>').join('')+'</div><small class="jp-sublabel">Drag an image on the canvas. Offsets are in source pixels.</small><button data-b="center">Reset position & size</button></div>'+
   '<small class="jp-sublabel jp-effect">Adjustments affect visible layers below. Open Adjust for filters and tone.</small></section></div>'+
@@ -1009,7 +1036,32 @@ function mount(root,api){
   btn('exportTab').onclick=()=>showTab(2);
   const range=q('.jp-range'),marks=q('.jp-marks'),scrub=q('.jp-scrub'),number=q('.jp-mark-index');
   const markButton=k=>q('[data-mark="'+k+'"]');
-  let mark=null,locate=false;
+  let mark=null,locate=false,picked=false,details=false,pickDrag=null;
+  const panel=q('.jp'),phone=matchMedia('(max-width:780px) and (min-height:501px)');
+  const touchMode=()=>phone.matches&&mark!==null;
+  const pickCopy=q('.jp-pick-copy'),pickActions=q('.jp-pick-actions'),strokeTools=q('.jp-stroke-tools');
+  const pickHint=()=>zoom>1?'Tap a mark. Drag to move around.':'Tap a mark on the canvas. Zoom in for precision.';
+  function mobileMarks(message){
+    const open=touchMode();
+    panel.classList.toggle('jp-stroke-mode',open);
+    if(!open)return;
+    const l=active(),n=l.asset.strokes.length;
+    q('.jp-stroke-layer').textContent=l.label;
+    pickCopy.textContent=message??(!paintable(l)?'This layer is hidden. Use Browse all strokes to inspect it.':picked?'Tap another mark to change selection.':pickHint());
+    pickActions.hidden=!picked;
+    q('.jp-picked').textContent='Stroke '+(mark+1)+' of '+n;
+    markButton('undo').disabled=!undo.length;
+    markButton('advanced').textContent=details?'Hide stroke controls':picked?'Edit stroke':'Browse all strokes';
+    markButton('advanced').setAttribute('aria-expanded',String(details));
+    strokeTools.classList.toggle('jp-stroke-tools-open',details);
+    if(!details)aside.scrollTop=0;
+  }
+  function phoneChange(){
+    pickDrag=null;
+    if(touchMode()){pan=false;locate=picked}
+    sync();
+  }
+  phone.addEventListener('change',phoneChange);
   function folderRow(frag,g,i){
     const row=document.createElement('div'),toggle=document.createElement('button'),fold=document.createElement('button'),name=document.createElement('input');
     row.className='jp-folder';row.dataset.group=g.id;
@@ -1062,11 +1114,13 @@ function mount(root,api){
   };
   function inspect(index){
     const l=active();
+    picked=details=locate=false;pickDrag=null;
     if(!l.asset?.strokes?.length||index===null)mark=null;
     else mark=clamp(Math.round(index),0,l.asset.strokes.length-1);
     if(mark!==null&&l.group?.collapsed)doc=changeGroup(doc,l.group.id,{collapsed:false});
     before=false;pan=false;showTab(0);showActive();
-    if(mark!==null)marks.scrollIntoView?.({block:'nearest'});
+    if(mark!==null){if(touchMode())markButton('exit').focus({preventScroll:true});else marks.scrollIntoView?.({block:'nearest'})}
+    else if(phone.matches&&!btn('strokes').hidden)btn('strokes').focus({preventScroll:true});
   }
   function syncMark(){
     const l=active(),asset=l.asset,count=asset?.strokes?.length||0;
@@ -1074,10 +1128,11 @@ function mount(root,api){
     if(mark!==null)mark=clamp(mark,0,count-1);
     const open=mark!==null;
     marks.hidden=!open;btn('strokes').hidden=!asset?.strokes;btn('strokes').disabled=!count;
-    btn('strokes').textContent=(open?'Close strokes':'Strokes')+' · '+count;
+    btn('strokes').textContent=open?'Close strokes':'Select a stroke';
     btn('strokes').setAttribute('aria-expanded',String(open));
     frame.classList.toggle('jp-inspect',open&&!pan&&!before);
-    if(!open){locate=false;return}
+    mobileMarks();
+    if(!open){picked=details=locate=false;return}
     showMark();
   }
   function showMark(){
@@ -1104,12 +1159,18 @@ function mount(root,api){
     }catch(e){mark=old;api.status(e.message);syncMark()}
   }
   btn('strokes').onclick=()=>inspect(mark===null?(active().asset?.strokes?.length||1)-1:null);
-  markButton('close').onclick=()=>inspect(null);
+  markButton('close').onclick=markButton('exit').onclick=()=>inspect(null);
+  markButton('undo').onclick=()=>btn('undo').click();
+  markButton('advanced').onclick=()=>{
+    details=!details;mobileMarks();
+    if(details)strokeTools.querySelector('[data-mark=prev]').focus({preventScroll:true});
+  };
   markButton('locate').onclick=()=>{locate=!locate;showMark();draw()};
   function browse(n){
     if(mark===null)return;
     if(Number.isFinite(n))mark=clamp(Math.round(n),0,active().asset.strokes.length-1);
-    showMark();if(locate)draw();
+    if(touchMode())locate=picked=true;
+    showMark();mobileMarks();if(locate)draw();
   }
   markButton('prev').onclick=()=>browse(mark-1);
   markButton('next').onclick=()=>browse(mark+1);
@@ -1120,11 +1181,12 @@ function mount(root,api){
   q('.jp-mark-preset').onchange=e=>editMark({preset:e.target.value});
   for(const field of all('[data-mark-field]'))field.onchange=()=>editMark({[field.dataset.markField]:+field.value});
   function pickMark(e){
-    if(!paintable(active())){api.status('Show this layer first, or browse strokes below.');return}
+    if(!paintable(active())){if(!touchMode())api.status('Show this layer first, or browse strokes below.');return}
     const r=canvas.getBoundingClientRect(),[w,h]=dim();
     const [x,y]=localPoint(((e.clientX-r.left)/r.width-.5)*w,((e.clientY-r.top)/r.height-.5)*h);
-    const i=markAt(active().asset,x,y,2*w/r.width*100/active().scale);
-    if(i<0){api.status('No stroke here on '+active().label+'.');return}
+    const slop=e.pointerType==='touch'?12:2;
+    const i=markAt(active().asset,x,y,slop*w/r.width*100/active().scale);
+    if(i<0){if(touchMode())mobileMarks('Try a painted area on this layer, or zoom in.');else api.status('No stroke here on '+active().label+'.');return}
     locate=true;browse(i);
   }
   function traceMark(){
@@ -1326,7 +1388,7 @@ function mount(root,api){
   btn('pan').onclick=()=>{pan=!pan;sync()};
   function zoomBy(factor){
     zoom=clamp(zoom*factor,1,8);
-    if(zoom<1.001)resetView();else if(page!==3)pan=true;
+    if(zoom<1.001)resetView();else if(page!==3&&!touchMode())pan=true;
     sync();
   }
   btn('zoomIn').onclick=()=>zoomBy(Math.SQRT2);
@@ -1343,7 +1405,15 @@ function mount(root,api){
   }
   canvas.onpointerdown=e=>{
     if(brushOn()){startInk(e);return}
-    if(mark!==null&&!pan&&!before&&e.button===0){e.preventDefault();pickMark(e);return}
+    if(mark!==null&&!pan&&!before&&e.button===0){
+      e.preventDefault();
+      if(touchMode()){
+        if(!e.isPrimary||pickDrag)return;
+        canvas.setPointerCapture(e.pointerId);
+        pickDrag={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY,moved:false};
+      }else pickMark(e);
+      return;
+    }
     if(e.button!==0||crop||drag||(!pan&&(!shown(active())||!active().asset||before)))return;
     view.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     const r=canvas.getBoundingClientRect(),[w,h]=dim();
@@ -1359,6 +1429,12 @@ function mount(root,api){
       }
       return;
     }
+    if(pickDrag?.id===e.pointerId){
+      const dx=e.clientX-pickDrag.x,dy=e.clientY-pickDrag.y;
+      if(Math.hypot(dx,dy)>7)pickDrag.moved=true;
+      if(pickDrag.moved&&zoom>1){panX=pickDrag.panX+dx;panY=pickDrag.panY+dy;position()}
+      return;
+    }
     if(!drag||drag.id!==e.pointerId||crop)return;
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     if(drag.pan){panX=drag.panX+x;panY=drag.panY+y;position();return}
@@ -1368,6 +1444,12 @@ function mount(root,api){
   };
   function endDrag(e){
     if(pen){stopInk(e);return}
+    if(pickDrag?.id===e.pointerId){
+      const d=pickDrag;pickDrag=null;
+      if(e.type==='pointerup'&&touchMode()&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<=7)pickMark(e);
+      if(e.type==='pointercancel'){panX=d.panX;panY=d.panY;position()}
+      return;
+    }
     if(!drag||drag.id!==e.pointerId||crop)return;
     const d=drag;drag=null;
     if(e.type==='pointercancel'){doc=d.prev;panX=d.panX;panY=d.panY}
@@ -1381,6 +1463,7 @@ function mount(root,api){
     if(pen){if(e.key==='Escape')stopInk();return}
     if(crop&&e.key==='Escape'){btn('cancel').click();return}
     if(crop||drag)return;
+    if(mark!==null&&e.key==='Escape'){e.preventDefault();inspect(null);return}
     const cmd=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(cmd&&(key==='z'||key==='y')){e.preventDefault();btn(key==='y'||e.shiftKey?'redo':'undo').click();return}
     if(cmd||e.altKey)return;
@@ -1488,7 +1571,7 @@ function mount(root,api){
       const next=await deserialize(data,()=>!dead&&ticket===serial);
       if(next&&!dead&&ticket===serial)install(next);
     },
-    destroy(){dead=true;cancelAnimationFrame(brushRaf);cancelAnimationFrame(swatchRaf);releasePaint(doc);pen=null;serial++;observer.disconnect();cancelAnimationFrame(raf);document.removeEventListener('keydown',keys);root.replaceChildren();doc=last=drag=null;undo=[];redo=[]}
+    destroy(){dead=true;cancelAnimationFrame(brushRaf);cancelAnimationFrame(swatchRaf);releasePaint(doc);pen=null;serial++;observer.disconnect();phone.removeEventListener('change',phoneChange);cancelAnimationFrame(raf);document.removeEventListener('keydown',keys);root.replaceChildren();doc=last=drag=null;undo=[];redo=[]}
   };
 }
 export const photo={id:'photo',label:'Photo',formats:'Open one photo · + Image adds a layer · PNG, JPEG, WebP, AVIF, BMP, GIF still, HEIC/HEIF where supported',mount};
