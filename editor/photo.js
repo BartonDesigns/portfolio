@@ -62,11 +62,11 @@ const paintLimit={points:240000,strokes:4096,work:360000000};
 const paintError=()=>{throw Error('Brush limit reached. Use a shorter stroke, smaller tip or a fresh document.')};
 const only=(v,keys)=>isObject(v)&&Object.keys(v).every(k=>keys.includes(k));
 function strokeSpec(o,W,H,budget){
-  if(!only(o,['points','preset','color','size','flow','grain','seed','sizePressure','flowPressure'])||typeof o.preset!=='string'||!Object.hasOwn(tips,o.preset)||
+  if(!only(o,['points','preset','color','size','flow','grain','seed','sizePressure','flowPressure','hardness'])||typeof o.preset!=='string'||!Object.hasOwn(tips,o.preset)||
     !Array.isArray(o.points)||!o.points.length||o.points.length>8192)throw Error('Invalid paint stroke.');
-  const {preset,color='#382a22',size=tips[preset][1],flow=tips[preset][2],grain=tips[preset][3],seed=1,sizePressure=96,flowPressure=100}=o;
+  const {preset,color='#382a22',size=tips[preset][1],flow=tips[preset][2],grain=tips[preset][3],seed=1,sizePressure=96,flowPressure=100,hardness}=o;
   if(typeof color!=='string'||!/^#[a-f0-9]{6}$/i.test(color)||!within(size,1,512)||!within(flow,1,100)||
-    !within(sizePressure,0,100)||!within(flowPressure,0,100)||!within(grain,0,100)||!Number.isInteger(seed)||!within(seed,1,2147483647))throw Error('Invalid brush settings.');
+    !within(sizePressure,0,100)||(hardness!==undefined&&!within(hardness,0,100))||!within(flowPressure,0,100)||!within(grain,0,100)||!Number.isInteger(seed)||!within(seed,1,2147483647))throw Error('Invalid brush settings.');
   budget.points+=o.points.length;budget.strokes++;
   if(budget.points>paintLimit.points||budget.strokes>paintLimit.strokes)paintError();
   const points=[];
@@ -81,7 +81,7 @@ function strokeSpec(o,W,H,budget){
     if(budget.work>paintLimit.work)paintError();
     points.push([x,y,f]);
   }
-  return {preset,color,size,flow,grain,seed,sizePressure,flowPressure,points};
+  return {preset,color,size,flow,grain,seed,sizePressure,flowPressure,...(hardness===undefined?{}:{hardness}),points};
 }
 const emptyBudget=()=>({points:0,strokes:0,work:0});
 function paintSource(raw,W,H,prev){
@@ -101,10 +101,16 @@ function field(x,y,seed){
   const a=hash2(i,j,seed),b=hash2(i+1,j,seed),c=hash2(i,j+1,seed),d=hash2(i+1,j+1,seed);
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
+// 0% gives a soft falloff from the center; 100% retains the one-pixel antialias edge.
+function brushEdge(u,hardness){
+  if(hardness===100)return 1;
+  const f=clamp((1-u)/(1-hardness/100));
+  return f*f*(3-2*f);
+}
 // ctx only needs getImageData / putImageData. The same renderer can be tested
 // headlessly. The mask is in global pixels, so adjacent tiles have no seams.
 function rasterStroke(ctx,W,H,s){
-  const {size,preset,seed,points}=s,tiles=new Map(),T=128;
+  const {size,preset,seed,points,hardness}=s,tiles=new Map(),T=128;
   const bristle=preset==='bristle',mist=preset==='mist',ink=preset==='ink'||preset==='erase';
   const amount=s.grain/100,flow=s.flow/100,color=parseInt(s.color.slice(1),16),red=color>>>16,green=color>>8&255,blue=color&255;
   function segment(ax,ay,ap,bx,by,bp,prev,next){
@@ -128,7 +134,8 @@ function rasterStroke(ctx,W,H,s){
         const d=Math.sqrt(px*px+py*py);if(d>=rad+.5)continue;
         const u=d/rad,edge=clamp(rad+.5-d);
         let a=edge*(da+(db-da)*t);
-        if(mist)a*=Math.max(0,1-u*u)**3;
+        if(hardness!==undefined)a*=brushEdge(u,hardness);
+        else if(mist)a*=Math.max(0,1-u*u)**3;
         else if(!ink)a*=clamp((1-u)*(bristle?6:2.2));
         if(bristle){
           const v=(len?(dx*yy-dy*xx)/len:yy)/Math.max(1,size/78);
@@ -584,6 +591,8 @@ const brushPage=`<div class="jp-page jp-brush-page" hidden>
   <div class="jp-well"><small>Hollow forge &nbsp; / &nbsp; <span class="jp-brush-readout"></span></small><canvas width="512" height="104" aria-label="Live brush sample"></canvas></div>
   <div class="jp-swatch">${Object.entries({'Coal':'#191922','Lichen':'#82895a','Verdigris':'#4c7873','Rust':'#a4492e','Ember':'#ff8b39','Bronze':'#d9ad73','Bone':'#f2e9d8','Snow':'#ffffff'}).map(([k,v])=>'<button title="'+k+'" aria-label="'+k+'" data-pigment="'+v+'" style="background:'+v+'"></button>').join('')}</div>
   ${brushSlider('size','Diameter',1,512,84)}${brushSlider('flow','Flow',1,100,82)}${brushSlider('grain','Grain',0,100,82)}
+  <div class="jp-line"><label><input type="checkbox" class="jp-custom-edge"> Custom brush edge</label></div>
+  ${brushSlider('hardness','Hardness',0,100,25)}
   <div class="jp-line"><button data-b="newPaint">+ Paint layer</button><button data-b="eraser" title="Erase paint (E)">Eraser</button></div>
   <small class="jp-sublabel jp-destination"></small>
   <details><summary>Pen dynamics</summary>
@@ -591,7 +600,7 @@ const brushPage=`<div class="jp-page jp-brush-page" hidden>
   ${brushSlider('sizePressure','Pressure → size',0,100,96)}${brushSlider('flowPressure','Pressure → flow',0,100,100)}
   ${brushSlider('taper','Lift taper',0,100,65)}${brushSlider('smooth','Stabilizer',0,90,30)}
   <small class="jp-sublabel">Pen pressure controls width and pigment separately. A mouse or finger paints at full pressure. Use [ and ] for size.</small></details>
-  <div class="jp-line jp-blank"><select aria-label="New canvas size" class="jp-paper"><option value="4096x4096">4K square</option><option value="3840x2160">4K landscape</option><option value="2160x3840">4K portrait</option><option value="3072x3840">4:5 portrait</option><option value="1920x1080">Full HD</option></select><button data-b="blank">New canvas</button></div>
+  <div class="jp-line jp-blank"><select aria-label="New canvas size" class="jp-paper"><option value="4096x4096">4K square</option><option value="3840x2160">4K landscape</option><option value="2160x3840">4K portrait</option><option value="3072x3840">4:5 portrait · Large</option><option value="2048x2560">4:5 portrait · Layers</option><option value="1280x1600">4:5 portrait · Sketch</option><option value="1920x1080">Full HD</option></select><button data-b="blank">New canvas</button></div>
   <small class="jp-sublabel">Replaces this photo with a transparent canvas. Save first to keep both.</small>
 </div>`;
 
@@ -640,13 +649,14 @@ function mount(root,api){
   const axes=()=>({x:[-2*W(),2*W()],y:[-2*H(),2*H()],angle:[-180,180],scale:[1,500]});
   const resetView=()=>{zoom=1;panX=panY=0;pan=false};
   const preset=q('.jp-preset'),pigment=q('.jp-pigment'),cursor=q('.jp-brush-dot'),curve=q('.jp-curve');
+  const edgeOverride=q('.jp-custom-edge');
   const slider=k=>q('[data-brush="'+k+'"]'),value=k=>+slider(k).value;
   let pen=null,brushRaf=0,lastTip='charcoal',swatchRaf=0;
   const paintable=l=>l.asset?.strokes&&l.visible&&l.opacity>0;
   const brushOn=()=>page===3&&!crop&&!pan&&!before;
   function settings(){
     return {preset:preset.value,color:pigment.value,size:value('size'),flow:value('flow'),grain:value('grain'),
-      sizePressure:value('sizePressure'),flowPressure:value('flowPressure'),seed:1+Math.floor(Math.random()*2147483647)};
+      ...(edgeOverride.checked?{hardness:value('hardness')}:{}),sizePressure:value('sizePressure'),flowPressure:value('flowPressure'),seed:1+Math.floor(Math.random()*2147483647)};
   }
   function sampleTip(){
     if(dead)return;
@@ -661,6 +671,7 @@ function mount(root,api){
     rasterStroke(ctx,c.width,c.height,{...tip,size:Math.min(74,Math.max(4,tip.size*.52)),seed:71,points});
   }
   function showTip(){
+    slider('hardness').disabled=!edgeOverride.checked;
     for(const i of all('[data-brush]'))i.previousElementSibling.textContent=i.value+(i.dataset.brush==='size'?' px':'%');
     q('.jp-brush-readout').textContent=value('size')+' px';
     btn('eraser').setAttribute('aria-pressed',String(preset.value==='erase'));
@@ -673,6 +684,7 @@ function mount(root,api){
     showTip();
   }
   preset.onchange=changeTip;
+  edgeOverride.onchange=showTip;
   for(const el of [...all('[data-brush]'),pigment,curve])el.oninput=showTip;
   for(const b of all('[data-pigment]'))b.onclick=()=>{pigment.value=b.dataset.pigment;showTip()};
   btn('eraser').onclick=()=>{preset.value=preset.value==='erase'?lastTip:'erase';changeTip()};
