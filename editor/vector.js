@@ -4,7 +4,7 @@ const geometry = new Map(Object.entries({
   rect:'x y width height rx ry', circle:'cx cy r', ellipse:'cx cy rx ry',
   line:'x1 y1 x2 y2', polyline:'points', polygon:'points', path:'d', text:'x y'
 }).map(([type,keys])=>[type,keys.split(' ')]));
-const common = 'fill stroke stroke-width opacity stroke-linecap stroke-linejoin fill-rule fill-opacity stroke-opacity transform font-size font-family font-weight text-anchor letter-spacing'.split(' ');
+const common = 'fill stroke stroke-width opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule fill-opacity stroke-opacity transform font-size font-family font-weight text-anchor letter-spacing'.split(' ');
 const palette = ['#142f47','#4979c2','#91c9bf','#ff603d','#ffcc58','#fbf2de','#ffffff','#17181a'];
 const num = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 const okay = (test, message='Invalid vector project.')=>{if(!test) throw Error(message)};
@@ -44,6 +44,13 @@ function attrs(type, raw) {
       case 'text-anchor': valid=/^(start|middle|end)$/.test(s); break;
       case 'stroke-linecap': valid=/^(butt|round|square)$/.test(s); break;
       case 'stroke-linejoin': valid=/^(round|bevel|miter)$/.test(s); break;
+      case 'stroke-miterlimit': valid=finite(s)&&+s>=1;break;
+      case 'stroke-dasharray': {
+        const d=parts(s);
+        valid=s==='none'||s.length<=1024&&d.length<=64&&!/,\s*,/.test(s)
+          &&d.every(t=>finite(t)&&+t>=0)&&d.some(t=>+t>0);
+        break;
+      }
       case 'fill-rule': valid=/^(nonzero|evenodd)$/.test(s); break;
       case 'transform': valid=validTransform(s); break;
       case 'opacity': case 'fill-opacity': case 'stroke-opacity': valid=finite(s)&&+s>=0&&+s<=1; break;
@@ -149,6 +156,7 @@ function sample(){
 const tools=[
   ['Select','V','M5 3 20 13 13 14 10 21Z'],
   ['Nodes','A','M4 16Q5 4 19 9 M2 14H6V18H2Z M17 7H21V11H17Z M4 14L5 4H15 M13 2H17V6H13Z'],
+  ['Pen','B','M2 22 7 7 16 4 20 8 17 17 2 22ZM2 22 10 14 M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM16 4 19 1 23 5 20 8'],
   ['Rect','R','M4 5H20V19H4Z'],
   ['Ellipse','E','M21 12A9 8 0 1 1 3 12A9 8 0 1 1 21 12Z'],
   ['Line','L','M4 20 20 4'],
@@ -158,7 +166,7 @@ const tools=[
 const markup=`<style>
 .je-ve{height:100%;min-height:440px;color:var(--ink,#212631);background:white;display:flex;flex-direction:column;font:14px/1.35 system-ui,sans-serif;--bd:var(--line,#dfe2e8);--ac:var(--accent,#3853d9)}
 .je-ve *{box-sizing:border-box}
-.je-ve button,.je-ve input{font:inherit;color:inherit;background:white;border:1px solid var(--bd);border-radius:8px;padding:6px 9px;min-height:34px;min-width:0}
+.je-ve button,.je-ve input,.je-ve select{font:inherit;color:inherit;background:white;border:1px solid var(--bd);border-radius:8px;padding:6px 9px;min-height:34px;min-width:0}
 .je-ve button{cursor:pointer;white-space:nowrap}
 .je-ve button:hover:not(:disabled){background:#f0f2f8}
 .je-ve button:disabled{opacity:.38;cursor:default}
@@ -185,6 +193,14 @@ const markup=`<style>
 .je-ve .ve-list{display:grid;gap:4px}
 .je-ve .ve-list button{text-align:left;overflow:hidden;text-overflow:ellipsis;border-color:transparent}
 .je-ve .ve-list i{display:inline-block;width:13px;height:13px;margin-right:8px;border-radius:4px;border:1px solid #0002}
+.je-ve .ve-path,.je-ve .ve-nodes{display:grid;gap:6px}
+.je-ve .ve-nodes button,.je-ve .ve-path button{font-size:13px;padding-inline:5px}
+.je-ve .ve-line{border:1px solid var(--bd);border-radius:8px;padding:7px 9px}
+.je-ve .ve-line summary{cursor:pointer;font-size:13px;font-weight:600;line-height:20px}
+.je-ve .ve-line[open] summary{margin-bottom:9px}
+.je-ve .ve-line .ve-row+.ve-row{margin-top:7px}
+.je-ve .ve-line select{font-size:13px;width:100%;padding:5px 4px}
+.je-ve .ve-line label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .je-ve .ve-hint{font-size:13px;color:var(--muted,#67707f)}
 .je-ve [hidden]{display:none!important}
 @media(max-width:1050px){.je-ve .ve-bar [data-tool] span{display:none}}
@@ -195,7 +211,7 @@ const markup=`<style>
 .je-ve .ve-bar{padding:7px}
 .je-ve .ve-board{padding:13px}
 .je-ve .ve-pal button{max-width:30px}
-.je-ve input:not([type=color]){font-size:16px}
+.je-ve input:not([type=color]),.je-ve .ve-line select{font-size:16px}
 }
 .je-ve .ve-main{grid-template-columns:minmax(0,1fr) 278px}
 .je-ve .ve-board{padding:40px 24px 24px}
@@ -249,13 +265,21 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <button data-c="png">PNG</button>
 </div>
 <div class="ve-main">
-<div class="ve-board"><svg tabindex="0" role="group" aria-label="Vector artboard. Use the Layers list to select, arrow keys to move and Delete to remove."></svg><span class="ve-status" hidden></span></div>
+<div class="ve-board"><svg tabindex="0" role="group" aria-label="Vector artboard. Tap artwork to select. Use Nodes to select an anchor, arrows to move and Delete to remove."></svg><span class="ve-status" hidden></span></div>
 <div class="ve-side">
 <div class="ve-tabs"><button data-pane="edit" aria-pressed="true">Properties</button><button data-pane="layers" aria-pressed="false">Layers</button></div>
 <div class="ve-properties">
 <fieldset class="ve-section ve-props">
 <strong class="ve-title"></strong>
 <div class="ve-hint"></div>
+<div class="ve-path" hidden>
+<div class="ve-row"><button data-c="finish">Finish path</button><button data-c="close">Close path</button><button data-c="cancel-path">Cancel</button></div>
+</div>
+<div class="ve-nodes" hidden>
+<div class="ve-row"><label>X <input data-field="pointX" aria-label="Anchor X on artboard" type="number" step="any"></label><label>Y <input data-field="pointY" aria-label="Anchor Y on artboard" type="number" step="any"></label></div>
+<div class="ve-row"><button data-c="smooth" title="Convert to a smooth point">Smooth</button><button data-c="corner" title="Remove curve handles at this point">Corner</button><button data-c="link" aria-pressed="false" title="Align handles when dragging. Hold Alt or Option to move independently.">Link</button></div>
+<div class="ve-row"><button data-c="split" title="Bisect the segment after this anchor">Add anchor</button><button data-c="remove-node">Delete anchor</button></div>
+</div>
 <input data-field="text" aria-label="Text content" maxlength="4096">
 <div class="ve-row">
 <label>Fill <input data-field="fill" type="color"></label>
@@ -266,6 +290,21 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <label>Stroke <input data-field="stroke" type="color"></label>
 <label>px <input data-field="stroke-width" type="number" min="0" max="10000" step="any"></label>
 </div>
+<div class="ve-row ve-ink-options">
+<label><input data-field="noStroke" type="checkbox">No stroke</label><button data-c="swap" title="Swap fill and stroke (Shift X)">Swap</button>
+</div>
+<details class="ve-line"><summary>Stroke &amp; fill options</summary>
+<div class="ve-row">
+<label>Cap<select data-field="stroke-linecap"><option value="butt">Butt</option><option value="round">Round</option><option value="square">Square</option></select></label>
+<label>Join<select data-field="stroke-linejoin"><option value="miter">Miter</option><option value="round">Round</option><option value="bevel">Bevel</option></select></label>
+</div>
+<div class="ve-row"><label>Miter limit<input data-field="stroke-miterlimit" type="number" min="1" max="1000000" step="any"></label>
+<label>Dash offset<input data-field="stroke-dashoffset" type="number" min="-1000000" max="1000000" step="any"></label></div>
+<div class="ve-row"><label>Dash and gap lengths<input data-field="stroke-dasharray" placeholder="Solid · try 10 5" maxlength="1024" autocomplete="off" spellcheck="false"></label></div>
+<div class="ve-row"><label>Stroke %<input data-field="stroke-opacity" type="number" min="0" max="100" step="any"></label>
+<label>Fill %<input data-field="fill-opacity" type="number" min="0" max="100" step="any"></label></div>
+<div class="ve-row"><label>Fill rule<select data-field="fill-rule"><option value="nonzero">Nonzero</option><option value="evenodd">Even-odd</option></select></label></div>
+</details>
 <label class="ve-row">Opacity <input data-field="opacity" type="range" min="0" max="100"><output></output></label>
 <label class="ve-row">Type size <input data-field="font-size" type="number" min="1" max="4096" step="any"></label>
 </fieldset>
@@ -359,7 +398,7 @@ function pathModel(l) {
     }
   }else return null;
   if(!result.length||result[0].cmd!=='M')return null;
-  return {poly,segments:result};
+  return {poly,closed:l.type==='polygon',segments:result};
 }
 // Keep new marks within the same budget as Nodes. Thin only redundant
 // samples in screen space; very long gestures retain both endpoints.
@@ -409,8 +448,169 @@ function pointPatch(model,index,j,x,y) {
   okay(finite(x)&&finite(y),'Point out of range.');
   const seg=model.segments[index];
   seg.p[j]=round(x);seg.p[j+1]=round(y);
-  if(model.poly)return {points:model.segments.map(s=>s.p.join(',')).join(' ')};
-  return {d:model.segments.map(s=>s.cmd+s.p.join(' ')).join(' ')};
+  return geometryPatch(model);
+}
+// The native shape always remains the source of truth. Editing creates
+// absolute coordinates only when an anchor or a control actually changes.
+function geometryPatch(model){
+  return model.poly?{points:model.segments.map(s=>s.p.join(',')).join(' ')}
+    :{d:model.segments.map(s=>s.cmd+s.p.join(' ')).join(' ')};
+}
+const tail=s=>s.p.slice(-2);
+function samePoint(a,b){return a[0]===b[0]&&a[1]===b[1]}
+function contour(model,i){
+  const s=model.segments;
+  if(!s[i]||s[i].cmd==='Z')return null;
+  let start=i,end=i;
+  while(start>0&&!['M','Z'].includes(s[start].cmd))start--;
+  if(s[start].cmd!=='M')return null; // implicit subpath following Z
+  while(s[end+1]&&!['M','Z'].includes(s[end+1].cmd))end++;
+  const closed=model.closed||s[end+1]?.cmd==='Z';
+  const duplicate=closed&&end>start&&samePoint(tail(s[start]),tail(s[end]));
+  const first=i===start||duplicate&&i===end;
+  return {start,end,closed,duplicate,first,
+    prev:first?duplicate?end:null:i,
+    next:first?start<end?start+1:null:i<end?i+1:null};
+}
+function adjacentControls(model,index){
+  const c=contour(model,index),s=model.segments;
+  if(!c)return {};
+  const a=s[c.prev],b=s[c.next];
+  return {incoming:a?.p.length>2?[c.prev,a.p.length-4]:null,
+    outgoing:b?.p.length>2?[c.next,0]:null};
+}
+function moveAnchor(model,i,x,y){
+  const s=model.segments, [ox,oy]=tail(s[i]),c=contour(model,i);
+  const shifted=new Set();
+  function move(j,k){
+    const id=j+':'+k;if(shifted.has(id))return;
+    shifted.add(id);
+    const p=s[j].p,u=round(p[k]+x-ox),v=round(p[k+1]+y-oy);
+    okay(finite(u)&&finite(v),'Point out of range.');
+    p[k]=u;p[k+1]=v;
+  }
+  move(i,s[i].p.length-2);
+  if(c?.first&&c.duplicate){
+    move(c.start,0);move(c.end,s[c.end].p.length-2);
+  }
+  for(const ctrl of Object.values(adjacentControls(model,i)))if(ctrl)move(...ctrl);
+  return geometryPatch(model);
+}
+function moveControl(model,i,j,x,y,anchor,linked){
+  if(linked&&model.segments[i].cmd==='C'&&anchor!=null){
+    const {incoming,outgoing}=adjacentControls(model,anchor);
+    const other=j===0?incoming:outgoing;
+    if(other&&model.segments[other[0]].cmd==='C'){
+      const q=model.segments[other[0]].p,k=other[1],[ax,ay]=tail(model.segments[anchor]);
+      const d=Math.hypot(x-ax,y-ay),len=Math.hypot(q[k]-ax,q[k+1]-ay);
+      if(d>0&&len>0){
+        const u=round(ax+(ax-x)*len/d),v=round(ay+(ay-y)*len/d);
+        okay(finite(u)&&finite(v),'Point out of range.');
+        q[k]=u;q[k+1]=v;
+      }
+    }
+  }
+  return pointPatch(model,i,j,x,y);
+}
+function canChange(model,i){
+  if(!model||i==null)return null;
+  const c=contour(model,i);
+  if(!c)return null;
+  const count=c.end-c.start+1-Number(c.duplicate);
+  const ok=count>1,room=model.segments.length<800;
+  return {...c,count,split:ok&&room,remove:count>(c.closed?3:2),
+    smooth:ok&&(!c.closed||c.duplicate||!c.first&&i!==c.end||room)};
+}
+const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+// de Casteljau subdivision retains the original curve, including quadratics.
+function splitSegment(model,i){
+  const c=canChange(model,i),s=model.segments;
+  okay(c?.split,'Choose a segment on a path with fewer than 800 points.');
+  let j=c.next;
+  if(j==null&&c.closed){
+    const p=lerp(tail(s[c.end]),tail(s[c.start]),.5);
+    s.splice(c.end+1,0,{cmd:'L',p});return c.end+1;
+  }
+  if(j==null)j=i; // open endpoint, use its incoming segment
+  const seg=s[j],a=tail(s[j-1]),b=tail(seg);
+  let first,second;
+  if(seg.cmd==='C'){
+    const u=seg.p.slice(0,2),v=seg.p.slice(2,4),q=lerp(a,u,.5),r=lerp(u,v,.5),t=lerp(v,b,.5);
+    const l=lerp(q,r,.5),h=lerp(r,t,.5);
+    first=[...q,...l,...lerp(l,h,.5)];second=[...h,...t,...b];
+  }else if(seg.cmd==='Q'){
+    const q=lerp(a,seg.p,.5),r=lerp(b,seg.p,.5);
+    first=[...q,...lerp(q,r,.5)];second=[...r,...b];
+  }else{first=lerp(a,b,.5);second=b}
+  s.splice(j,1,{cmd:seg.cmd,p:first},{cmd:seg.cmd,p:second});
+  return j;
+}
+function dropAnchor(model,i){
+  const c=canChange(model,i),s=model.segments;
+  okay(c?.remove,'Keep at least two anchors on open paths or three on closed paths.');
+  if(c.first){
+    const newStart=tail(s[c.start+1]);
+    if(c.duplicate){
+      const close=s[c.end];close.p.splice(-2,2,...newStart);
+    }
+    s.splice(c.start,2,{cmd:'M',p:newStart});return c.start;
+  }
+  const prev=s[i],next=s[i+1];
+  if(prev.cmd==='C'&&next?.cmd==='C')next.p.splice(0,2,...prev.p.slice(0,2));
+  s.splice(i,1);
+  return i-1;
+}
+function setSmooth(model,i,smooth){
+  const c=canChange(model,i),s=model.segments;
+  okay(c&&(smooth?c.smooth:c.count>1),'Choose an editable anchor first.');
+  if(c.first)i=c.start;
+  if(model.poly){
+    if(!smooth)return i;
+    if(model.closed)s.push({cmd:'Z',p:[]});
+    model.poly=false;model.closed=false;
+  }
+  let {prev,next}=c;
+  if(c.closed&&!c.duplicate&&(c.first||i===c.end)&&smooth){
+    s.splice(c.end+1,0,{cmd:'L',p:tail(s[c.start])});
+    if(c.first)prev=c.end+1;else next=c.end+1;
+  }
+  const a=tail(s[i]),left=prev==null?null:tail(s[prev-1]),right=next==null?null:tail(s[next]);
+  const delta=(right||a).map((v,k)=>v-(left||a)[k]);
+  const len=Math.hypot(...delta);
+  if(smooth)okay(len>0,'Neighboring anchors must be distinct.');
+  function cubic(j,end,other){
+    if(j==null)return;
+    const seg=s[j];
+    if(!smooth&&seg.cmd==='L')return;
+    const p=tail(s[j-1]),q=tail(seg);
+    let controls=seg.cmd==='C'?seg.p.slice(0,4):seg.cmd==='Q'
+      ?[...lerp(p,seg.p,2/3),...lerp(q,seg.p,2/3)]:[...p,...q];
+    const d=smooth?Math.hypot(other[0]-a[0],other[1]-a[1])/(3*len):0;
+    const ctrl=a.map((v,k)=>round(v+(end?-d:d)*delta[k]));
+    okay(ctrl.every(finite),'Control out of range.');
+    controls.splice(end?2:0,2,...ctrl);
+    if(!smooth&&samePoint(p,controls)&&samePoint(q,controls.slice(2))){seg.cmd='L';seg.p=q}
+    else {seg.cmd='C';seg.p=[...controls.map(round),...q]}
+  }
+  cubic(prev,true,left);cubic(next,false,right);return i;
+}
+function writeModel(item,model){
+  if(!model.poly&&item.type!=='path'){
+    item.type='path';delete item.attrs.points;
+  }
+  Object.assign(item.attrs,geometryPatch(model));
+  okay(pathModel(item),'Path too complex to keep editing.');
+}
+function penPath(points,closed=false){
+  const xy=(p,h=0)=>[round(p.x+h*p.dx),round(p.y+h*p.dy)].join(' ');
+  let d='M'+xy(points[0]);
+  for(let i=1;i<points.length+Number(closed);i++){
+    const a=points[i-1],b=points[i%points.length];
+    const curve=a.dx||a.dy||b.dx||b.dy;
+    if(curve)d+=' C'+xy(a,1)+' '+xy(b,-1)+' '+xy(b);
+    else if(i<points.length)d+=' L'+xy(b);
+  }
+  return d+(closed?' Z':'');
 }
 function snapAxis(start,length,delta,targets,tolerance) {
   let shift=0,guide=null,distance=tolerance;
@@ -450,12 +650,14 @@ function mount(root,api){
   const crop=svgNode('svg',{overflow:'hidden'});crop.append(art);svg.append(crop,overlay);
   const coarse=matchMedia('(pointer: coarse)').matches;
   const pencil={fill:'none',stroke:palette[0],'stroke-width':5,opacity:1,'stroke-linejoin':'round','stroke-linecap':'round'};
-  let snapping=true,sorting=null;
+  let snapping=true,sorting=null,anchor=null,link=false;
+  const draft=[],forward=[];
+  const inking=()=>tool==='Pencil'||tool==='Pen';
   let data=sample(), tool='Select', selected=-1, drag=null, disposed=false;
   const history=[],redo=[], defaults={fill:palette[3],stroke:palette[0],'stroke-width':0,opacity:1,'font-size':68};
   const layer=()=>data.layers[selected], node=()=>art.children[selected];
   const snapshot=()=>JSON.stringify([data,selected]);
-  function restore(s){[data,selected]=JSON.parse(s);tool='Select';render()}
+  function restore(s){[data,selected]=JSON.parse(s);tool='Select';anchor=null;render()}
   function remember(before){
     history.push(before);redo.length=0;
     while(history.length>40||history.reduce((n,s)=>n+s.length,0)>16000000)history.shift();
@@ -483,6 +685,11 @@ function mount(root,api){
   function outline(){
     overlay.replaceChildren();
     const readout=$('.ve-status');readout.hidden=true;
+    if(tool==='Pen'){
+      const scale=svg.getScreenCTM()?.a;
+      if(scale)previewPen(1/scale);
+      return;
+    }
     if(!node())return;
     const scale=svg.getScreenCTM()?.a;
     if(!scale||!svg.clientWidth)return;
@@ -491,10 +698,11 @@ function mount(root,api){
     const line=(x1,y1,x2,y2,stroke=ink)=>draw('line',{x1,y1,x2,y2,stroke,'stroke-width':unit});
     const handle=(x,y,id,cursor,dot=false)=>{
       const size=(dot?4.2:4)*unit;
-      const n=draw(dot?'circle':'rect',{...(dot?{cx:x,cy:y,r:size}:{x:x-size,y:y-size,width:size*2,height:size*2,rx:unit}),fill:'white'});
+      const color=!dot&&id.startsWith('pt:'+anchor+':')?ink:'white';
+      const n=draw(dot?'circle':'rect',{...(dot?{cx:x,cy:y,r:size}:{x:x-size,y:y-size,width:size*2,height:size*2,rx:unit}),fill:color});
       const hit=draw('circle',{cx:x,cy:y,r:(coarse?13:8)*unit,fill:'transparent',stroke:'none',cursor,'pointer-events':'all'});
       hit.dataset.handle=id;
-      hit.onpointerenter=()=>n.setAttribute('fill','#b6ccff');hit.onpointerleave=()=>n.setAttribute('fill','white');
+      hit.onpointerenter=()=>n.setAttribute('fill','#b6ccff');hit.onpointerleave=()=>n.setAttribute('fill',color);
     };
     for(const k of ['x','y','w','h']){
       field(k).value=round(b[k]);field(k).disabled=(k==='w'||k==='h')&&!b[k];
@@ -513,19 +721,33 @@ function mount(root,api){
       const model=drag?.model||pathModel(layer());
       if(model){
         const matrix=baseMatrix(node());
+        if(anchor!=null&&model.segments[anchor]?.p.length){
+          const p=new DOMPoint(...tail(model.segments[anchor])).matrixTransform(matrix);
+          field('pointX').value=round(p.x);field('pointY').value=round(p.y);
+          if(drag?.kind==='anchor')readout.textContent='X '+round(p.x)+'  Y '+round(p.y);
+        }
         let last=null,start=null;const nodes=[];
+        const focused=anchor!=null?adjacentControls(model,anchor):null;
+        const pathOutline=svgNode(layer().type,{...layer().attrs,'pointer-events':'none',fill:'none',stroke:ink,
+          'stroke-width':1,'stroke-dasharray':'none','stroke-opacity':.5,opacity:1,'vector-effect':'non-scaling-stroke'});
+        overlay.append(pathOutline);
         for(const [index,{cmd,p}] of model.segments.entries()){
           if(cmd==='Z'){last=start;continue}
           const at=j=>new DOMPoint(p[j],p[j+1]).matrixTransform(matrix),end=at(p.length-2);
           if(cmd==='M')start=end;
           for(let j=0;j<p.length-2;j+=2){
+            const match=ctrl=>ctrl&&ctrl[0]===index&&ctrl[1]===j;
+            if(focused?!Object.values(focused).some(match):model.segments.length>32)continue;
             const control=at(j),connect=j===0?last:end;
+            if(cmd==='C'&&connect&&control.x===connect.x&&control.y===connect.y)continue;
             if(connect)line(connect.x,connect.y,control.x,control.y);
             if(cmd==='Q')line(end.x,end.y,control.x,control.y);
             nodes.push([control,index,j,true]);
           }
           nodes.push([end,index,p.length-2,false]);last=end;
         }
+        // Put the active controls last so a dense run of points cannot occlude them.
+        if(focused)nodes.sort((a,b)=>Number(a[3])-Number(b[3]));
         for(const [p,i,j,dot] of nodes)handle(p.x,p.y,'pt:'+i+':'+j,'move',dot);
         return;
       }
@@ -554,7 +776,7 @@ function mount(root,api){
     svg.style.width=w*ratio+'px';svg.style.height=h*ratio+'px';outline();
   }
   function sidebar(){
-    const inking=tool==='Pencil',l=layer(),a=inking?pencil:l?.attrs||defaults,text=l?.type==='text';
+    const isInk=inking(),l=layer(),a=isInk?pencil:l?.attrs||defaults,text=l?.type==='text';
     $('.ve-props').disabled=$('.ve-object').disabled=!!l?.locked;
     $('.ve-name').hidden=!l;
     field('name').value=l?.name||'';
@@ -566,12 +788,38 @@ function mount(root,api){
     if(l?.locked)$('.ve-hint').textContent='Locked. Unlock in Layers to edit.';
     else if(l?.hidden)$('.ve-hint').textContent='Hidden. Show in Layers to see changes.';
     else if(tool==='Nodes')$('.ve-hint').textContent=!l?'Pick a path, polygon or polyline.':pathModel(l)?'Drag square anchors or round curve handles.':'Select a path without arcs, up to 800 segments.';
-    else if(l)$('.ve-hint').textContent='Drag handles to resize or rotate. Shift constrains; Alt skips snap.';
-    if(inking)$('.ve-hint').textContent='Drag to draw or tap for a dot. Press A for nodes, V to select.';
-    field('fill').closest('.ve-row').hidden=inking;
-    field('stroke-width').min=inking?'0.01':'0';
+    else if(l)$('.ve-hint').textContent='Drag to resize or rotate. Shift constrains, Alt skips snap.';
+    if(tool==='Pencil')$('.ve-hint').textContent='Drag to draw or tap for a dot. Press A for nodes, V to select.';
+    if(tool==='Pen')$('.ve-hint').textContent=draft.length?'Tap or drag the next anchor. Tap the first to close, or finish for an open path.':'Tap to place an anchor. Drag as you place it to pull curve handles.';
+    $('.ve-path').hidden=tool!=='Pen';
+    cmd('finish').disabled=draft.length<2;
+    cmd('close').disabled=draft.length<3;
+    cmd('cancel-path').disabled=!draft.length;
+    const activeModel=tool==='Nodes'&&l&&!l.locked&&!l.hidden?pathModel(l):null;
+    const state=canChange(activeModel,anchor);
+    if(activeModel)$('.ve-hint').textContent=state?
+      'Drag the filled point or its handles. Arrows nudge. Link aligns both tangents.':'Select a square anchor to edit the curve.';
+    $('.ve-nodes').hidden=!state;
+    cmd('split').disabled=!state?.split;
+    cmd('remove-node').disabled=!state?.remove;
+    cmd('smooth').disabled=!state?.smooth;
+    cmd('corner').disabled=!state||activeModel.poly||state.count<2;
+    cmd('link').setAttribute('aria-pressed',String(link));
+    $('.ve-ink-options').hidden=isInk;
+    field('fill-opacity').closest('label').hidden=isInk;
+    field('fill-rule').closest('.ve-row').hidden=isInk;
+    field('noStroke').checked=!a.stroke||a.stroke==='none'||+a['stroke-width']===0;
+    field('stroke-linecap').value=a['stroke-linecap']??'butt';
+    field('stroke-linejoin').value=a['stroke-linejoin']??'miter';
+    field('stroke-miterlimit').value=a['stroke-miterlimit']??4;
+    field('stroke-dashoffset').value=a['stroke-dashoffset']??0;
+    field('stroke-dasharray').value=a['stroke-dasharray']==='none'?'':a['stroke-dasharray']??'';
+    field('fill-rule').value=a['fill-rule']??'nonzero';
+    for(const key of ['fill-opacity','stroke-opacity'])field(key).value=round(100*(a[key]??1));
+    field('fill').closest('.ve-row').hidden=isInk;
+    field('stroke-width').min=isInk?'0.01':'0';
     ui.querySelectorAll('[data-color]').forEach(b=>{
-      b.title=(inking?'Stroke ':'Fill ')+b.dataset.color;
+      b.title=(isInk?'Stroke ':'Fill ')+b.dataset.color;
       b.setAttribute('aria-label',b.title);
     });
     field('text').hidden=!text;field('text').value=l?.text||'';
@@ -585,7 +833,7 @@ function mount(root,api){
     $('.ve-object').hidden=!l;
     cmd('up').disabled=!l||l.locked||selected===data.layers.length-1;cmd('down').disabled=selected<1||l?.locked;
     cmd('snap').setAttribute('aria-pressed',String(snapping));
-    cmd('undo').disabled=!history.length;cmd('redo').disabled=!redo.length;
+    cmd('undo').disabled=!history.length&&!draft.length;cmd('redo').disabled=!(draft.length?forward.length:forward.length||redo.length);
     const list=$('.ve-list');list.replaceChildren();
     if(!$('.ve-stack').hidden)data.layers.forEach((item,i)=>{
       const b=document.createElement('button'),swatch=document.createElement('i');
@@ -621,22 +869,28 @@ function mount(root,api){
     sidebar();size();
   }
   function select(i,name='Select'){
-    selected=i;tool=name;sidebar();outline();
+    if(tool==='Pen'&&name!=='Pen'){
+      if(draft.length>1){
+        finishPath(false);
+        if(i<0&&(name==='Select'||name==='Nodes'))i=selected;
+      }else resetPath();
+    }
+    anchor=null;selected=i;tool=name;sidebar();outline();
   }
   function apply(patch){
-    okay(!drag&&!sorting,'Finish drawing first.');
+    okay(!drag&&!sorting&&!draft.length,'Finish drawing first.');
     const i=patch?.index??selected;
     okay(Number.isInteger(i)&&data.layers[i],'Select a layer first.');
     okay(!data.layers[i].locked,'Unlock the layer before editing.');
     edit(()=>{
-      selected=i;tool='Select';
+      selected=i;tool='Select';anchor=null;
       const l=layer();
       if(patch.attrs)l.attrs={...l.attrs,...patch.attrs};
       if(patch.text!==undefined){okay(l.type==='text','Select a text layer.');l.text=patch.text}
     });
   }
   function draw(input){
-    okay(!disposed&&!drag&&!sorting,'Finish editing before drawing.');
+    okay(!disposed&&!drag&&!sorting&&!draft.length,'Finish editing before drawing.');
     const next=appendDrawing(data,input),added=next.layers.length-data.layers.length;
     edit(()=>{data=next;selected=data.layers.length-1;tool='Select'});
     return {added,layerCount:data.layers.length};
@@ -645,6 +899,15 @@ function mount(root,api){
     if(k==='width'||k==='height'){edit(()=>data.view[k==='width'?2:3]=+v);return}
     if(k==='name'){if(layer()&&!layer().locked)edit(()=>layer().name=v.trim());return}
     if(k==='text'){apply({text:v});return}
+    if(k==='pointX'||k==='pointY'){
+      if(tool!=='Nodes'||anchor==null||layer()?.locked||layer()?.hidden)return;
+      const model=pathModel(layer()),base=baseMatrix(node());
+      const p=new DOMPoint(...tail(model.segments[anchor])).matrixTransform(base);
+      p[k==='pointX'?'x':'y']=+v;
+      const dest=p.matrixTransform(base.inverse());
+      edit(()=>Object.assign(layer().attrs,moveAnchor(model,anchor,dest.x,dest.y)));
+      return;
+    }
     if(['x','y','w','h'].includes(k)){
       const b=bounds(node()),m=baseMatrix(node());
       const t=new DOMMatrix();
@@ -653,11 +916,22 @@ function mount(root,api){
       edit(()=>transform(layer().attrs,t.multiply(m)));return;
     }
     if(k==='clear'){k='fill';v=v?'none':defaults.fill==='none'?palette[3]:defaults.fill}
-    const a={[k]:k==='opacity'?+v/100:v};
-    if(k==='stroke-width'&&+v>0)a.stroke=field('stroke').value;
-    if(k==='stroke'&&+field('stroke-width').value===0)a['stroke-width']=3;
-    if(layer())apply({attrs:a});
-    else{Object.assign(tool==='Pencil'?pencil:defaults,attrs('rect',a));sidebar()}
+    if(k==='stroke-dasharray'&&!v.trim())v='none';
+    if(k==='noStroke'){k='stroke';v=v?'none':field('stroke').value}
+    const a={[k]:k.endsWith('opacity')?+v/100:v};
+    const current=inking()?pencil:layer()?.attrs||defaults;
+    if(k==='stroke-width'&&+v>0&&(!current.stroke||current.stroke==='none'))a.stroke=field('stroke').value;
+    if(k==='stroke'&&v!=='none'&&+field('stroke-width').value===0)a['stroke-width']=+current['stroke-width']||3;
+    try{appearance(a)}catch(err){sidebar();outline();throw err}
+  }
+  function appearance(a){
+    if(layer()){
+      okay(!layer().locked,'Unlock the layer before editing.');
+      edit(()=>Object.assign(layer().attrs,a));
+    }else{
+      Object.assign(inking()?pencil:defaults,attrs('rect',a));
+      sidebar();outline();
+    }
   }
   async function download(png){
     const blob=new Blob([serialize(data)],{type:'image/svg+xml'});
@@ -673,21 +947,93 @@ function mount(root,api){
       okay(out,'Cannot render PNG at that size.');if(!disposed)return api.download(out,'artwork.png');
     }finally{URL.revokeObjectURL(url)}
   }
+  function previewPen(unit){
+    const samples=drag?.kind==='pen'?[...draft,drag.anchor]:draft;
+    if(!samples.length)return;
+    const path=penPath(samples);
+    overlay.append(svgNode('path',{...pencil,d:path,'pointer-events':'none'}));
+    const color='#3853d9';
+    const dot=(x,y,r,fill='white')=>overlay.append(svgNode('circle',{cx:x,cy:y,r:r*unit,fill,stroke:color,'stroke-width':1.5*unit}));
+    const anchor=samples.at(-1);
+    if(anchor.dx||anchor.dy){
+      const {x,y,dx,dy}=anchor;
+      overlay.append(svgNode('line',{x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy,stroke:color,'stroke-width':unit}));
+      dot(x-dx,y-dy,3);dot(x+dx,y+dy,3);
+    }
+    for(const [i,p] of samples.entries()){
+      if(!i&&draft.length>=3)dot(p.x,p.y,8,'none');
+      dot(p.x,p.y,4,p===anchor?color:'white');
+    }
+  }
+  function resetPath(){
+    draft.length=0;forward.length=0;
+  }
+  function finishPath(closed){
+    if(draft.length<(closed?3:2)){resetPath();sidebar();outline();return}
+    const attrs={...pencil,d:penPath(draft,closed)};
+    const next=appendDrawing(data,{layers:[{type:'path',attrs}]});
+    resetPath();
+    edit(()=>{data=next;tool='Nodes';selected=data.layers.length-1;anchor=null});
+  }
+  function penMove(e){
+    const tip=point(e),p=drag.anchor;
+    let dx=tip.x-p.x,dy=tip.y-p.y;
+    const dist=Math.hypot(dx,dy);
+    if(dist*svg.getScreenCTM().a<(coarse?5:2))dx=dy=0;
+    else if(e.shiftKey){
+      const theta=Math.round(Math.atan2(dy,dx)*4/Math.PI)*Math.PI/4;
+      dx=dist*Math.cos(theta);dy=dist*Math.sin(theta);
+    }
+    okay([p.x-dx,p.x+dx,p.y-dy,p.y+dy].every(finite),'Control out of range.');
+    p.dx=round(dx);p.dy=round(dy);outline();
+  }
+  function nodeAction(c){
+    const model=pathModel(layer());
+    if(tool!=='Nodes'||anchor==null||!model||layer().hidden||layer().locked)return;
+    if(c==='link'){link=!link;sidebar();return}
+    edit(()=>{
+      if(c==='split')anchor=splitSegment(model,anchor);
+      if(c==='remove-node')anchor=dropAnchor(model,anchor);
+      if(c==='smooth'||c==='corner'){
+        link=c==='smooth';anchor=setSmooth(model,anchor,link);
+      }
+      writeModel(layer(),model);
+    });
+  }
   function command(c){
     if(drag)return;
+    if(c==='finish'||c==='close'){finishPath(c==='close');return}
+    if(c==='cancel-path'){resetPath();sidebar();outline();return}
     if(c==='undo'||c==='redo'){
+      if(tool==='Pen'&&(draft.length||forward.length)){
+        const [src,dst]=c==='undo'?[draft,forward]:[forward,draft];
+        if(src.length){dst.push(src.pop());sidebar();outline();return}
+        if(c==='redo')return;
+        resetPath();
+      }
       const [from,to]=c==='undo'?[history,redo]:[redo,history];
       if(from.length){
-        const inking=tool==='Pencil';
+        const prev=tool;
         to.push(snapshot());restore(from.pop());
-        if(inking)select(-1,'Pencil');
+        if(prev==='Pencil'||prev==='Pen')select(-1,prev);
+        if(prev==='Nodes'&&layer())select(selected,'Nodes');
       }
       return;
     }
-    if(c==='svg'||c==='png'){download(c==='png').catch(e=>api.status(e.message));return}
+    if(c==='swap'){
+      if(inking()||layer()?.locked)return;
+      const a=layer()?.attrs||defaults;
+      const stroke=a.stroke&&+a['stroke-width']!==0?a.stroke:'none';
+      appearance({fill:stroke,stroke:a.fill??'#000000','stroke-width':+a['stroke-width']||1,
+        'stroke-opacity':a['fill-opacity']??1,'fill-opacity':a['stroke-opacity']??1});
+      return;
+    }
+    if(['smooth','corner','link','split','remove-node'].includes(c)){nodeAction(c);return}
+    if(c==='svg'||c==='png'){okay(!draft.length,'Finish the path before export.');download(c==='png').catch(e=>api.status(e.message));return}
     if(c==='snap'){snapping=!snapping;cmd('snap').setAttribute('aria-pressed',String(snapping));return}
-    if(c==='blank'){edit(()=>{data.layers=[];selected=-1;tool='Select'});return}
+    if(c==='blank'){okay(!draft.length,'Finish or cancel the current path first.');resetPath();edit(()=>{data.layers=[];selected=-1;tool='Select'});return}
     if(!layer()||layer().locked)return;
+    anchor=null;
     edit(()=>{
       if(c==='del'){data.layers.splice(selected,1);selected=-1}
       else if(c==='copy'){
@@ -713,16 +1059,16 @@ function mount(root,api){
   const guard=fn=>e=>{try{fn(e)}catch(err){if(drag)cancel();if(sorting)endSort(false);api.status(err.message)}};
   ui.onclick=guard(e=>{
     const b=e.target.closest('button');if(!b||drag||sorting)return;
-    if(b.dataset.pane){pane(b.dataset.pane);return}
+    if(b.dataset.pane){if(tool==='Pen'&&b.dataset.pane==='layers'){finishPath(false);if(tool==='Pen')select(-1)}pane(b.dataset.pane);return}
     if(b.dataset.action){
       const i=+b.closest('[data-row]').dataset.row;
-      edit(()=>{selected=i;if(tool==='Pencil')tool='Select';data.layers[i][b.dataset.action]=!data.layers[i][b.dataset.action]});return;
+      edit(()=>{selected=i;anchor=null;if(inking())tool='Select';data.layers[i][b.dataset.action]=!data.layers[i][b.dataset.action]});return;
     }
     if(b.dataset.tool){
       const name=b.dataset.tool;
       select(name==='Nodes'||(tool==='Nodes'&&name==='Select')?selected:-1,name);pane('edit');
     }
-    else if(b.dataset.color)change(tool==='Pencil'?'stroke':'fill',b.dataset.color);
+    else if(b.dataset.color)change(inking()?'stroke':'fill',b.dataset.color);
     else if(b.dataset.index!==undefined){select(+b.dataset.index,tool==='Nodes'?'Nodes':'Select');svg.focus({preventScroll:true})}
     else command(b.dataset.c);
   });
@@ -760,7 +1106,7 @@ function mount(root,api){
     const {from,to,row}=sorting;sorting=null;
     delete row.dataset.moving;
     const marker=list.querySelector('[data-drop]');if(marker)delete marker.dataset.drop;
-    if(commit&&from!==to)edit(()=>{data.layers.splice(to,0,data.layers.splice(from,1)[0]);selected=to;if(tool==='Pencil')tool='Select'});
+    if(commit&&from!==to)edit(()=>{data.layers.splice(to,0,data.layers.splice(from,1)[0]);selected=to;anchor=null;if(inking())tool='Select'});
   }
   list.onpointerup=guard(e=>{if(e.pointerId===sorting?.id)endSort(true)});
   list.onpointercancel=list.onlostpointercapture=e=>{if(e.pointerId===sorting?.id)endSort(false)};
@@ -776,12 +1122,23 @@ function mount(root,api){
   };
   function cancel(){
     if(!drag)return;
+    if(drag.kind==='pen'){drag=null;outline();return}
     if(drag.kind==='ink'){drag.preview.remove();drag=null;return}
     const old=drag.old;drag=null;restore(old);
   }
   svg.onpointerdown=guard(e=>{
     if(drag||sorting||e.button!==0)return;
     e.preventDefault();svg.focus({preventScroll:true});
+    if(tool==='Pen'){
+      if(e.isPrimary===false)return;
+      const p=point(e);
+      if(draft.length>2&&Math.hypot(p.x-draft[0].x,p.y-draft[0].y)*svg.getScreenCTM().a<=(coarse?16:9)){
+        finishPath(true);return;
+      }
+      okay(data.layers.length<1500&&draft.length<798,'Path limit reached. Finish the path to continue.');
+      drag={kind:'pen',id:e.pointerId,anchor:{...p,dx:0,dy:0}};
+      svg.setPointerCapture(e.pointerId);outline();return;
+    }
     if(tool==='Pencil'){
       if(e.isPrimary===false)return;
       okay(data.layers.length<1500,'Layer limit reached.');
@@ -792,7 +1149,17 @@ function mount(root,api){
     }
     const start=point(e),old=snapshot(),{x,y}=start;
     if(tool==='Select'||tool==='Nodes'){
-      const handle=e.target.dataset.handle;
+      let handle=e.target.dataset.handle;
+      if(tool==='Nodes'&&handle){
+        // Several touch targets can overlap. Resolve to the closest visible
+        // anchor rather than whichever DOM element was drawn last.
+        let min=Infinity;
+        for(const n of overlay.children){
+          if(!n.dataset.handle)continue;
+          const d=Math.hypot(+n.getAttribute('cx')-x,+n.getAttribute('cy')-y);
+          if(d<min){min=d;handle=n.dataset.handle}
+        }
+      }
       if(!handle)select(e.target.dataset.index===undefined?-1:+e.target.dataset.index,tool);
       if(!layer()||layer().locked||layer().hidden)return;
       if(tool==='Nodes'&&!handle)return;
@@ -803,7 +1170,20 @@ function mount(root,api){
         if(!model)return;
         const inverse=base.inverse();okay(Number.isFinite(inverse.a),'Cannot edit points on a flattened transform.');
         const coords=model.segments[idx].p;
+        const active=j===coords.length-2?idx:j===0?idx-1:idx;
+        if(anchor!==active){
+          anchor=model.segments[active]?.p.length?active:idx;link=false;
+          const {incoming,outgoing}=adjacentControls(model,anchor);
+          if(incoming&&outgoing&&[incoming,outgoing].every(([i])=>model.segments[i].cmd==='C')){
+            const [x,y]=tail(model.segments[anchor]);
+            const [[a,b],[c,d]]=[incoming,outgoing].map(([i,k])=>{
+              const v=model.segments[i].p;return [v[k]-x,v[k+1]-y];
+            });
+            link=a*c+b*d<0&&Math.abs(a*d-b*c)<1e-4*Math.hypot(a,b)*Math.hypot(c,d);
+          }
+        }
         drag={start,old,id:e.pointerId,kind,base,b,model,inverse,idx,j,origin:[coords[j],coords[j+1]]};
+        sidebar();outline();
       }else drag={start,old,id:e.pointerId,kind,base,b,handle,targets:snapping&&kind==='move'?guides():null};
     }else{
       const a={...defaults};
@@ -817,8 +1197,10 @@ function mount(root,api){
       }
       delete a['font-size'];
       if(tool==='Line'){
-        a.fill='none';a['stroke-width']=+a['stroke-width']||5;a['stroke-linecap']='round';a['stroke-linejoin']='round';
-      }else if(a.fill==='none'&&!+a['stroke-width'])a['stroke-width']=3;
+        a.fill='none';a['stroke-width']=+a['stroke-width']||5;
+        a['stroke-linecap']??='round';a['stroke-linejoin']??='round';
+        if(a.stroke==='none')a.stroke=palette[0];
+      }else if(a.fill==='none'&&(!+a['stroke-width']||a.stroke==='none')){a['stroke-width']=3;a.stroke=palette[0]}
       okay(data.layers.length<1500,'Layer limit reached.');
       const type=tool.toLowerCase();
       drag={start,old,id:e.pointerId,kind:type};
@@ -846,6 +1228,7 @@ function mount(root,api){
   svg.onpointermove=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
     if(drag.kind==='ink')return trace(e,false);
+    if(drag.kind==='pen')return penMove(e);
     const {start:s,kind:k,base,b}=drag,{x,y}=point(e),dx=x-s.x,dy=y-s.y;
     const a=layer().attrs;
     if(!drag.moved&&Math.hypot(dx,dy)*svg.getScreenCTM().a<2)return;
@@ -870,7 +1253,11 @@ function mount(root,api){
     }
     if(k==='anchor'){
       const {model,inverse,idx,j,origin}=drag;
-      Object.assign(a,pointPatch(model,idx,j,origin[0]+dx*inverse.a+dy*inverse.c,origin[1]+dx*inverse.b+dy*inverse.d));
+      let ux=dx,uy=dy;
+      if(e.shiftKey){if(Math.abs(dx)>Math.abs(dy))uy=0;else ux=0}
+      const px=origin[0]+ux*inverse.a+uy*inverse.c,py=origin[1]+ux*inverse.b+uy*inverse.d;
+      Object.assign(a,j===model.segments[idx].p.length-2?
+        moveAnchor(model,idx,px,py):moveControl(model,idx,j,px,py,anchor,link&&!e.altKey));
     }
     if(k==='resize'){
       const t=stretch(b,drag.handle,dx,dy,e.shiftKey);
@@ -885,6 +1272,10 @@ function mount(root,api){
   svg.onpointerup=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
     if(drag.kind==='ink')return trace(e,true);
+    if(drag.kind==='pen'){
+      penMove(e);draft.push(drag.anchor);drag=null;forward.length=0;
+      sidebar();outline();return;
+    }
     if(!drag.moved){
       if(!drag.base){api.status('Drag on the artboard to draw.');const name=tool;cancel();select(-1,name)}
       else drag=null;
@@ -895,21 +1286,30 @@ function mount(root,api){
   });
   svg.onpointercancel=svg.onlostpointercapture=e=>{if(drag?.id===e.pointerId&&(e.type==='pointercancel'||e.target===svg))cancel()};
   ui.onkeydown=guard(e=>{
-    if(e.target.tagName==='INPUT')return;
+    if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     const key=e.key.toUpperCase(),mod=e.ctrlKey||e.metaKey;
-    if(key==='ESCAPE'){endSort(false);cancel();select(-1);return}
+    if(key==='ESCAPE'){endSort(false);cancel();resetPath();select(-1);return}
     if(drag||sorting)return;
     if(mod&&key==='Z'){e.preventDefault();command(e.shiftKey?'redo':'undo');return}
     if(mod&&key==='D'){e.preventDefault();command('copy');return}
     if(mod||e.altKey)return;
+    if(key==='ENTER'&&tool==='Pen'&&e.target===svg&&draft.length>1){e.preventDefault();finishPath(false);return}
+    if(key==='X'&&e.shiftKey){e.preventDefault();command('swap');return}
+    if(tool==='Pen'&&draft.length&&['DELETE','BACKSPACE'].includes(key)){e.preventDefault();command('undo');return}
     const name=tools.find(t=>t[1]===key)?.[0];
     if(name){select(name==='Nodes'||name==='Select'?selected:-1,name);pane('edit');return}
     if(!layer()||layer().locked)return;
-    if(key==='DELETE'||key==='BACKSPACE'){e.preventDefault();command('del');return}
+    const onPoint=tool==='Nodes'&&anchor!=null&&!layer().hidden;
+    if(key==='DELETE'||key==='BACKSPACE'){e.preventDefault();command(onPoint?'remove-node':'del');return}
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
     if(Array.isArray(delta)){
       e.preventDefault();const m=new DOMMatrix().translate(...delta.map(n=>n*(e.shiftKey?10:1)));
-      edit(()=>transform(layer().attrs,m.multiply(baseMatrix(node()))));
+      if(onPoint){
+        const model=pathModel(layer()),inverse=baseMatrix(node()).inverse();
+        const [x,y]=tail(model.segments[anchor]);
+        edit(()=>Object.assign(layer().attrs,moveAnchor(model,anchor,
+          x+inverse.a*m.e+inverse.c*m.f,y+inverse.b*m.e+inverse.d*m.f)));
+      }else edit(()=>transform(layer().attrs,m.multiply(baseMatrix(node()))));
     }
   });
   const observer=new ResizeObserver(size);observer.observe(svg.parentElement);render();
@@ -918,13 +1318,13 @@ function mount(root,api){
       okay(files.length===1&&files[0].size<=3000000,'Choose one SVG file up to 3 MB.');
       const next=parseSVG(await files[0].text());
       if(disposed)return;
-      endSort(false);cancel();edit(()=>{data=next;selected=-1;tool='Select'});
+      endSort(false);cancel();resetPath();edit(()=>{data=next;selected=-1;anchor=null;tool='Select'});
       api.status('SVG opened. '+data.layers.length+' editable layers.');
     },
-    async save(){okay(!drag&&!sorting,'Finish the vector edit before saving.');return validateVector(data)},
+    async save(){okay(!drag&&!sorting&&!draft.length,'Finish the vector edit before saving.');return validateVector(data)},
     suspend(){endSort(false);cancel()},
     async load(project){
-      const next=validateVector(project);endSort(false);cancel();data=next;selected=-1;tool='Select';history.length=redo.length=0;render();
+      const next=validateVector(project);endSort(false);cancel();resetPath();data=next;selected=-1;anchor=null;tool='Select';history.length=redo.length=0;render();
     },
     apply,draw,
     destroy(){cancel();disposed=true;observer.disconnect();ui.remove()}

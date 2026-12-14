@@ -62,16 +62,21 @@ where applicable, survives project save/reopen, and feeds the final media export
 The editor runs locally; project portability does not require an account or sending
 originals to a server.
 
-The highest-value next workflows are masks and selective raster edits; vector
-Boolean paths and typography controls; and multitrack video/audio with a reusable
-vector title layer. Native PSD, AI and Premiere/After Effects project interchange,
-third-party plug-ins, and studio-grade color management are separate projects.
+Photo supports 8-bit RGBA and individual layer masks. Vector handles a subset
+of SVG. There is no PSD or AI interchange, CMYK proofing, vector clipping mask
+or third-party plug-in support.
 
 ### Drawing in Vector
 
-Choose **Pencil** (P), then drag on the artboard. Switch to **Nodes** to edit the
-stroke's smooth curve. Pencil draws vector strokes rather than raster paint.
-A finger, a stylus, or a mouse can all draw. For pressure-sensitive raster strokes, switch to Photo → Brushes.
+Use **Pen** (B) to place points. Drag as you place one to set a tangent.
+Tap the first anchor to close, choose **Finish path** or press Enter to finish
+open, and use Escape to cancel. Use **Pencil** (P) for a freehand path.
+**Nodes** (A) lets you reposition anchors and handles, enter coordinates,
+switch between corners and smooth points, split a segment or remove an anchor.
+Hold Alt to break linked handles. Node editing supports up to 800 explicit
+segments. Paths with unsupported commands such as arcs remain object-editable.
+Fill and stroke have separate paint and opacity. Shift X swaps them. Choose
+a cap, join, miter limit, dash pattern and offset. SVG preserves these settings.
 
 A same-page assistant can append an undoable batch of editable paths:
 
@@ -91,32 +96,38 @@ the canvas. Supported browser-native WebMCP can expose the same action as
 counts, not project or media bytes, and it has no upload or remote URL input.
 
 
-### Non-destructive folders and strokes in Photo
+### Raster painting and masks
 
-In **Layers**, create a folder to organize adjacent layers. Expand or collapse
-the folder to tidy the stack. Pick the range from **This layer** on touch, or
-Shift-click another layer on a keyboard-equipped device, then select **Group**.
-A folder is organizational, not a new composite:
-grouping does not change blending, order, source resolution, or the exported
-picture. Use its visibility control to audition a whole set of layers, or
-ungroup to return to the flat list.
+Choose **+ Paint** in Layers and **Brush** (B) to paint onto a transparent
+layer, or **Rasterize** to work directly on an image. Open
+`?mode=photo&tool=brush` to start with Brushes. **New canvas** makes a
+transparent document up to 4096 × 4096. Save your work before replacing it.
 
-Select a paint layer and choose **Select a stroke**. On phones, the artwork gets the room: tap a mark directly, zoom in for precision and drag to pan when zoomed. Choose **Edit stroke** after picking, or **Browse all strokes** to select by number.
-Browse or pick a mark on the canvas, then edit its tip, color, size, flow or
-grain, reorder it, or hide it. Undo works on these changes. Studio retains each mark’s coordinates, pressure and brush settings instead of
-baking them into the photo. Groups do not create Photoshop Smart Objects, and
-paint strokes are not SVG paths. The Photo canvas and exported image are
-still raster. Save a native project to keep the original editable recipes.
-
-### Hollow Forge brushes in Photo
-
-Open `?mode=photo&tool=brush` or press **B**. Paint on an imported photo, or
-choose **New canvas** for a transparent surface up to 4096 × 4096. The first
-stroke adds a paint layer if you have not selected a visible one. Use **E** to
-erase paint, not the photo underneath. The eraser guide marks your path until
-release. Use **[** and **]** for diameter; **Esc** discards a pending stroke.
-Save before replacing a photo. New canvas is undoable; opening another photo
-or project starts fresh history.
+- Use Move (V) and **Auto-select** (Shift V) to select a layer from visible
+  pixels. Ctrl or Command temporarily flips that preference. Create folders
+  from adjacent layers using the range selector. Folders pass blending through.
+- Try Soft round at low Flow. Repeated passes build to Brush opacity in
+  one gesture. Lift to build further. Wet mix carries color from the active
+  layer. **Sample** (I) or Alt-click picks the visible preview color instead.
+  Use 1–9 or 0 for 10–100% opacity, Shift with those digits for flow, [ and ]
+  for diameter, and Shift with the brackets for hardness. E erases on the
+  active paint layer. Escape cancels the current gesture.
+- **Add mask** (Shift M) creates a white layer mask. Hold Alt when clicking to
+  start with black. Choose Hide or Reveal, or press X to switch. The eraser
+  restores the mask's initial fill. View mask shows coverage. Use Done masking
+  to return. Tap a mask thumbnail to edit it and Shift-click to bypass it.
+  Adjust density and feather (0–64 document pixels) independently. Masks
+  follow layer transforms and work on images, paint and adjustment layers.
+- **Clip below** (Shift C) uses the base layer's transparency for the
+  clipped layers above it in the same folder. **Lock alpha** (/) preserves
+  the selected paint layer's transparency when recoloring it.
+- **Rasterize** commits the selected source to lossless pixels while keeping
+  its mask and adjustments. **Merge down** (Ctrl/Command E) bakes a compatible
+  pair. **Merge visible copy** makes a paintable copy and hides the originals,
+  preserving partial transparency. Undo restores the previous stack.
+- Studio retains compact brush instructions for native project replay and
+  can consolidate older paint into PNG pixels. Editing targets layers and
+  masks. Export at document width for the full-resolution composite.
 
 **Pen dynamics** separates diameter and pigment response, with three pressure
 curves, stabilization and a pen-lift taper. Pressure requires pen events from a
@@ -138,19 +149,40 @@ studio.switchMode('photo');
 // Optional; replaces the photo workspace with a blank, undoable document.
 studio.newCanvas({width:4096, height:4096});
 studio.paint({newLayer:true, name:'Patina', strokes:[
-  {preset:'moss', color:'#9bb182', size:184, flow:85, grain:92, seed:9,
+  {preset:'moss', color:'#9bb182', size:184, opacity:80, flow:35, mix:20, mode:'normal', grain:92, seed:9,
    points:[[300,500,.15],[700,630,1],[1260,540,.05]]}
 ]});
 ```
 
-Each call is one undo step. Use `charcoal`, `bristle`, `moss`, `ember`, `mist`,
+Each call is one undo step. Use `round`, `charcoal`, `bristle`, `moss`, `ember`, `mist`,
 `ink` or `erase`. Each point is [x, y, optional pressure 0–1] in the untransformed
 paint layer. Optional fields: color #RRGGBB, size 1–512, flow 1–100, grain
 0–100, sizePressure and flowPressure 0–100, optional hardness 0–100, integer seed 1–2147483647.
 The API accepts calibrated samples; the live pen tool applies its response
 curve, stabilizer and lift before saving them. No network access is needed.
-Up to 512 strokes per call, 8192 samples per stroke and 4096 strokes per paint
-source. A 36 MP document-wide image/paint budget (transparent base excluded),
-240,000-point limit and bounded pixel-work budget protect project replay.
-Wide and dense marks use that budget faster. History stores stroke data rather
-than full bitmaps. Larger canvases need more local memory.
+Use `opacity` and `mix` from 0 to 100. Brush `mode` supports `normal`,
+`multiply`, `screen`, `overlay`, `darken`, `lighten`, `soft-light`,
+`color-dodge`, `color-burn` and `difference`. Include opacity on new calls.
+Earlier presets with no new blend fields use the legacy renderer for fidelity.
+
+```js
+studio.layerAction('revealAll');
+studio.paintMask({strokes:[{
+  preset:'round', color:'#000000', size:128, opacity:80, flow:50,
+  points:[[360,470],[820,640]]
+}]});
+```
+
+Other actions include `hideAll`, `maskToggle`, `maskRemove`, `maskInvert`,
+`alphaLock`, `clip`, `rasterize`, `mergeDown` and `stamp`. These calls affect
+the selected Photo layer. Masks take grayscale coverage. Black hides and
+white reveals.
+
+The limits are 512 gestures per call, 8,192 samples per gesture and 4,096
+pending gestures per source or mask. Paint layers can automatically checkpoint
+to PNG. Up to 24 layers share a 36 MP source budget, excluding the transparent
+base. A 240,000-point cap and a work budget bound replay. Wide brushes consume
+that budget faster. A large document may require merging or rasterizing earlier.
+
+Run the tests with `node --test qa/*.test.mjs` and `python3 qa/release-check.py`.
+The optional `@napi-rs/canvas` package enables the native pixel tests.

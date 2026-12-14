@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261214-stroke-pick';
-import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-20261214-strokes';
-import { vector } from './vector.js?v=studio-20261213-forge';
-import { video } from './video.js?v=studio-20261213-forge';
-import { mountCommands } from './commands.js?v=studio-20261214-strokes';
+import { photo } from './photo.js?v=studio-20261214-layer-paint';
+import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-20261214-layer-paint';
+import { vector } from './vector.js?v=studio-20261214-layer-paint';
+import { video } from './video.js?v=studio-20261214-layer-paint';
+import { mountCommands } from './commands.js?v=studio-20261214-layer-paint';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
@@ -276,7 +276,23 @@ function paint(payload) {
   guard(active === 'photo', 'Switch to Photo to paint.');
   validateTree(payload);
   const result = live.get('photo').editor.paint(payload);
-  status('Painted '+result.added+(result.added===1?' stroke.':' strokes.'));
+  status('Paint applied to layer.');
+  return result;
+}
+function layerAction(action) {
+  ready();
+  guard(active === 'photo' && typeof action === 'string', 'Choose a Photo layer action.');
+  const result = live.get('photo').editor.layerOp(action);
+  status('Layer updated.');
+  return result;
+}
+function paintMask(payload) {
+  ready();
+  guard(active === 'photo' && record(payload) && Object.keys(payload).length===1 &&
+    Array.isArray(payload.strokes), 'Provide brush gestures for an active Photo layer mask.');
+  validateTree(payload);
+  const result = live.get('photo').editor.appendMask(payload.strokes);
+  status('Layer mask updated.');
   return result;
 }
 function newCanvas(options) {
@@ -294,7 +310,7 @@ function switchMode(id) { ready(); select(id); return metadata(); }
 // returned by the model-facing tools. No network endpoint or storage is used.
 function exposeAPI() {
   window.JoshEditor = Object.freeze({
-    version: VERSION, status: metadata, switchMode, apply, draw, paint, newCanvas,
+    version: VERSION, status: metadata, switchMode, apply, draw, paint, paintMask, layerAction, newCanvas,
     importFiles: files => importFiles(files),
     saveProject, downloadProject, openProject: data => openProject(data)
   });
@@ -337,6 +353,9 @@ function exposeAPI() {
           'stroke-width':{type:'number',minimum:0}, opacity:{type:'number',minimum:0,maximum:1},
           'fill-opacity':{type:'number',minimum:0,maximum:1}, 'stroke-opacity':{type:'number',minimum:0,maximum:1},
           'fill-rule':{type:'string',enum:['nonzero','evenodd']},
+          'stroke-miterlimit':{type:'number',minimum:1},
+          'stroke-dasharray':{type:'string',maxLength:1024},
+          'stroke-dashoffset':{type:'number'},
           'stroke-linecap':{type:'string',enum:['butt','round','square']},
           'stroke-linejoin':{type:'string',enum:['round','bevel','miter']},
         }},

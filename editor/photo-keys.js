@@ -3,6 +3,7 @@
 // The unmodified alternatives are useful where a browser reserves Ctrl/Cmd.
 export const photoCommands = [
   ['brush', 'Brush tool', 'paint draw pen', 'B'],
+  ['sample', 'Sample canvas color', 'eyedropper visible brush', 'I'],
   ['eraser', 'Eraser tool', 'paint erase', 'E'],
   ['move', 'Move layer', 'transform position', 'V'],
   ['pan', 'Hand tool', 'pan zoom', 'H'],
@@ -11,7 +12,13 @@ export const photoCommands = [
   ['duplicate', 'Duplicate layer', 'copy', 'Ctrl/⌘ J'],
   ['group', 'Group layers', 'folder', 'Ctrl/⌘ G'],
   ['ungroup', 'Ungroup layers', 'folder', 'Ctrl/⌘ Shift G'],
-  ['strokes', 'Inspect strokes', 'paint brush history', 'Shift S'],
+  ['mask', 'Add or edit layer mask', 'hide reveal paint', 'Shift M'],
+  ['clip', 'Toggle clipping to base', 'clip below layer', 'Shift C'],
+  ['alphaLock', 'Lock or unlock transparency', 'lock alpha pixels', '/'],
+  ['mergeDown', 'Merge down', 'layers pixels', 'Ctrl/⌘ E'],
+  ['stamp', 'Merge visible copy', 'combine layers preserve originals', ''],
+  ['rasterize', 'Rasterize layer', 'convert to paintable pixels', ''],
+  ['autoSelect', 'Auto-select layer', 'pick visible pixel move canvas', 'Shift V'],
   ['up', 'Bring layer forward', 'up arrange', 'Ctrl/⌘ ]'],
   ['down', 'Send layer backward', 'down arrange', 'Ctrl/⌘ ['],
   ['zoomIn', 'Zoom in', 'magnify', '+'],
@@ -25,7 +32,7 @@ export const photoCommands = [
   ['flowFull', 'Brush flow 100%', 'pigment paint', 'Shift 0']
 ];
 
-const layerActions = new Set(['group','ungroup','strokes','duplicate','up','down']);
+const layerActions = new Set(['group','ungroup','duplicate','up','down','mask','clip','alphaLock','mergeDown','rasterize','stamp']);
 const repeated = new Set(['smaller','larger','softer','harder','up','down','zoomIn','zoomOut']);
 const button = (panel, id) => panel.querySelector('[data-b="' + id + '"]');
 const editing = 'input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"],dialog[open]';
@@ -41,6 +48,7 @@ export function photoKey(event) {
     if (key === 'g') return event.shiftKey ? 'ungroup' : 'group';
     if (event.shiftKey) return;
     if (bracket) return bracket > 0 ? 'up' : 'down';
+    if (key === 'e') return 'mergeDown';
     if (key === 'j') return 'duplicate';
     return;
   }
@@ -50,11 +58,15 @@ export function photoKey(event) {
   if (key === '+') return 'zoomIn';
   if (event.shiftKey) {
     if (key === 'n') return 'newPaint';
-    if (key === 's') return 'strokes';
+    if (key === 'v') return 'autoSelect';
+    if (key === 'c') return 'clip';
+    if (key === 'm') return 'mask';
     if (/^Digit[0-9]$/.test(event.code)) return 'flow' + (Number(event.code.at(-1)) || 10);
     return;
   }
   switch (key) {
+    case 'i': return 'sample';
+    case '/': return 'alphaLock';
     case 'h': return 'pan';
     case 'c': return 'crop';
     case 'v': return 'move';
@@ -96,6 +108,7 @@ export function photoAction(panel, id) {
   }
   const target = button(panel, id);
   if (!target || target.disabled) return;
+  if (id === 'sample' && target.hidden) return;
   if (isInk) return () => {
     brush.click();
     const eraser = button(panel, 'eraser');
@@ -130,14 +143,14 @@ export function photoKeydown(event, panel, ready, help) {
 export function labelPhotoKeys(panel) {
   for (const [id,label,,shortcut] of photoCommands) {
     const target = button(panel, id);
-    if (!target) continue;
+    if (!target || !shortcut) continue;
     target.title = label + ' (' + shortcut + ')';
     const combo = shortcut.replaceAll(' ', '+');
     target.setAttribute('aria-keyshortcuts', combo.includes('Ctrl/⌘')
       ? combo.replace('Ctrl/⌘', 'Control') + ' ' + combo.replace('Ctrl/⌘', 'Meta')
       : combo.replace('−', '-').replace(/^\+$/, 'Shift+='));
   }
-  for (const [id, hint] of [['size','[ / ]'], ['hardness','Shift + [ / ]'], ['flow','Shift + 1–9 or 0 (100%)']]) {
+  for (const [id, hint] of [['opacity','1–9 or 0 (100%)'], ['size','[ / ]'], ['hardness','Shift + [ / ]'], ['flow','Shift + 1–9 or 0 (100%)']]) {
     const input = panel.querySelector('[data-brush="' + id + '"]');
     if (input) input.title = hint;
   }

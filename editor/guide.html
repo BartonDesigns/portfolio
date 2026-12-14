@@ -10,7 +10,7 @@
 </style>
 </head>
 <body><main>
-<div class="links"><a href="./">Editor</a><a href="./source.zip?v=studio-20261214-strokes" download>Download source</a><a href="./LICENSE">MIT license</a></div>
+<div class="links"><a href="./">Editor</a><a href="./source.zip?v=studio-20261214-layer-paint" download>Download source</a><a href="./LICENSE">MIT license</a></div>
 <header><h1>Josh Studio</h1><p>Three editors, one local workspace. No account or upload required.</p></header>
 <h2>Projects and exports</h2>
 <p>Choose Photo, Vector or Video, then select <strong>Import</strong>. Use the mode’s export control to make a deliverable. Choose <strong>Save</strong> to keep all three editable workspaces together, and <strong>Open</strong> to load them again.</p>
@@ -20,9 +20,12 @@
 <h2>Editing workflows</h2>
 <dl>
 <dt>Photo: build a layer stack</dt><dd><strong>Layers → + Image</strong> adds an overlay without replacing the original. Use <strong>+ Adjustment</strong> for a look on the layers beneath it. Reorder layers, edit their opacity and blend, or drag an image on the canvas. <strong>Before</strong> shows the source for comparison; export flattens the visible stack.</dd>
-<dt>Photo: inspect brush strokes</dt><dd>Use <strong>Layers</strong> to organize adjacent layers in folders without flattening them. On a paint layer, choose <strong>Select a stroke</strong>. Tap a mark on the canvas, zoom in for precision, or drag to pan when zoomed in. Use <strong>Edit stroke</strong> after picking, or <strong>Browse all strokes</strong> to select by number. Use <strong>Custom brush edge</strong> in Brushes to set hardness; turn it off for the original preset profile.</dd>
-<dt>Photo: paint with texture</dt><dd>Press <strong>B</strong> or choose <strong>Brushes</strong>. Paint on a new layer above your photo or choose <strong>New canvas</strong> for a transparent 4K surface. Adjust diameter with [ and ], or open <strong>Pen dynamics</strong> to tune pressure, stabilization and lift. Pressure needs a supported pen; mouse and finger strokes use full pressure. <strong>E</strong> erases only the selected paint layer when you release. Choose PNG at full width for native detail.</dd>
-<dt>Vector: edit the art, not just the settings</dt><dd>Select <strong>Pencil</strong> (P) and draw on the artboard with a finger, pen, or mouse. Each stroke is an editable path. Select an object to move, resize or rotate it. Switch to <strong>Nodes</strong> to drag points and Bézier handles on supported paths. Use the <strong>Layers</strong> tab to reorder, lock or hide artwork. Hidden layers stay in the project but are not exported.</dd>
+<dt>Paint on a layer</dt><dd>Choose <strong>Layers → + Paint</strong>, then <strong>Brush</strong> (B). The destination above the preset tells you where paint will land. Use <strong>Soft round</strong> with low Flow to build a wash. Brush opacity limits a single gesture. Lift and paint again to deepen it. Wet mix carries color from this layer. Choose <strong>Sample</strong> and tap a color in the visible canvas to pick it up. Press E to erase.</dd>
+<dt>Protect an edge</dt><dd><strong>Lock alpha</strong> keeps the transparency of existing pixels. To paint a separate shadow, add a paint layer above the shape, choose <strong>Clip below</strong> and set the layer to Multiply. A clip follows the base as you edit its silhouette. Keep the layers in the same folder.</dd>
+<dt>Hide and reveal</dt><dd>Select a visible layer and choose <strong>Add mask</strong>. Paint with <strong>Hide</strong> or <strong>Reveal</strong> (X switches). Choose <strong>View mask</strong> to see the coverage, then <strong>Done masking</strong> to return. Use <strong>Mask feather</strong> for soft edges and <strong>Mask density</strong> for strength. Tap the grayscale thumbnail to edit again. Disable, invert or remove the mask at any time.</dd>
+<dt>Work with pixels</dt><dd>Use <strong>Rasterize</strong> to paint directly into an image layer. <strong>Merge down</strong> combines a compatible pair. <strong>Merge visible copy</strong> keeps the source layers and hides them to avoid doubling translucent paint. Use Undo to restore the previous stack.</dd>
+<dt>Find a layer</dt><dd>With Move active, use <strong>Auto-select</strong> to choose a layer from visible pixels. On a phone, hide the tools below the canvas to make more room. In Brushes, use <strong>Pen dynamics</strong> for pressure and stabilization with a supported stylus.</dd>
+<dt>Draw a vector path</dt><dd>Choose <strong>Pen</strong> (B). Tap for corners or drag for curves. Tap the first point to close or choose <strong>Finish path</strong> for an open path. For freehand lines use <strong>Pencil</strong> (P). Choose <strong>Nodes</strong> (A) to move an anchor or adjust its handles. Set fill and stroke separately, including opacity, caps, joins and dashes. <strong>Shift X</strong> swaps fill and stroke. Lock, hide and reorder objects in Layers.</dd>
 <dt>Video: work on the timeline</dt><dd>Scrub the playhead, drag clip edges to trim, and step on the 30 fps editing grid. Add motion keys inside a clip for scale, position, and opacity; preview and export apply the same interpolation. The grid is not source-frame detection.</dd>
 </dl>
 <h2>File support</h2>
@@ -31,7 +34,7 @@
 <dt>Vector</dt><dd>Import a safe subset of SVG. Complex SVGs that use unsupported elements, remote references or advanced effects may be rejected rather than silently changed. Export SVG or PNG.</dd>
 <dt>Video</dt><dd>Import formats such as MP4 and WebM when this browser can decode the source codec. Export MP4 or WebM if supported by its encoder. Exports run in real time, so leave the tab visible. Start with short clips on phones.</dd>
 </dl>
-<p>PSD, Illustrator and proprietary video project formats are not supported in this release. This release still uses one sequential video track. Native Adobe interchange, a full mask system, and studio color management are not available.</p>
+<p>PSD, Illustrator and proprietary video project formats are not supported in this release. This release still uses one sequential video track. Photo uses 8-bit RGBA. Masking applies to individual Photo layers. Studio does not support vector clipping masks or managed CMYK output.</p>
 <h2>Use with an assistant</h2>
 <p>Open the workspace you want to use. An assistant with browser access can work with the same tools. Developers can use the local <code>window.JoshEditor</code> API documented in the source ZIP. Project data is not a cloud account or a remote API.</p>
 </main></body></html>
