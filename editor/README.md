@@ -6,7 +6,7 @@ Josh Studio is a free, MIT-licensed browser editor for photos, vector artwork an
 
 1. Pick **Photo**, **Vector**, or **Video**.
 2. Choose **Import** or drop onto the workspace. Use the active mode's tools and export menu to make an output copy.
-3. Choose **Save** to keep an editable Josh Studio project. **Open** brings it back, including its media and separate mode states. An exported image, SVG or video is not a replacement for the editable project.
+3. Choose **Save** to keep an editable Josh Studio project. **Open project** brings it back, including its media and separate mode states. An exported image, SVG or video is not a replacement for the editable project.
 
 Edits live in the current tab until saved. The native project file embeds your media; share it only if you intend to share the source assets too. Save a copy before refreshing, closing the tab or opening another project.
 
@@ -91,6 +91,23 @@ the canvas. Supported browser-native WebMCP can expose the same action as
 counts, not project or media bytes, and it has no upload or remote URL input.
 
 
+### Non-destructive folders and strokes in Photo
+
+In **Layers**, create a folder to organize adjacent layers. Expand or collapse
+the folder to tidy the stack. Pick the range from **This layer** on touch, or
+Shift-click another layer on a keyboard-equipped device, then select **Group**.
+A folder is organizational, not a new composite:
+grouping does not change blending, order, source resolution, or the exported
+picture. Use its visibility control to audition a whole set of layers, or
+ungroup to return to the flat list.
+
+Select a paint layer and open **Strokes** to inspect the marks that made it.
+Browse or pick a mark on the canvas, then edit its tip, color, size, flow or
+grain, reorder it, or hide it. Undo works on these changes. Studio retains each mark’s coordinates, pressure and brush settings instead of
+baking them into the photo. Groups do not create Photoshop Smart Objects, and
+paint strokes are not SVG paths. The Photo canvas and exported image are
+still raster. Save a native project to keep the original editable recipes.
+
 ### Hollow Forge brushes in Photo
 
 Open `?mode=photo&tool=brush` or press **B**. Paint on an imported photo, or
@@ -104,6 +121,11 @@ or project starts fresh history.
 **Pen dynamics** separates diameter and pigment response, with three pressure
 curves, stabilization and a pen-lift taper. Pressure requires pen events from a
 compatible device and browser. Fingers and mice do not simulate pressure.
+Choose **Custom brush edge** to set hardness from a soft center-to-edge falloff
+to a crisp, antialiased tip. Turn it off for the preset's original edge.
+Hardness is stored with each new stroke; previous project marks render as before.
+For layered painting, start with **4:5 portrait · Layers** (2048 × 2560) or
+**Sketch** (1280 × 1600). A 4K canvas permits fewer independent full-size sources.
 Texture is seeded at original pixel coordinates across three scales. The
 preview is downsampled; export PNG at the document width to inspect native
 detail. The layer supports normal Photo transforms, filters and blending.
@@ -124,7 +146,7 @@ studio.paint({newLayer:true, name:'Patina', strokes:[
 Each call is one undo step. Use `charcoal`, `bristle`, `moss`, `ember`, `mist`,
 `ink` or `erase`. Each point is [x, y, optional pressure 0–1] in the untransformed
 paint layer. Optional fields: color #RRGGBB, size 1–512, flow 1–100, grain
-0–100, sizePressure and flowPressure 0–100, integer seed 1–2147483647.
+0–100, sizePressure and flowPressure 0–100, optional hardness 0–100, integer seed 1–2147483647.
 The API accepts calibrated samples; the live pen tool applies its response
 curve, stabilizer and lift before saving them. No network access is needed.
 Up to 512 strokes per call, 8192 samples per stroke and 4096 strokes per paint
