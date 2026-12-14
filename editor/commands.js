@@ -12,14 +12,14 @@ const commands = [
   ['video', 'Switch to Video', 'mode timeline film', ''],
 ];
 
-export function findCommands(query) {
+export function findCommands(query, extra = []) {
   const words = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return commands
-    .filter(([id, label, keywords]) => words.every(word => `${id} ${label} ${keywords}`.toLowerCase().includes(word)))
+  return commands.concat(extra)
+    .filter(([id, label, keywords, shortcut]) => words.every(word => `${id} ${label} ${keywords} ${shortcut}`.toLowerCase().includes(word)))
     .map(([id, label, , shortcut]) => ({ id, label, shortcut }));
 }
 
-export function mountCommands({root, trigger, mode, canOpen, editControl, modeControl, projectControl}) {
+export function mountCommands({root, trigger, mode, canOpen, editControl, modeControl, projectControl, extraCommands = () => [], extraAction = () => null}) {
   if (!root || !trigger) return;
   const input = root.querySelector('input');
   const list = root.querySelector('ul');
@@ -30,17 +30,19 @@ export function mountCommands({root, trigger, mode, canOpen, editControl, modeCo
   const available = target => target && !target.disabled && !target.closest('[hidden]');
 
   function run(id) {
-    const target = getTarget(id);
-    if (!available(target) || !canOpen()) return;
+    const action = extraAction(id);
+    const target = action ? null : getTarget(id);
+    if ((!action && !available(target)) || !canOpen()) return;
     closingToAction = true;
     root.close();
     if (['photo','vector','video'].includes(id)) target.focus();
     else if (previous?.isConnected) previous.focus();
-    target.click();
+    if (action) action();
+    else target.click();
   }
   function render() {
-    const results = findCommands(input.value)
-      .filter(({id}) => id !== mode() && available(getTarget(id)));
+    const results = findCommands(input.value, extraCommands().filter(([id]) => extraAction(id)))
+      .filter(({id}) => id !== mode() && (extraAction(id) || available(getTarget(id))));
     list.replaceChildren(...results.map(({id,label,shortcut}) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
@@ -65,6 +67,10 @@ export function mountCommands({root, trigger, mode, canOpen, editControl, modeCo
     closingToAction = false;
     input.value = '';
     render();
+    const hint = root.querySelector('.je-command-hint');
+    if (hint) hint.textContent = mode() === 'photo'
+      ? '↑ ↓ browse · Enter run · Esc close. Some shortcuts are reserved by your browser. Use this menu instead.'
+      : '↑ ↓ to browse · Enter to run · Esc to close';
     root.showModal();
     input.focus();
   }
@@ -95,8 +101,10 @@ export function mountCommands({root, trigger, mode, canOpen, editControl, modeCo
       : (i < 0 ? buttons.at(-1) : buttons[i - 1] ?? input)).focus();
   });
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.isComposing || event.altKey || (!event.ctrlKey && !event.metaKey)) return;
+    if (event.defaultPrevented || event.isComposing || event.altKey || (event.ctrlKey && event.metaKey) || (!event.ctrlKey && !event.metaKey)) return;
     const key = event.key.toLowerCase();
+    if (!root.open && (event.target?.isContentEditable ||
+      event.target?.closest?.('input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"],dialog[open]'))) return;
     if (key === 'k' && !event.shiftKey) {
       if (!root.open && !canOpen()) return;
       event.preventDefault();

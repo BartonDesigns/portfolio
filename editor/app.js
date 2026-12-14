@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261213-forge';
+import { photo } from './photo.js?v=studio-20261214-strokes';
+import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-20261214-strokes';
 import { vector } from './vector.js?v=studio-20261213-forge';
 import { video } from './video.js?v=studio-20261213-forge';
-import { mountCommands } from './commands.js?v=studio-20261213-forge';
+import { mountCommands } from './commands.js?v=studio-20261214-strokes';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
@@ -82,6 +83,7 @@ function stage() {
           if (panels === live) return download(blob, name);
         }
       });
+      if (mod.id === 'photo') labelPhotoKeys(root);
     }
     return panels;
   } catch (err) {
@@ -372,9 +374,17 @@ importInput.onchange = () => {
 openInput.onchange = () => {
   if (openInput.files.length) ui(() => openProject(openInput.files[0], true));
 };
+const photoReady = () => live.get('photo')?.editor.shortcutsReady?.() ?? true;
+const photoIds = new Set(photoCommands.map(([id]) => id));
+byId('je-commands').title = 'Search commands and shortcuts (Ctrl or ⌘ K, or ? in Photo)';
 document.addEventListener('keydown', event => {
+  if (busy || event.defaultPrevented || typing(event) || dialog.open || byId('je-command-dialog').open) return;
+  if (active === 'photo' && live.has('photo')) {
+    photoKeydown(event, live.get('photo').root, photoReady(), () => byId('je-commands').click());
+    if (event.defaultPrevented || !photoReady()) return;
+  }
   if (event.key === 'Escape') { alertBox.hidden = true; drop.hidden = true; }
-  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented) return;
+  if (!!event.ctrlKey === !!event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
   const key = event.key.toLowerCase();
   if (key !== 's' && key !== 'o') return;
   event.preventDefault();
@@ -427,8 +437,13 @@ try {
 // Use the same buttons and validation paths as pointer users, not parallel editing logic.
 mountCommands({
   root: byId('je-command-dialog'), trigger: byId('je-commands'),
-  mode: () => active, canOpen: () => live.size === modes.length && !busy && !dialog.open,
+  mode: () => active,
+  canOpen: () => live.size === modes.length && !busy && !dialog.open && (active !== 'photo' || photoReady()),
+  extraCommands: () => active === 'photo' ? photoCommands : [],
+  extraAction: id => active === 'photo' && photoIds.has(id) && photoReady()
+    ? photoAction(live.get('photo').root, id) : null,
   editControl(action) {
+    if (photoIds.has(action)) return null;
     const panel = live.get(active)?.root;
     if (action === 'pencil')
       return active === 'vector' ? panel?.querySelector('button[data-tool="Pencil"]') : null;
