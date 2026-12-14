@@ -212,3 +212,13 @@ button:disabled { cursor: default; opacity: .52 }
   .je-bar { grid-template-columns: minmax(0,1fr) auto }
   .je-actions #je-commands { width: 40px }
 }
+
+/* Make the project entry point explicit on phones; keep media import separate. */
+@media (max-width: 960px) {
+  .je-actions #je-open { width: auto; padding: 0 9px; gap: 5px; }
+  .je-actions #je-open span { display: inline; }
+}
+@media (max-width: 740px) {
+  .je-actions #je-open { min-height: 44px; }
+  .je-brand { min-width: 0; }
+}
