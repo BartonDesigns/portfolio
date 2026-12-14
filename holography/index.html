@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DIY Laser Holography Guide</title>
-<meta name="description" content="A step-by-step build guide for recording a green 532 nm H1 transmission hologram at home: vibration table, laser, film, chemistry, exposure, and a path toward holographic video.">
-<meta property="og:title" content="DIY laser holography: record a true 3D hologram at home">
+<title>DIY Animated Holography Guide</title>
+<meta name="description" content="Build a rig for high-fidelity, white-light colour reflection holograms, and a one-step printer that turns animation into holograms you tilt to play.">
+<meta property="og:title" content="DIY holography: high-fidelity animated reflection holograms">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday build guide, a hobby lab notebook, calm and exact
-   IDEA the optical table itself: a breadboard grid at night, one 532 nm beam doing the work
-   PICTURE the full H1 recording layout drawn large, beams flowing from laser to film
+   IDEA a small colour reflection hologram you can hold, tilted to play an animation
+   PICTURE a simulated plate you tilt, then the Denisyuk and printer layouts
    COLOUR designerjosh.com paper and ink, laser green as the one sharp accent, site blue for links
    TYPE IBM Plex Mono headings (site system) + Archivo text
    LAYOUT slim site bar, title with key figures, dark table band full width, then numbered-by-section steps in bands */
@@ -70,7 +70,57 @@ pre code { overflow-wrap: normal; font-size: 14px; }
 .bar nav { display: flex; gap: 16px; overflow-x: auto; margin-left: auto; scrollbar-width: none; min-width: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent); padding: 0 22px 0 10px; }
 .bar nav::-webkit-scrollbar { display: none; }
 .bar nav a { color: var(--mute); padding: 10px 0; flex: none; }
-.bar nav a:hover { color: var(--ink); }
+.bar nav a:hover, .bar nav a[aria-current=true] { color: var(--ink); }
+
+/* mobile menu */
+.menu-btn { display: none; margin-left: auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; font: 600 14px var(--body); }
+.menu-btn .burger { position: relative; width: 18px; height: 12px; }
+.menu-btn .burger i { position: absolute; left: 0; width: 100%; height: 2px; background: currentColor; border-radius: 1px; transition: transform 0.2s ease, opacity 0.2s ease, top 0.2s ease; }
+.menu-btn .burger i:nth-child(1) { top: 0; }
+.menu-btn .burger i:nth-child(2) { top: 5px; }
+.menu-btn .burger i:nth-child(3) { top: 10px; }
+.menu-btn[aria-expanded=true] .burger i:nth-child(1) { top: 5px; transform: rotate(45deg); }
+.menu-btn[aria-expanded=true] .burger i:nth-child(2) { opacity: 0; }
+.menu-btn[aria-expanded=true] .burger i:nth-child(3) { top: 5px; transform: rotate(-45deg); }
+.menu { position: fixed; z-index: 19; inset: var(--bar-h, 61px) 0 auto 0; max-height: calc(100dvh - var(--bar-h, 61px)); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); padding: 8px var(--pad) 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.menu[hidden] { display: none; }
+.menu h2 { font: 700 12px var(--head); letter-spacing: 0.08em; text-transform: uppercase; color: var(--laser-ink); margin: 18px 0 6px; }
+.menu ul { list-style: none; padding: 0; margin: 0; }
+.menu li { margin: 0; max-width: none; border-bottom: 1px solid var(--line); }
+.menu a { display: flex; align-items: center; gap: 10px; min-height: 46px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 16px; }
+.menu a[aria-current=true] { color: var(--laser-ink); }
+.menu .ptag { width: 22px; height: 22px; font-size: 12px; }
+@media (max-width: 900px) {
+    .bar nav { display: none; }
+    .menu-btn { display: inline-flex; }
+}
+@media (max-width: 560px) { .menu { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .menu-btn .burger i { transition: none; } }
+
+/* part and path labels */
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 13px var(--head); letter-spacing: 0.08em; text-transform: uppercase; color: var(--laser-ink); margin-bottom: 10px; }
+.ptag { display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; border-radius: 6px; background: var(--laser); color: #04130a; font: 700 0.85em/1 var(--head); letter-spacing: 0; vertical-align: 0.12em; margin-right: 0.35em; }
+.ptag.later { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1.5px var(--line); }
+.routes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.route { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
+.route:hover { border-color: var(--laser-ink); }
+.route .eyebrow { margin: 0; font-size: 12px; }
+.route b { font: 700 18px/1.2 var(--head); letter-spacing: -0.01em; }
+.route span:last-child { font-size: 14px; color: var(--mute); }
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.pcard { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
+.pcard:hover { border-color: var(--laser-ink); }
+.pcard.first { border-color: var(--laser-ink); box-shadow: inset 0 0 0 1px var(--laser-ink); }
+.pcard .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pcard .status { font: 700 12px var(--head); letter-spacing: 0.06em; text-transform: uppercase; color: var(--laser-ink); }
+.pcard .status.later { color: var(--mute); }
+.pcard b { font: 700 18px/1.2 var(--head); }
+.pcard p { margin: 0; font-size: 15px; color: var(--mute); }
+.pcard .meta { margin-top: auto; padding-top: 6px; font-size: 14px; color: var(--ink); }
+.pcard .ptag { margin: 0; font-size: 15px; }
+h3 .ptag { font-size: 0.8em; }
+@media (max-width: 900px) { .paths { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .routes { grid-template-columns: minmax(0, 1fr); } }
 
 /* intro */
 .intro { border-top: 0; padding-top: clamp(28px, 4vw, 56px); padding-bottom: clamp(28px, 3vw, 44px); }
@@ -95,17 +145,6 @@ pre code { overflow-wrap: normal; font-size: 14px; }
 .flow { stroke: #d9ffe4; stroke-width: 3; fill: none; stroke-dasharray: 3 22; animation: flow 1.1s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -25; } }
 @media (prefers-reduced-motion: reduce) { .flow { animation: none; display: none; } }
-
-/* phases */
-.phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
-.phase { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; }
-.phase.goal { border-color: var(--laser-ink); box-shadow: inset 0 0 0 1px var(--laser-ink); }
-.phase h3 { margin: 0 0 4px; font-size: 21px; }
-.phase .cost { font: 700 15px var(--head); color: var(--laser-ink); margin-bottom: 12px; }
-.phase dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 15px; }
-.phase dt { color: var(--mute); }
-.phase dd { margin: 0; }
-.phase .tag { margin-top: auto; padding-top: 14px; font-size: 14px; color: var(--mute); }
 
 /* two column sections */
 .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
@@ -161,39 +200,7 @@ footer { background: var(--night); color: #c3cbc5; padding: 40px var(--pad); }
 footer a { color: #e9eee9; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; font-size: 15px; }
 
-/* holo-GIF demo */
-.gif { background: var(--night); color: #e9eee9; border-radius: 12px; padding: clamp(16px, 2.5vw, 28px); margin-top: 28px; }
-.gif h3 { margin: 0; color: #fff; }
-.gif-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.gif button { color: #e9eee9; border-color: #2f3732; background: #111612; }
-.gif button:hover { border-color: #9fb3a6; }
-.seg button[aria-selected=true] { background: var(--laser); color: #04130a; border-color: var(--laser); }
-.gif-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.gif-stage svg { display: block; width: 100%; height: auto; border-radius: 8px; background: #050806; }
-.gif-side { display: flex; flex-direction: column; gap: 14px; }
-.gif-read b { display: block; font: 700 26px/1.1 var(--head); color: var(--laser); }
-.gif-read span { font-size: 15px; color: #a3aba5; }
-.gif-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.gif-strip button { padding: 4px; min-height: 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; }
-.gif-strip button[aria-current=true] { border-color: var(--laser); box-shadow: inset 0 0 0 1px var(--laser); }
-.gif-strip svg { width: 100%; height: auto; display: block; }
-.gif-ctrl { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; }
-.gif-ctrl button { padding: 0; font-size: 20px; }
-.gif-ctrl .play { font-size: 15px; }
-.gif-fps { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.5em; align-items: center; gap: 10px; font-size: 15px; }
-.gif-fps b { font: 700 15px var(--head); text-align: right; white-space: nowrap; }
-.gif-fps input { accent-color: var(--laser); width: 100%; min-height: 44px; }
-.gif-fade { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 44px; cursor: pointer; }
-.gif-fade input { width: 20px; height: 20px; accent-color: var(--laser); }
-.gif-note { font-size: 14px; color: #a3aba5; margin: 0; }
-.gif-code { background: #0d110e; border-color: #222a25; color: #cfe8d6; margin-top: 16px; }
-.gif .small { color: #a3aba5; margin: 10px 0 0; }
-.pose { transition: opacity var(--fade, 0.25s) ease; }
-.cone { transition: opacity var(--fade, 0.25s) ease; }
-@media (max-width: 900px) { .gif-body { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
-    .phases { grid-template-columns: minmax(0, 1fr); }
     .intro .wrap { grid-template-columns: minmax(0, 1fr); }
     .cols, .calc { grid-template-columns: minmax(0, 1fr); }
 }
@@ -207,6 +214,74 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
     .stack td:empty { display: none; }
     .brk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* palette chips for the reference colours */
+:root {
+    --red: #ff4d3d;
+    --gold: #e7b93a;
+    --olive: #9aa83a;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--body); padding: 6px 12px 6px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.chip i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+
+/* stages */
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.stg { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; }
+.stg.goal { border-color: var(--laser-ink); box-shadow: inset 0 0 0 1px var(--laser-ink); }
+.stg h3 { margin: 0 0 4px; font-size: 21px; }
+.stg .cost { font: 700 15px var(--head); color: var(--laser-ink); margin-bottom: 12px; }
+.stg dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 15px; }
+.stg dt { color: var(--mute); }
+.stg dd { margin: 0; }
+.stg .tag { margin-top: auto; padding-top: 14px; font-size: 14px; color: var(--mute); }
+@media (max-width: 900px) { .stages { grid-template-columns: minmax(0, 1fr); } }
+
+/* tilt demo */
+.demo { background: var(--night); color: #e9eee9; padding: clamp(20px, 3vw, 40px) var(--pad) clamp(24px, 3vw, 40px); }
+.demo .wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px clamp(24px, 4vw, 56px); align-items: center; }
+.demo svg { display: block; width: 100%; height: auto; border-radius: 10px; background: #050806; touch-action: pan-y; }
+.demo h2 { color: #fff; font-size: clamp(22px, 2.6vw, 28px); }
+.demo p { color: #c3cbc5; font-size: 16px; }
+.demo button { color: #e9eee9; border-color: #2f3732; background: #111612; }
+.demo button:hover { border-color: #9fb3a6; }
+.demo .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.demo .seg button[aria-pressed=true] { background: var(--laser); color: #04130a; border-color: var(--laser); }
+.tilt { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.5em; align-items: center; gap: 10px; font-size: 15px; margin-bottom: 10px; }
+.tilt input { accent-color: var(--laser); width: 100%; min-height: 44px; }
+.tilt b { font: 700 15px var(--head); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.read div { border: 1px solid #2a302c; border-radius: 8px; padding: 10px; }
+.read b { display: block; font: 700 19px var(--head); color: #fff; font-variant-numeric: tabular-nums; }
+.read span { font-size: 13px; color: #a3aba5; }
+.demo .small { color: #a3aba5; }
+@media (max-width: 900px) { .demo .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+/* diagrams */
+.diagram { background: #0a0a0a; border-radius: 10px; overflow: hidden; margin: 18px 0 8px; }
+.diagram .scroll { padding: 0; }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.cap2 { font-size: 14px; color: var(--mute); margin: 0 0 18px; }
+
+/* colour method cards */
+.methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.method { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); display: flex; flex-direction: column; gap: 6px; }
+.method b { font: 700 18px/1.2 var(--head); }
+.method p { margin: 0; font-size: 15px; color: var(--mute); }
+.method .meta { margin-top: auto; padding-top: 6px; font-size: 14px; }
+@media (max-width: 900px) { .methods { grid-template-columns: minmax(0, 1fr); } }
+
+/* planner */
+.calc .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.calc .unit input { max-width: 7.5em; }
+.outs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.outs div { border: 1px solid #2a302c; border-radius: 8px; padding: 10px; }
+.outs b { display: block; font: 700 19px var(--head); font-variant-numeric: tabular-nums; color: #fff; }
+.outs span { font-size: 13px; color: #a3aba5; }
+.result .flag { font-size: 14px; color: var(--warn); margin: 0; }
+@media (max-width: 600px) { .calc .row2 { grid-template-columns: minmax(0, 1fr); } }
+.cap2 .swipe { display: none; }
+@media (max-width: 760px) { .cap2 .swipe { display: inline; } }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -215,666 +290,635 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: 
 <header class="bar">
     <a class="home" href="https://designerjosh.com/">designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#phases">Phases</a><a href="#table">Table</a><a href="#laser">Laser</a><a href="#layout">Layout</a><a href="#film">Film</a><a href="#exposure">Exposure</a><a href="#procedure">Procedure</a><a href="#trouble">Fixes</a><a href="#parts">Parts</a><a href="#safety">Safety</a><a href="#video">Motion</a>
+        <a href="#target">Target</a><a href="#plan">Plan</a><a href="#rig">Rig</a><a href="#still">Still</a><a href="#printer">Printer</a><a href="#planner">Planner</a><a href="#colour">Colour</a><a href="#animate">Animate</a><a href="#parts">Parts</a><a href="#safety">Safety</a>
     </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-lbl">Sections</span></button>
 </header>
+
+<nav class="menu" id="menu" aria-label="All sections" hidden>
+    <div>
+        <h2>The target</h2>
+        <ul>
+            <li><a href="#tilt">Tilt demo</a></li>
+            <li><a href="#target">What the reference is</a></li>
+            <li><a href="#plan">Build stages</a></li>
+            <li><a href="#rig">Table and lasers</a></li>
+            <li><a href="#still">Still piece (Denisyuk)</a></li>
+        </ul>
+    </div>
+    <div>
+        <h2>Animated</h2>
+        <ul>
+            <li><a href="#printer">The reflection printer</a></li>
+            <li><a href="#planner">Print planner</a></li>
+            <li><a href="#colour">Colour</a></li>
+            <li><a href="#animate">Designing the animation</a></li>
+            <li><a href="#parts">Parts and prices</a></li>
+            <li><a href="#safety">Safety</a></li>
+        </ul>
+    </div>
+</nav>
 
 <section class="band intro"><div class="wrap">
     <div>
-    <div class="kicker">Lab build by Josh Barton · DIY holography</div>
-    <h1>Record a green laser hologram you can hold</h1>
-    <p class="lede">A step-by-step guide to building an affordable, high-quality holography rig at home. The first target is an H1 transmission master: a sheet of film that, lit by a 532 nm laser, rebuilds a machined part in full 3D, with real depth and parallax. Then it grows toward white-light copies and holograms that move, from a light-switched holo-GIF to a stereogram printer that plays your own animation.</p>
+    <div class="kicker">DIY holography · Build guide by Josh Barton</div>
+    <h1>Make high-fidelity animated holograms</h1>
+    <p class="lede">The target is a small colour hologram you can hold: a 3D scene sitting just behind a polished surface, crisp under one ordinary lamp, in red, gold and green. This guide builds the rig to make that, then print it as an animation that plays when you tilt it.</p>
+    <div class="routes">
+        <a class="route" href="#still"><span class="eyebrow">Still</span><b>Record a real object</b><span>Denisyuk reflection: calibrates exposure, colour and finish</span></a>
+        <a class="route" href="#printer"><span class="eyebrow">Animated · the goal</span><b>Print an animation</b><span>One-step reflection printer, one hogel at a time</span></a>
+    </div>
     </div>
     <div class="figs">
-        <div><b>532 nm</b><span>green single-frequency laser for the final look</span></div>
-        <div><b>~130 nm</b><span>the most anything can move during an exposure</span></div>
-        <div><b>3 phases</b><span>each one makes real holograms before you spend more</span></div>
-        <div><b>~$700</b><span>to start on a red laser and a sand table</span></div>
+        <div><b>White light</b><span>no laser to view it, one lamp</span></div>
+        <div><b>±15 mm</b><span>depth budget that keeps it crisp</span></div>
+        <div><b>0.4 mm</b><span>hogel strips, invisible at hand distance</span></div>
+        <div><b>R + G</b><span>two colour channels make the reference's gold</span></div>
     </div>
 </div></section>
 
-<section class="lab" aria-label="H1 transmission table layout, top view">
-    <div class="scroll">
-        <svg viewBox="0 0 1200 560" role="img" aria-labelledby="labT">
-            <title id="labT">Top view of the recording table: the laser beam splits into a reference beam that spreads onto the film, and an object beam that lights the part, whose scattered light also reaches the film.</title>
-            <defs>
-                <pattern id="holes" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="12.5" cy="12.5" r="2.2" fill="#1c231f"/></pattern>
-                <linearGradient id="spreadR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39e46a" stop-opacity="0.38"/><stop offset="1" stop-color="#39e46a" stop-opacity="0.12"/></linearGradient>
-                <linearGradient id="spreadO" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#39e46a" stop-opacity="0.32"/><stop offset="1" stop-color="#39e46a" stop-opacity="0.10"/></linearGradient>
-                <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6dbd8"/><stop offset="1" stop-color="#7d8682"/></linearGradient>
-            </defs>
-            <rect width="1200" height="560" fill="#070a08"/>
-            <rect x="40" y="40" width="1120" height="480" rx="14" fill="#0e1311" stroke="#1f2723"/>
-            <rect x="40" y="40" width="1120" height="480" rx="14" fill="url(#holes)"/>
-            <text x="64" y="500" fill="#7f8a84" font-family="Archivo, sans-serif" font-size="15">Sand table, about 120 × 80 cm, floating on inner tubes</text>
-
-            <!-- spread beams -->
-            <polygon points="700,150 1010,250 1010,430" fill="url(#spreadR)"/>
-            <polygon points="540,420 760,330 790,420" fill="url(#spreadO)"/>
-            <polygon points="770,370 1010,265 1010,430" fill="#39e46a" fill-opacity="0.07"/>
-
-            <!-- narrow beams -->
-            <path id="pRef" class="beam" d="M190,280 L520,280 L700,150"/>
-            <path id="pObj" class="beam" d="M290,280 L290,420 L540,420"/>
-            <path class="flow" d="M190,280 L520,280 L700,150"/>
-            <path class="flow" d="M290,280 L290,420 L540,420"/>
-
-            <!-- laser -->
-            <rect x="70" y="256" width="120" height="48" rx="8" fill="#1d2420" stroke="#39e46a" stroke-width="2"/>
-            <rect x="182" y="270" width="12" height="20" rx="2" fill="#2b332e"/>
-            <text x="130" y="286" fill="#e9eee9" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="16" text-anchor="middle">LASER</text>
-            <text x="130" y="330" fill="#a3aba5" font-family="Archivo, sans-serif" font-size="14" text-anchor="middle">532 nm SLM</text>
-
-            <!-- shutter -->
-            <rect x="226" y="262" width="9" height="36" rx="2" fill="#f2c230"/>
-            <text x="230" y="250" fill="#f2c230" font-family="Archivo, sans-serif" font-size="14" text-anchor="middle">Shutter</text>
-
-            <!-- splitter -->
-            <rect x="282" y="258" width="16" height="44" rx="2" fill="#6cb6e4" fill-opacity="0.75" transform="rotate(-45 290 280)"/>
-            <text x="304" y="336" fill="#6cb6e4" font-family="Archivo, sans-serif" font-size="14">Beam splitter</text>
-
-            <!-- M1 -->
-            <rect x="504" y="273" width="34" height="9" rx="2" fill="url(#metal)" transform="rotate(-18 521 280)"/>
-            <text x="521" y="310" fill="#e9eee9" font-family="Archivo, sans-serif" font-size="14" text-anchor="middle">Mirror 1</text>
-
-            <!-- M2 -->
-            <rect x="273" y="415" width="34" height="9" rx="2" fill="url(#metal)" transform="rotate(45 290 420)"/>
-            <text x="250" y="458" fill="#e9eee9" font-family="Archivo, sans-serif" font-size="14" text-anchor="middle">Mirror 2</text>
-
-            <!-- L1 -->
-            <ellipse cx="700" cy="150" rx="6" ry="17" fill="#b9a6ff" transform="rotate(-36 700 150)"/>
-            <text x="716" y="128" fill="#b9a6ff" font-family="Archivo, sans-serif" font-size="14">Spreading lens / spatial filter</text>
-
-            <!-- L2 -->
-            <ellipse cx="540" cy="420" rx="6" ry="17" fill="#b9a6ff"/>
-            <text x="540" y="458" fill="#b9a6ff" font-family="Archivo, sans-serif" font-size="14" text-anchor="middle">Spreading lens</text>
-
-            <!-- object: gearbox housing -->
-            <g transform="translate(770 360)">
-                <ellipse cx="4" cy="38" rx="40" ry="8" fill="#000" fill-opacity="0.5"/>
-                <rect x="-32" y="-32" width="64" height="64" rx="6" fill="url(#metal)"/>
-                <rect x="-32" y="-32" width="64" height="64" rx="6" fill="none" stroke="#f1f4f2" stroke-opacity="0.6"/>
-                <circle r="19" fill="#5e6763"/>
-                <circle r="11" fill="#2b312e"/>
-                <circle cx="-23" cy="-23" r="3.5" fill="#3a413d"/><circle cx="23" cy="-23" r="3.5" fill="#3a413d"/><circle cx="-23" cy="23" r="3.5" fill="#3a413d"/><circle cx="23" cy="23" r="3.5" fill="#3a413d"/>
-            </g>
-            <text x="770" y="428" fill="#e9eee9" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="15" text-anchor="middle">OBJECT</text>
-
-            <!-- film -->
-            <rect x="1004" y="240" width="26" height="200" rx="3" fill="none" stroke="#7f8a84"/>
-            <rect x="1012" y="244" width="10" height="192" fill="#39e46a"/>
-            <text x="1046" y="262" fill="#39e46a" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="17">FILM</text>
-            <text x="1046" y="284" fill="#a3aba5" font-family="Archivo, sans-serif" font-size="14">between glass,</text>
-            <text x="1046" y="302" fill="#a3aba5" font-family="Archivo, sans-serif" font-size="14">emulsion toward</text>
-            <text x="1046" y="320" fill="#a3aba5" font-family="Archivo, sans-serif" font-size="14">the object</text>
-
-            <!-- angle -->
-            <line x1="1004" y1="340" x2="880" y2="340" stroke="#7f8a84" stroke-dasharray="5 5"/>
-            <path d="M940,340 A64,64 0 0 1 952,302" fill="none" stroke="#e9eee9" stroke-opacity="0.7"/>
-            <text x="880" y="300" fill="#e9eee9" font-family="Archivo, sans-serif" font-size="15">35–45°</text>
-
-            <text x="370" y="268" fill="#39e46a" font-family="Archivo, sans-serif" font-size="15">Reference beam</text>
-            <text x="320" y="408" fill="#39e46a" font-family="Archivo, sans-serif" font-size="15">Object beam</text>
-        </svg>
+<section class="demo" id="tilt" aria-label="Tilt demo">
+    <div class="wrap">
+        <div>
+            <svg id="tSvg" viewBox="0 0 640 420" role="img" aria-label="A simulated reflection hologram plate: tilting it plays a gear turning, with parallax between the gear behind the surface and the frame on the surface"></svg>
+        </div>
+        <div>
+            <h2>Tilt it and it plays</h2>
+            <p>A printed hologram holds one view per angle. Give each view the next frame of an animation and tilting becomes the timeline. Drag the slider, or the plate. Colour buttons show what each laser stage can reproduce.</p>
+            <label class="tilt" for="tRange"><span>Tilt</span><input id="tRange" type="range" min="-35" max="35" step="0.1" value="0"><b id="tOut">0.0°</b></label>
+            <div class="seg" role="group" aria-label="Colour channels">
+                <button type="button" data-c="g" aria-pressed="false">Green</button>
+                <button type="button" data-c="rg" aria-pressed="true">Red + green</button>
+                <button type="button" data-c="rgb" aria-pressed="false">RGB</button>
+            </div>
+            <div class="seg"><button type="button" id="tPlay">Pause</button></div>
+            <div class="read">
+                <div><b id="tView">60</b><span>view of 120</span></div>
+                <div><b>0.41°</b><span>per view</span></div>
+                <div><b>~30</b><span>views between eyes</span></div>
+            </div>
+            <p class="small" id="tNote"></p>
+            <p class="small">Simulation, not a photo. The gear sits 8 mm behind the surface, so it slides against the frame as you tilt. Past ±25° the image fades, as a real reflection hologram does.</p>
+        </div>
     </div>
-    <p class="cap">The recording table, seen from above. Both beams start from one laser, so they stay in step. Where they meet at the film they make a pattern of fringes under 1 µm apart, and the film records it. <span class="swipe">Swipe the drawing to see the whole table.</span></p>
 </section>
 
-<section class="band" id="phases"><div class="wrap">
-    <h2>Build it in three phases</h2>
-    <p>Each phase makes real holograms before the next dollar is spent. Phases 0 and 1 are cheap and catch the two problems that ruin most first holograms: vibration and a laser that isn't coherent enough.</p>
-    <div class="phases">
-        <div class="phase">
-            <h3>0 · Learn</h3>
-            <div class="cost">~$240</div>
-            <dl><dt>Output</dt><dd>2"×3" holograms, no chemistry</dd><dt>Laser</dt><dd>Kit red diode</dd><dt>Media</dt><dd>Litiholo self-developing film</dd></dl>
-            <p class="tag">Optional. Teaches alignment and exposure in an afternoon.</p>
-        </div>
-        <div class="phase">
-            <h3>1 · First real H1</h3>
-            <div class="cost">~$700–1,100</div>
-            <dl><dt>Output</dt><dd>4"×5" red transmission H1 of a small part</dd><dt>Laser</dt><dd>Red single-mode diode, 5–50 mW</dd><dt>Media</dt><dd>Red-sensitive silver halide (PFG-01)</dd></dl>
-            <p class="tag">Builds the table, the darkroom and the method you keep.</p>
-        </div>
-        <div class="phase goal">
-            <h3>2 · The reference look</h3>
-            <div class="cost">~$1,000 used · $3,500+ new</div>
-            <dl><dt>Output</dt><dd>8"×10" to 12"×16" green H1 of a gearbox-sized part</dd><dt>Laser</dt><dd>532 nm single-frequency, 50–100 mW</dd><dt>Media</dt><dd>VRP-M silver halide or Bayfol HX photopolymer</dd></dl>
-            <p class="tag">The goal: a large green master that floats a machined part in space.</p>
-        </div>
+<section class="band" id="target"><div class="wrap">
+    <div class="eyebrow">The reference</div>
+    <h2>What the reference is, and why it looks so good</h2>
+    <p>The reference is a short video of a polished metal lighter with a hologram on its face: the top of a can sitting 1–2 cm behind the metal, with lettering wrapping round it. Judging from stills taken from the video, it is a <b>white-light colour reflection hologram</b>, the Lippmann or Denisyuk type. Commercial pieces like it are most likely full-colour photopolymer holograms; that part is an inference from the look.</p>
+    <div class="chips" aria-label="Reference palette">
+        <span class="chip"><i style="background:var(--red)"></i>Red lettering</span>
+        <span class="chip"><i style="background:var(--gold)"></i>Gold body</span>
+        <span class="chip"><i style="background:var(--olive)"></i>Olive</span>
+        <span class="chip"><i style="background:#2fae55"></i>Green</span>
+        <span class="chip"><i style="background:#050806;border:1px solid var(--line)"></i>Deep black</span>
     </div>
-</div></section>
-
-<section class="band alt" id="table"><div class="wrap">
-    <h2>Build the sand table</h2>
     <div class="cols">
-        <div>
-            <p>The fringes on the film are under a micron apart. If the laser, a mirror, the object or the film moves more than about a quarter of a wavelength (~130 nm at 532 nm) while the shutter is open, the fringes smear and the hologram comes out dark. A box of dry sand on soft isolators is the classic amateur fix, costs under $150, and handles film up to 30 × 40 cm.</p>
-            <div class="scroll"><table class="stack">
-                <thead><tr><th>Layer</th><th>Spec</th><th>Why</th></tr></thead>
+        <div class="scroll">
+            <table class="stack">
+                <thead><tr><th>What the stills show</th><th>What it means</th></tr></thead>
                 <tbody>
-                    <tr><td>Floor</td><td>Ground floor or concrete slab</td><td>Suspended wood floors bounce</td></tr>
-                    <tr><td>Isolators</td><td>4–6 half-inflated inner tubes, or 12–16 tennis balls</td><td>Table should rock slowly (~2–3 Hz) when pushed</td></tr>
-                    <tr><td>Base</td><td>Two layers of 3/4" plywood, or a concrete paver slab</td><td>Mass damps vibration</td></tr>
-                    <tr><td>Box</td><td>~120 × 80 cm inside, 15–20 cm deep</td><td>Room for 1–1.5 m beam paths</td></tr>
-                    <tr><td>Sand</td><td>150–250 kg clean, <strong>dry</strong> play or silica sand</td><td>Wet sand creeps</td></tr>
-                    <tr><td>Posts</td><td>1/2"–1" PVC pipe pushed 10–15 cm into the sand</td><td>Mirrors and lenses hot-glued on top</td></tr>
+                    <tr><td>Replays under one overhead lamp, no laser</td><td>A reflection (volume) hologram</td></tr>
+                    <tr><td>The can rim moves against the surface as it tilts</td><td>Real depth and parallax</td></tr>
+                    <tr><td>Red type, gold and olive body, dark stripes</td><td>Two colour channels, red and green, cover nearly all of it</td></tr>
+                    <tr><td>Fades out at steep tilt</td><td>Bragg selectivity: a viewing cone of about ±25°</td></tr>
+                    <tr><td>Little speckle, deep blacks</td><td>Fine-grain emulsion, black backing, clear top coat</td></tr>
+                    <tr><td>About 35 × 55 mm, shallow</td><td>Shallow scenes stay sharp in white light; small pieces print fast</td></tr>
                 </tbody>
-            </table></div>
+            </table>
         </div>
         <div class="panel">
-            <div class="drawing">
-                <svg viewBox="0 0 480 250" role="img" aria-label="Cross-section of the sand table: posts in sand, inside a plywood box, on a heavy base, resting on inner tubes on a concrete floor">
-                    <rect x="0" y="222" width="480" height="28" fill="#8e9590"/>
-                    <g fill="#2b2f2c"><ellipse cx="80" cy="208" rx="46" ry="14"/><ellipse cx="240" cy="208" rx="46" ry="14"/><ellipse cx="400" cy="208" rx="46" ry="14"/></g>
-                    <rect x="30" y="172" width="420" height="22" fill="#b9935f"/>
-                    <rect x="30" y="92" width="420" height="80" fill="#c9a676"/>
-                    <rect x="44" y="104" width="392" height="68" fill="#e3cf9f"/>
-                    <g fill="#f4f5f2" stroke="#7f8a84"><rect x="110" y="58" width="12" height="90"/><rect x="250" y="66" width="12" height="82"/><rect x="360" y="52" width="12" height="96"/></g>
-                    <rect x="98" y="48" width="36" height="10" rx="2" fill="#a9b0ac"/>
-                    <rect x="238" y="56" width="36" height="10" rx="2" fill="#a9b0ac"/>
-                    <rect x="352" y="22" width="28" height="30" fill="#39e46a" fill-opacity="0.7"/>
-                    <line x1="0" y1="40" x2="480" y2="40" stroke="#39e46a" stroke-width="2" stroke-dasharray="1 0"/>
-                </svg>
-            </div>
-            <p class="small">Cross-section: posts in sand, plywood box, heavy base, inner tubes, concrete. Keep the beams at one height across the table.</p>
-            <h3>Test it: the Michelson interferometer</h3>
+            <h3>Five things make the fidelity</h3>
             <ol>
-                <li>Split the beam with a glass slide, send each half to a small mirror, recombine on the slide, and spread the result onto a white card with a short lens.</li>
-                <li>Walk away for 2–5 minutes, then watch the fringes from off the table (a phone on a tripod works).</li>
-                <li>They must sit still for at least twice your exposure time. Tap the table: they should go wild, then settle within a minute or two.</li>
+                <li><b>Shallow depth.</b> White light blurs points in proportion to their distance from the surface. Keep the scene within ±15 mm.</li>
+                <li><b>One small, bright light</b> from about 45° above. A broad ceiling panel smears it.</li>
+                <li><b>A clean emulsion</b>, ultra-fine-grain and processed for brightness.</li>
+                <li><b>Controlled colour</b>, from two or three lasers or by swelling the emulsion between exposures.</li>
+                <li><b>Finishing:</b> black backing, lamination, a flat rigid mount.</li>
             </ol>
-            <p class="small">If they drift: HVAC off, cardboard skirt around the table, tighter mounts, drier sand, and give a DPSS laser 30–60 min to warm up.</p>
         </div>
     </div>
 </div></section>
 
-<section class="band" id="laser"><div class="wrap">
-    <h2>Choose the laser carefully</h2>
+<section class="band alt" id="plan"><div class="wrap">
+    <div class="eyebrow">Plan</div>
+    <h2>Three stages, each at full quality</h2>
+    <p>There are no warm-up phases. Every stage makes reference-quality pieces, still and animated, and adds a colour. Red and green mix to gold, so stage 2 already matches the reference's palette.</p>
+    <div class="stages">
+        <div class="stg">
+            <h3>1 · Green</h3>
+            <div class="cost">~$2,300–5,500</div>
+            <dl>
+                <dt>Output</dt><dd>Green still and green animated pieces, 50 × 75 mm to 4 × 5"</dd>
+                <dt>Laser</dt><dd>532 nm single-longitudinal-mode DPSS, 50–100 mW</dd>
+                <dt>Media</dt><dd>VRP-M plates or Bayfol HX photopolymer</dd>
+                <dt>Builds</dt><dd>Table, optics, Denisyuk setup, printer</dd>
+            </dl>
+            <p class="tag">The rig, calibrated.</p>
+        </div>
+        <div class="stg goal">
+            <h3>2 · Reference palette</h3>
+            <div class="cost">+$400–2,000</div>
+            <dl>
+                <dt>Output</dt><dd>Red, gold, olive and green pieces, still and animated</dd>
+                <dt>Laser</dt><dd>Add a red 633–640 nm single-frequency laser, or use one red laser with TEA</dd>
+                <dt>Media</dt><dd>Red plate laminated over a green plate, or panchromatic</dd>
+            </dl>
+            <p class="tag">Matches the reference.</p>
+        </div>
+        <div class="stg">
+            <h3>3 · Full colour</h3>
+            <div class="cost">+$2,000–5,000</div>
+            <dl>
+                <dt>Output</dt><dd>RGB animated pieces, larger formats, optional full parallax</dd>
+                <dt>Laser</dt><dd>Add a 457 nm SLM laser (quote only)</dd>
+                <dt>Media</dt><dd>Panchromatic silver halide or RGB photopolymer</dd>
+            </dl>
+            <p class="tag">Whites, blues, skies.</p>
+        </div>
+    </div>
+</div></section>
+
+<section class="band" id="rig"><div class="wrap">
+    <div class="eyebrow">Rig</div>
+    <h2>Build the table and pick the lasers</h2>
     <div class="cols">
         <div>
-            <p>A hologram needs light whose waves stay in step over the whole depth of the scene. That's the <strong>coherence length</strong>, and it decides whether you get a hologram at all.</p>
-            <div class="note warn"><p><strong>Green laser pointers won't work.</strong> They run on many longitudinal modes at once, so their coherence is millimetres and it wanders. You get black or patchy holograms.</p></div>
-            <h3>Recommended</h3>
+            <h3>A rigid table that holds still</h3>
+            <p>Reflection fringes are about 0.27 µm apart at 532 nm, so anything that moves about 100 nm during an exposure washes the hologram out. The printer also needs mounts that come back to the same place every time.</p>
             <ul>
-                <li><strong>Phase 1:</strong> a red single-mode diode module (633–660 nm, 5–50 mW) at constant current and steady temperature. Many reach tens of cm of coherence. ~$40–150. Test before trusting.</li>
-                <li><strong>Phase 2, affordable:</strong> a used <strong>Coherent Compass 315M</strong> (532 nm, single-frequency, ~100 mW). Holowiki reports ~$250 for a bare head up to ~$1,500 with a power supply.</li>
-                <li><strong>Phase 2, new:</strong> a 532 nm <strong>single-longitudinal-mode DPSS</strong> such as CNI's MSL line, 50–100 mW. Get a quote in writing for SLM operation and coherence length. Don't accept an MGL model instead: it is low-noise but not single-mode (~0.15 nm linewidth), and one 50 mW MGL alone cost ~$1,300.</li>
-                <li><strong>Hacker route:</strong> an OSRAM PL530 with a three-loop driver (pump current, crystal heater, TEC). It can be coaxed into single-mode. One builder killed four units getting there.</li>
+                <li><b>Breadboard:</b> a used steel or aluminium one, 60 × 90 cm, tapped. Everything bolts down.</li>
+                <li><b>Mass and isolation:</b> a concrete slab or paver under it, on half-inflated inner tubes. It should rock slowly when pushed.</li>
+                <li><b>Enclosure:</b> foam board round and over it. Air currents matter as much as floor vibration.</li>
+                <li><b>Test:</b> build a Michelson interferometer on it. The fringes must hold still for twice the exposure. Step the printer stage once and time how long the fringes take to settle. That is your settle time.</li>
             </ul>
         </div>
         <div class="panel">
-            <h3>Spec sheet to buy against</h3>
-            <div class="scroll"><table>
-                <thead><tr><th>Spec</th><th>Phase 1</th><th>Phase 2</th></tr></thead>
+            <h3 style="margin-top:0">Lasers</h3>
+            <div class="scroll">
+            <table class="stack">
+                <thead><tr><th>Stage</th><th>Wavelength</th><th>Type</th><th>Power</th></tr></thead>
                 <tbody>
-                    <tr><td>Wavelength</td><td>633–660 nm</td><td>532 nm</td></tr>
-                    <tr><td>Power</td><td>5–50 mW</td><td>50–100 mW</td></tr>
-                    <tr><td>Modes</td><td>Single (test)</td><td>Single, spec'd</td></tr>
-                    <tr><td>Coherence</td><td>≥ 20 cm</td><td>≥ 30 cm, ideally 1 m</td></tr>
-                    <tr><td>Polarization</td><td>Linear</td><td>Linear, &gt; 100:1</td></tr>
-                    <tr><td>Beam</td><td>TEM00</td><td>TEM00, M² &lt; 1.2</td></tr>
+                    <tr><td>1</td><td>532 nm</td><td>SLM DPSS</td><td>50–100 mW</td></tr>
+                    <tr><td>2</td><td>633–640 nm</td><td>Stabilized HeNe, VHG diode, or SLM</td><td>20–50 mW</td></tr>
+                    <tr><td>3</td><td>457 nm</td><td>SLM DPSS</td><td>50–100 mW</td></tr>
                 </tbody>
-            </table></div>
-            <h3>Coherence test</h3>
-            <p>Use the Michelson again and move one mirror back to make a path difference. Fringe contrast must stay high at about twice the object's depth plus some margin, so 25–30 cm for a gearbox part. If contrast fades or flickers as the laser warms, it's mode-hopping.</p>
-            <p class="small">Mount the laser on its own heavy block on the sand, never on a PVC post.</p>
+            </table>
+            </div>
+            <p class="small" style="margin-top:12px">All need coherence of at least 30 cm and linear polarization. Get "single longitudinal mode" and the coherence length in writing. Cheap pointers and "low noise" multi-mode lasers fail. A used Coherent Compass 315M is the affordable 532 nm route (about $250 for a bare head to $1,500 with supply).</p>
         </div>
     </div>
 </div></section>
 
-<section class="band alt" id="layout"><div class="wrap">
-    <h2>Set up the split-beam layout</h2>
+<section class="band alt" id="still"><div class="wrap">
+    <div class="eyebrow">Still piece</div>
+    <h2>Record a real object as a reflection hologram</h2>
+    <p>A single expanded beam passes through the plate and lights an object just behind it. The light it scatters back meets the incoming beam inside the emulsion and records layers that act as tuned mirrors. That is the reference's kind of hologram, made directly. It is also how you calibrate exposure, processing, colour and finishing before you print.</p>
+    <div class="diagram"><div class="scroll"><svg role="img" aria-labelledby="dn-t" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <title id="dn-t">Still reflection hologram: single-beam Denisyuk layout (side view)</title>
+    <defs>
+        <marker id="dn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/>
+        </marker>
+        <marker id="dn-arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#f59e0b"/>
+        </marker>
+        <linearGradient id="dn-metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d6dbd8"/><stop offset="1" stop-color="#7d8682"/>
+        </linearGradient>
+    </defs>
+
+    <rect width="960" height="560" fill="#0a0a0a"/>
+    <text x="40" y="44" fill="#ffffff" font-size="22" font-weight="700">Still reflection hologram: Denisyuk (side view)</text>
+    <text x="40" y="68" fill="rgba(255,255,255,0.6)" font-size="13">One beam passes through the plate, lights the object behind it, and the light it scatters back interferes with the incoming beam. Not to scale.</text>
+
+    <!-- table -->
+    <rect x="30" y="470" width="900" height="22" rx="4" fill="#1a1a1a" stroke="rgba(255,255,255,0.15)"/>
+    <text x="46" y="512" fill="rgba(255,255,255,0.45)" font-size="12">Rigid breadboard on isolators, enclosed against air currents</text>
+
+    <!-- laser on a raised block -->
+    <rect x="80" y="128" width="70" height="342" fill="#151515" stroke="rgba(255,255,255,0.1)"/>
+    <rect x="60" y="90" width="110" height="38" rx="6" fill="#2a2a2a" stroke="#01a982" stroke-width="2"/>
+    <text x="115" y="114" fill="#ffffff" font-size="13" font-weight="600" text-anchor="middle">LASER</text>
+    <text x="115" y="148" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">532 nm SLM</text>
+    <text x="115" y="162" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">(or red)</text>
+
+    <!-- shutter -->
+    <rect x="200" y="90" width="8" height="38" fill="#f59e0b"/>
+    <text x="204" y="84" fill="#f59e0b" font-size="11" text-anchor="middle">shutter</text>
+
+    <!-- narrow beam -->
+    <line x1="170" y1="109" x2="290" y2="109" stroke="#4ade80" stroke-width="2.5"/>
+
+    <!-- spatial filter -->
+    <rect x="290" y="96" width="40" height="26" rx="4" fill="#2a2a2a" stroke="rgba(255,255,255,0.5)"/>
+    <text x="310" y="84" fill="rgba(255,255,255,0.8)" font-size="11" text-anchor="middle">spatial filter</text>
+
+    <!-- expanding beam, tilted down at ~45 deg toward the plate -->
+    <polygon points="330,109 640,240 640,450" fill="#4ade80" fill-opacity="0.16"/>
+    <line x1="330" y1="109" x2="636" y2="343" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="6 6" marker-end="url(#dn-arrow)"/>
+    <text x="400" y="232" fill="#4ade80" font-size="12" transform="rotate(37 400 232)">expanded beam, ~45° from above</text>
+
+    <!-- plate -->
+    <rect x="640" y="240" width="8" height="210" fill="#93c5fd" fill-opacity="0.5" stroke="#93c5fd"/>
+    <text x="644" y="228" fill="#93c5fd" font-size="12" font-weight="600" text-anchor="middle">PLATE</text>
+    <text x="616" y="470" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="end">emulsion faces the object →</text>
+
+    <!-- object right behind plate -->
+    <rect x="660" y="300" width="34" height="120" rx="4" fill="url(#dn-metal)"/>
+    <rect x="694" y="300" width="60" height="170" fill="#151515" stroke="rgba(255,255,255,0.1)"/>
+    <text x="700" y="292" fill="#ffffff" font-size="12" font-weight="600">OBJECT</text>
+    <text x="700" y="438" fill="rgba(255,255,255,0.6)" font-size="11">0-15 mm behind,</text>
+    <text x="700" y="452" fill="rgba(255,255,255,0.6)" font-size="11">glued to a heavy block</text>
+
+    <!-- scattered light back -->
+    <g stroke="#86efac" stroke-width="1.5" fill="none" opacity="0.8">
+        <path d="M660,330 L648,320" marker-end="url(#dn-arrow)"/>
+        <path d="M660,360 L648,360" marker-end="url(#dn-arrow)"/>
+        <path d="M660,390 L648,400" marker-end="url(#dn-arrow)"/>
+    </g>
+
+    <!-- replay inset -->
+    <rect x="770" y="110" width="160" height="150" rx="10" fill="#141414" stroke="rgba(255,255,255,0.15)"/>
+    <text x="786" y="134" fill="#ffffff" font-size="13" font-weight="700">Viewing</text>
+    <circle cx="798" cy="156" r="9" fill="#fde68a"/>
+    <line x1="806" y1="162" x2="896" y2="196" stroke="#fde68a" stroke-width="1.5" marker-end="url(#dn-arrowAmber)"/>
+    <rect x="900" y="150" width="6" height="96" fill="#93c5fd" fill-opacity="0.6"/>
+    <text x="786" y="226" fill="rgba(255,255,255,0.7)" font-size="11">one lamp from the</text>
+    <text x="786" y="241" fill="rgba(255,255,255,0.7)" font-size="11">recording angle</text>
+
+    <!-- notes -->
+    <text x="190" y="390" fill="rgba(255,255,255,0.8)" font-size="12">Recording angle = display angle.</text>
+    <text x="190" y="408" fill="rgba(255,255,255,0.8)" font-size="12">Beam even across the plate (±20%).</text>
+    <text x="190" y="426" fill="rgba(255,255,255,0.8)" font-size="12">Settle 2-5 min, then expose.</text>
+</svg>
+</div></div>
+    <p class="cap2">Side view. Record at the angle you will light it from; about 45° from above suits a spotlight.</p>
     <div class="cols">
         <div>
-            <p>In a <strong>transmission</strong> hologram the reference beam and the light from the object hit the same side of the film. You replay it the same way: laser from the original angle, looking through the film.</p>
+            <h3>Key settings</h3>
             <ul>
-                <li><strong>Reference path:</strong> laser → shutter → splitter (straight through) → mirror 1 → spreading lens → film.</li>
-                <li><strong>Object path:</strong> splitter (reflected) → mirror 2 → spreading lens → object → film.</li>
-                <li><strong>Reference angle</strong> 35–45° from the film's normal. Write it down: you must replay at the same angle.</li>
-                <li><strong>Object to film</strong> 10–30 cm for an H1 master.</li>
-                <li><strong>Match path lengths</strong> with string from the splitter to the film centre, both ways. Keep the difference under 5 cm.</li>
-                <li><strong>Beam ratio</strong> (reference : object, measured at the film) 3:1 to 8:1. Lower is noisy, higher is dim.</li>
-                <li><strong>Polarization</strong> the same in both beams. Vertical is easiest. Check with a polarizer after each mirror.</li>
+                <li><b>Object:</b> 0–15 mm behind the plate, glued to a heavy block. Light-coloured or metallic: coins, badges, can lids, watch movements, 3D prints primed silver.</li>
+                <li><b>Beam:</b> spatial-filtered, thrown 0.6–1.2 m so the plate is lit evenly (±20%).</li>
+                <li><b>Exposure:</b> dose ÷ irradiance. 6 mW over 50 × 75 mm is 160 µW/cm², so 2.5 mJ/cm² takes about 16 s. Bracket 0.5×, 1×, 2×, 4×.</li>
+                <li><b>Processing sets colour:</b> a shrinking process (JD-2 with dichromate bleach) moves the replay bluer, so red recordings come back gold. A non-shrinking process keeps the laser colour.</li>
             </ul>
+            <h3>Finish it like the reference</h3>
+            <ol>
+                <li>Dry fully. Seal the emulsion with clear acrylic or laminate.</li>
+                <li>Back it with matte black. This makes the deep blacks.</li>
+                <li>Cut, mount flat with optically clear adhesive, add a clear top layer.</li>
+                <li>Show it under one narrow LED spot (90+ CRI) from the recording angle.</li>
+            </ol>
         </div>
         <div class="panel">
-            <h3>Optics list</h3>
-            <div class="scroll"><table class="stack">
-                <thead><tr><th>Part</th><th>Budget option</th></tr></thead>
-                <tbody>
-                    <tr><td>Shutter</td><td>Black card on a hinge, or a hobby servo flag on a timer</td></tr>
-                    <tr><td>Beam splitter</td><td>Glass microscope slide plus ND filters to tune the ratio</td></tr>
-                    <tr><td>Mirrors ×3–4</td><td>Surplus front-surface, 25–50 mm</td></tr>
-                    <tr><td>Spreading lenses</td><td>Plano-concave, −6 to −12 mm focal length</td></tr>
-                    <tr><td>Spatial filter</td><td>Phase 2: 10–20× objective + 15–25 µm pinhole</td></tr>
-                    <tr><td>Film holder</td><td>Two sheets of picture-frame glass + binder clips</td></tr>
-                    <tr><td>Object mount</td><td>Hot glue onto a brick buried in sand</td></tr>
-                    <tr><td>Light meter</td><td>Cheap photodiode power meter</td></tr>
-                </tbody>
-            </table></div>
-            <p class="small">Shiny machined aluminium looks great but can blow out. A light dulling spray tames hot spots.</p>
+            <h3 style="margin-top:0">Checklist</h3>
+            <div class="prog"><div class="meter"><i id="pBar"></i></div><span id="pTxt" class="mute">0 of 0 done</span><button id="pReset" type="button">Clear ticks</button></div>
+            <div id="pList"></div>
         </div>
     </div>
 </div></section>
 
-<section class="band" id="film"><div class="wrap">
-    <h2>Pick the film and mix the chemistry</h2>
-    <p>Silver halide gives the classic look and the best quality but needs a darkroom. Photopolymer skips the chemistry. Supply is tight right now, so <strong>order Phase 2 film early</strong> and keep it sealed in the fridge.</p>
-    <div class="scroll"><table class="stack">
-        <thead><tr><th>Media</th><th>Sensitive to</th><th>Use for</th><th>Energy</th><th>Chemistry</th><th>Where (Dec 2026)</th></tr></thead>
-        <tbody>
-            <tr><td>Slavich PFG-01</td><td>600–680 nm</td><td>Phase 1 red H1</td><td class="nw">~100 µJ/cm²</td><td>JD-2</td><td>Integraf out of stock; try GEOLA</td></tr>
-            <tr><td>Slavich VRP-M</td><td>488–532 nm</td><td>Phase 2 green H1</td><td class="nw">~75 µJ/cm²</td><td>JD-2</td><td><span class="ok">GEOLA plates in stock</span>, €160–860 + VAT</td></tr>
-            <tr><td>Ultimate U04 / U08</td><td>Panchromatic</td><td>Low-noise, reflection, colour</td><td>See maker</td><td>Ultimate developer</td><td>U04 film out of stock</td></tr>
-            <tr><td>Bayfol HX</td><td>Green</td><td>No-chemistry green</td><td>Higher</td><td>None, light cure</td><td>GEOLA, from €51</td></tr>
-            <tr><td>Litiholo film</td><td>Kit red</td><td>Phase 0</td><td>n/a</td><td>None</td><td>Litiholo kits</td></tr>
-        </tbody>
-    </table></div>
-    <div class="cols" style="margin-top:28px">
+<section class="band" id="printer"><div class="wrap">
+    <div class="eyebrow">Animated · main build</div>
+    <h2>Build the one-step reflection printer</h2>
+    <p>The plate is built from narrow vertical strips called <b>hogels</b>, 0.3–0.5 mm wide. Each one is a tiny reflection hologram that sends a different image in every horizontal direction. The printer exposes them one at a time, straight to a white-light hologram with no second copying step. This is how commercial studios make animated colour holograms.</p>
+    <ol>
+        <li>The LCD shows the hogel's <b>direction image</b>: across is viewing angle, down is height on the plate.</li>
+        <li>Crossed cylinder lenses focus it horizontally to a thin line on the plate, so every LCD column leaves at its own angle, and image the rows 1:1 vertically.</li>
+        <li>A reference beam hits the same strip from the other side, which makes it a reflection hologram.</li>
+        <li>The stage moves the plate one hogel pitch. Settle, expose, repeat.</li>
+    </ol>
+    <div class="diagram"><div class="scroll"><svg role="img" aria-labelledby="pr-t" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <title id="pr-t">One-step reflection hologram printer (top view, with a side-view inset)</title>
+    <defs>
+        <marker id="pr-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/>
+        </marker>
+        <marker id="pr-arrowW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/>
+        </marker>
+    </defs>
+
+    <rect width="1000" height="660" fill="#0a0a0a"/>
+    <text x="40" y="44" fill="#ffffff" font-size="22" font-weight="700">One-step reflection hologram printer (top view)</text>
+    <text x="40" y="68" fill="rgba(255,255,255,0.6)" font-size="13">Each hogel: show its direction image on the LCD, move the plate one pitch, settle, expose.</text>
+    <text x="40" y="84" fill="rgba(255,255,255,0.6)" font-size="13">Object light and reference meet the plate from opposite sides. Not to scale.</text>
+
+    <!-- breadboard -->
+    <rect x="30" y="98" width="940" height="532" rx="12" fill="#141414" stroke="rgba(255,255,255,0.15)" stroke-dasharray="6 6"/>
+    <text x="46" y="618" fill="rgba(255,255,255,0.4)" font-size="12">Rigid breadboard on isolators, enclosed</text>
+
+    <!-- laser -->
+    <rect x="50" y="160" width="100" height="36" rx="6" fill="#2a2a2a" stroke="#01a982" stroke-width="2"/>
+    <text x="100" y="183" fill="#ffffff" font-size="13" font-weight="600" text-anchor="middle">LASER(S)</text>
+    <text x="100" y="214" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">532 · +633 · +457</text>
+    <text x="100" y="228" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">via dichroics</text>
+
+    <!-- beam: laser to PBS -->
+    <line x1="150" y1="178" x2="290" y2="178" stroke="#4ade80" stroke-width="2.5"/>
+    <rect x="170" y="162" width="7" height="32" fill="#f59e0b"/>
+    <text x="173" y="152" fill="#f59e0b" font-size="11" text-anchor="middle">fast shutter</text>
+    <rect x="226" y="164" width="5" height="28" fill="#c4b5fd"/>
+    <text x="228" y="152" fill="#c4b5fd" font-size="11" text-anchor="middle">λ/2</text>
+
+    <!-- PBS -->
+    <rect x="290" y="164" width="28" height="28" fill="#1e293b" stroke="#93c5fd"/>
+    <line x1="290" y1="192" x2="318" y2="164" stroke="#93c5fd"/>
+    <text x="304" y="152" fill="#93c5fd" font-size="11" text-anchor="middle">PBS</text>
+
+    <!-- object arm -->
+    <line x1="318" y1="178" x2="360" y2="178" stroke="#4ade80" stroke-width="2.5"/>
+    <rect x="360" y="166" width="34" height="24" rx="4" fill="#2a2a2a" stroke="rgba(255,255,255,0.5)"/>
+    <text x="377" y="152" fill="rgba(255,255,255,0.8)" font-size="11" text-anchor="middle">spatial filter</text>
+    <polygon points="394,178 450,138 450,218" fill="#4ade80" fill-opacity="0.16"/>
+    <rect x="450" y="132" width="8" height="92" rx="3" fill="#93c5fd" fill-opacity="0.35" stroke="#93c5fd"/>
+    <text x="454" y="122" fill="rgba(255,255,255,0.8)" font-size="11" text-anchor="middle">collimator</text>
+    <rect x="458" y="138" width="62" height="80" fill="#4ade80" fill-opacity="0.16"/>
+
+    <!-- LCD + diffuser -->
+    <rect x="520" y="128" width="10" height="100" fill="#e5e7eb"/>
+    <text x="525" y="252" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle">LCD</text>
+    <text x="525" y="267" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">mono 2K</text>
+    <rect x="534" y="128" width="4" height="100" fill="#a5b4fc"/>
+    <text x="548" y="118" fill="#a5b4fc" font-size="11">line diffuser</text>
+
+    <!-- LCD to lenses (diverging, fills lens) then focusing to a line at the plate -->
+    <polygon points="538,128 538,228 640,248 640,108" fill="#86efac" fill-opacity="0.10"/>
+    <polygon points="640,108 640,248 742,180 742,176" fill="#86efac" fill-opacity="0.18"/>
+    <rect x="636" y="104" width="10" height="148" rx="4" fill="#93c5fd" fill-opacity="0.35" stroke="#93c5fd"/>
+    <text x="641" y="96" fill="#93c5fd" font-size="11" text-anchor="middle">crossed cylinder lenses</text>
+    <text x="589" y="296" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">f_h</text>
+    <text x="693" y="296" fill="rgba(255,255,255,0.6)" font-size="11" text-anchor="middle">f_h</text>
+    <line x1="530" y1="284" x2="636" y2="284" stroke="rgba(255,255,255,0.4)" marker-start="url(#pr-arrowW)" marker-end="url(#pr-arrowW)"/>
+    <line x1="646" y1="284" x2="744" y2="284" stroke="rgba(255,255,255,0.4)" marker-start="url(#pr-arrowW)" marker-end="url(#pr-arrowW)"/>
+
+    <!-- slit + plate on stage -->
+    <rect x="733" y="150" width="4" height="24" fill="#f97316"/>
+    <rect x="733" y="182" width="4" height="24" fill="#f97316"/>
+    <text x="722" y="140" fill="#f97316" font-size="11" text-anchor="end">hogel slit</text>
+    <rect x="744" y="120" width="8" height="120" fill="#93c5fd" fill-opacity="0.5" stroke="#93c5fd"/>
+    <text x="748" y="114" fill="#93c5fd" font-size="12" font-weight="600" text-anchor="middle">PLATE</text>
+    <rect x="752" y="120" width="22" height="18" fill="#1f2937" stroke="rgba(255,255,255,0.35)"/>
+    <rect x="752" y="222" width="22" height="18" fill="#1f2937" stroke="rgba(255,255,255,0.35)"/>
+    <text x="790" y="150" fill="rgba(255,255,255,0.7)" font-size="11">kinematic holder</text>
+    <text x="790" y="165" fill="rgba(255,255,255,0.7)" font-size="11">on a linear stage</text>
+    <line x1="800" y1="182" x2="800" y2="226" stroke="#ffffff" stroke-width="1.5" marker-start="url(#pr-arrowW)" marker-end="url(#pr-arrowW)"/>
+    <text x="812" y="200" fill="#ffffff" font-size="11">one hogel pitch</text>
+    <text x="812" y="214" fill="#ffffff" font-size="11">per exposure</text>
+
+    <!-- reference arm -->
+    <g stroke="#4ade80" stroke-width="2.5" fill="none">
+        <line x1="304" y1="192" x2="304" y2="520"/>
+        <line x1="304" y1="520" x2="900" y2="520"/>
+        <line x1="900" y1="520" x2="900" y2="330"/>
+        <line x1="900" y1="330" x2="758" y2="184" marker-end="url(#pr-arrow)"/>
+    </g>
+    <rect x="296" y="512" width="16" height="16" transform="rotate(45 304 520)" fill="#2a2a2a" stroke="#e5e7eb"/>
+    <rect x="892" y="512" width="16" height="16" transform="rotate(45 900 520)" fill="#2a2a2a" stroke="#e5e7eb"/>
+    <rect x="892" y="322" width="16" height="16" transform="rotate(45 900 330)" fill="#2a2a2a" stroke="#e5e7eb"/>
+    <rect x="316" y="320" width="5" height="28" fill="#c4b5fd"/>
+    <text x="330" y="338" fill="#c4b5fd" font-size="11">λ/2 (match polarization)</text>
+    <rect x="600" y="506" width="60" height="28" rx="4" fill="#2a2a2a" stroke="rgba(255,255,255,0.5)"/>
+    <text x="630" y="548" fill="rgba(255,255,255,0.8)" font-size="11" text-anchor="middle">spatial filter + collimator</text>
+    <rect x="841" y="248" width="10" height="44" rx="3" fill="#93c5fd" fill-opacity="0.35" stroke="#93c5fd" transform="rotate(-44 846 270)"/>
+    <text x="836" y="318" fill="#93c5fd" font-size="11" text-anchor="end">cylinder lens:</text>
+    <text x="836" y="332" fill="#93c5fd" font-size="11" text-anchor="end">strip beam</text>
+    <text x="330" y="508" fill="#4ade80" font-size="12">reference arm, to the back (viewer side) of the plate</text>
+
+    <!-- side view inset -->
+    <rect x="50" y="300" width="244" height="190" rx="10" fill="#101010" stroke="rgba(255,255,255,0.15)"/>
+    <text x="76" y="324" fill="#ffffff" font-size="13" font-weight="700">Side view at the plate</text>
+    <rect x="160" y="350" width="6" height="110" fill="#93c5fd" fill-opacity="0.6"/>
+    <line x1="80" y1="405" x2="156" y2="405" stroke="#86efac" stroke-width="2" marker-end="url(#pr-arrow)"/>
+    <text x="80" y="396" fill="#86efac" font-size="11">object light</text>
+    <line x1="246" y1="345" x2="172" y2="402" stroke="#4ade80" stroke-width="2" marker-end="url(#pr-arrow)"/>
+    <text x="196" y="440" fill="#4ade80" font-size="11">reference,</text>
+    <text x="196" y="454" fill="#4ade80" font-size="11">~45° above</text>
+    <text x="76" y="478" fill="rgba(255,255,255,0.6)" font-size="11">Display lamp goes on the reference side.</text>
+</svg>
+</div></div>
+    <p class="cap2">Top view. A first-order design: check it with a camera at the plate position, using test patterns, before buying film. <span class="swipe">Swipe the drawing to see all of it.</span></p>
+    <div class="cols">
         <div>
-            <h3>JD-2 processing</h3>
-            <div class="scroll"><table class="stack">
-                <thead><tr><th>Bath</th><th>Per litre</th><th>Time</th></tr></thead>
-                <tbody>
-                    <tr><td>Developer (A + B, mix just before use)</td><td>A: catechol 20 g, ascorbic acid 10 g, sodium sulfite 10 g, urea 75 g. B: sodium carbonate 60 g</td><td>~2 min, until nearly black</td></tr>
-                    <tr><td>Rinse</td><td>Distilled water</td><td>20 s – 3 min</td></tr>
-                    <tr><td>Bleach</td><td>Potassium dichromate 5 g, sodium bisulfate 80 g</td><td>Until clear + 10 s</td></tr>
-                    <tr><td>Rinse</td><td>Distilled water</td><td>20 s – 3 min</td></tr>
-                    <tr><td>Wetting agent</td><td>Forma-Flo 600, ~1 ml</td><td>20 s, lift out slowly</td></tr>
-                </tbody>
-            </table></div>
-            <p class="small">Formulas from Integraf's JD-2 guide. Follow the kit's own label and SDS where they differ.</p>
+            <h3>Parts that matter</h3>
+            <ul>
+                <li><b>LCD:</b> a 5.5–6" 2K monochrome panel from a resin printer, backlight removed. No colour filter, so it passes far more laser light.</li>
+                <li><b>Line diffuser</b> right after the LCD (about 1° × 30°): fills the lens and removes the hot spot.</li>
+                <li><b>Crossed cylinder lenses</b> halfway: horizontal <i>f</i> 75 mm (LCD and plate at its focal planes, which gives about 49° of view), vertical <i>f</i> 37.5 mm (1:1 image).</li>
+                <li><b>Hogel slit</b> 0.5–1 mm in front of the plate, never touching it.</li>
+                <li><b>Stage:</b> ball-screw module with a kinematic plate holder, so the plate can come out and go back within ~20 µm.</li>
+                <li><b>Fast shutter:</b> hogel exposures are 50–200 ms, faster than a hobby servo. Use a solenoid or a hard-disk voice-coil arm.</li>
+            </ul>
         </div>
         <div class="panel">
-            <h3>Darkroom</h3>
-            <ul>
-                <li>Fully dark room: tape over LEDs and door gaps.</li>
-                <li>Safelight is the opposite colour of the film: dim <strong>green</strong> for red film, dim deep <strong>red</strong> for green film.</li>
-                <li>Test the safelight: leave a film strip under it for 5 minutes, process it, and check for fog.</li>
-                <li>Find the emulsion side by touching a corner with a damp finger: the emulsion is slightly tacky.</li>
-                <li>Let fridge-cold film warm to room temperature before opening the bag.</li>
-            </ul>
-            <div class="note warn"><p>Dichromate bleach is toxic and a carcinogen. Gloves, goggles, collect it for hazardous-waste disposal. See <a href="#safety">Safety</a>.</p></div>
+            <h3 style="margin-top:0">A reference-size print</h3>
+            <table>
+                <tbody>
+                    <tr><td>Plate</td><td class="n">50 × 75 mm</td></tr>
+                    <tr><td>Hogel pitch</td><td class="n">0.4 mm</td></tr>
+                    <tr><td>Hogels</td><td class="n">125</td></tr>
+                    <tr><td>Viewing angle</td><td class="n">~49°</td></tr>
+                    <tr><td>Views</td><td class="n">120</td></tr>
+                    <tr><td>Exposure per hogel</td><td class="n">~50–200 ms</td></tr>
+                    <tr><td>Print time per colour</td><td class="n">~5–8 min</td></tr>
+                    <tr><td>Printer hardware</td><td class="n">~$600–1,500</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div></section>
 
-<section class="band alt" id="exposure"><div class="wrap">
-    <h2>Work out the exposure time</h2>
-    <p>Exposure time is the energy the film needs divided by the light reaching it. Measure the power at the film plane with both beams on. If you can't measure it, start at about 15% of the laser's rated power.</p>
+<section class="band alt" id="planner"><div class="wrap">
+    <div class="eyebrow">Planner</div>
+    <h2>Plan a print</h2>
+    <p>Change the plate, optics or exposure and see the hogel count, angles, per-hogel exposure and total print time.</p>
     <div class="calc">
-        <div class="panel">
-            <div class="field">
-                <label for="cFilm">Film</label>
-                <select id="cFilm">
-                    <option value="75">VRP-M, green (75 µJ/cm²)</option>
-                    <option value="100">PFG-01, red (~100 µJ/cm²)</option>
-                    <option value="custom">Custom sensitivity</option>
-                </select>
+        <div>
+            <div class="row2">
+                <div class="field"><label for="qW">Plate width</label><div class="unit"><input id="qW" type="number" min="1" step="1" value="50"><span>mm</span></div></div>
+                <div class="field"><label for="qH">Plate height</label><div class="unit"><input id="qH" type="number" min="1" step="1" value="75"><span>mm</span></div></div>
+                <div class="field"><label for="qP">Hogel pitch</label><div class="unit"><input id="qP" type="number" min="0.05" step="0.05" value="0.4"><span>mm</span></div></div>
+                <div class="field"><label for="qV">Views (frames)</label><div class="unit"><input id="qV" type="number" min="2" step="1" value="120"></div></div>
+                <div class="field"><label for="qL">LCD width used</label><div class="unit"><input id="qL" type="number" min="1" step="1" value="68"><span>mm</span></div></div>
+                <div class="field"><label for="qF">Horizontal lens <i>f</i></label><div class="unit"><input id="qF" type="number" min="1" step="1" value="75"><span>mm</span></div></div>
+                <div class="field"><label for="qD">Dose</label><div class="unit"><input id="qD" type="number" min="0.01" step="0.1" value="2.5"><span>mJ/cm²</span></div></div>
+                <div class="field"><label for="qM">Power at the hogel</label><div class="unit"><input id="qM" type="number" min="0.1" step="0.5" value="8"><span>mW</span></div></div>
+                <div class="field"><label for="qS">Settle per move</label><div class="unit"><input id="qS" type="number" min="0" step="0.5" value="2"><span>s</span></div></div>
+                <div class="field"><label for="qC">Colour passes</label>
+                    <select id="qC"><option value="1">1 (green)</option><option value="2" selected>2 (red + green)</option><option value="3">3 (RGB)</option></select>
+                </div>
             </div>
-            <div class="field" id="cSensF" hidden>
-                <label for="cSens">Sensitivity</label>
-                <div class="unit"><input id="cSens" type="number" min="1" step="1" value="75"><span>µJ/cm²</span></div>
-            </div>
-            <div class="field">
-                <label for="cSize">Film size</label>
-                <select id="cSize">
-                    <option value="129">4" × 5" (129 cm²)</option>
-                    <option value="516" selected>8" × 10" (516 cm²)</option>
-                    <option value="774">12" × 16" (774 cm²)</option>
-                    <option value="39">2" × 3" (39 cm²)</option>
-                </select>
-            </div>
-            <div class="field">
-                <label for="cPow">Power reaching the film</label>
-                <div class="unit"><input id="cPow" type="number" min="0.1" step="0.5" value="15"><span>mW</span></div>
-                <div class="hint">Both beams together, measured at the film plane.</div>
-            </div>
-            <button id="cReset" type="button">Reset to example</button>
+            <button id="qReset" type="button">Reset to the reference print</button>
         </div>
         <div class="result" aria-live="polite">
-            <div>Expose for</div>
-            <div class="big" id="cOut">2.6 s</div>
-            <div class="sum" id="cSum"></div>
-            <div>Bracket your first test strip:</div>
-            <div class="brk" id="cBrk"></div>
-            <div class="sum">Datasheet sensitivity is a starting point. Aged film is slower. Pick the brightest clean strip.</div>
+            <div class="big" id="qOut">–</div>
+            <div class="sum" id="qSum"></div>
+            <div class="outs" id="qOuts"></div>
+            <p class="flag" id="qFlag"></p>
         </div>
     </div>
 </div></section>
 
-<section class="band" id="procedure"><div class="wrap">
-    <h2>Record the H1, step by step</h2>
-    <p>Tick steps as you go. Your progress is saved in this browser.</p>
-    <div class="prog"><div class="meter"><i id="pBar"></i></div><span id="pTxt" class="mute">0 of 0 done</span><button id="pReset" type="button">Clear ticks</button></div>
-    <div id="pList"></div>
-    <p class="small">Turn the plate around and light it from the other side, and a real image projects in front of the film. That's how an H2 copy gets made later.</p>
+<section class="band" id="colour"><div class="wrap">
+    <div class="eyebrow">Colour</div>
+    <h2>Get the red and gold</h2>
+    <p>A reflection hologram replays the colour that fits its fringe spacing. That is set by the laser, and changed by anything that swells or shrinks the emulsion afterwards. Three ways to control it, cheapest first. All three work for stills and prints.</p>
+    <div class="methods">
+        <div class="method"><b>TEA pseudo-colour</b><p>Soak the plate in triethanolamine, expose while it is swollen, wash it out. It shrinks back and replays bluer. With a red laser, one plate gives red, orange, gold and green.</p><div class="meta">One red laser · silver halide · plate comes out between passes</div></div>
+        <div class="method"><b>Two stacked plates</b><p>Green channel on a green plate with 532 nm, red channel on a red plate with the red laser. Laminate them face to face; where both are lit you see gold.</p><div class="meta">Two lasers · no re-soaking · register carefully</div></div>
+        <div class="method"><b>RGB, one plate</b><p>Combine three lasers with dichroics onto a panchromatic plate. The printer shows each hogel's R, G and B in turn with only that laser on.</p><div class="meta">Three lasers · stage 3 · panchromatic plates are scarce</div></div>
+    </div>
+    <div class="note warn"><p>Plate supply is the biggest risk. In Dec 2026 Integraf lists Slavich stock, including panchromatic PFG-03C, as out of stock; GEOLA had VRP-M plates. Order early and keep plates sealed in a fridge.</p></div>
+    <h3>Calibrate before artwork</h3>
+    <p>Print a target of patches at 25, 50, 75 and 100% per channel plus a grey ramp. View it under your display light, photograph it next to a colour card, and adjust TEA strength or channel exposure until it matches. The frame tool takes a <code>--gamma</code> per colour pass.</p>
 </div></section>
 
-<section class="band alt" id="trouble"><div class="wrap">
-    <h2>Fix what went wrong</h2>
-    <div class="scroll"><table class="stack">
-        <thead><tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr></thead>
-        <tbody>
-            <tr><td>Nothing, totally clear</td><td>Under-exposed, or vibration wiped the fringes</td><td>Bracket; rerun the Michelson test; settle longer</td></tr>
-            <tr><td>Dark, patchy or banded image</td><td>Vibration or air currents during exposure</td><td>Enclose the table, HVAC off, more power for shorter exposures</td></tr>
-            <tr><td>Only the front of the object shows</td><td>Coherence too short for the depth</td><td>Better laser; match paths more closely</td></tr>
-            <tr><td>Black zebra fringes across the image</td><td>Film or object moved, or film not flat</td><td>Glass sandwich, heavier mounts, glue the object</td></tr>
-            <tr><td>Very noisy or grainy</td><td>Beam ratio too low, or no spatial filter</td><td>Raise the reference share; add a spatial filter</td></tr>
-            <tr><td>Dim but clean</td><td>Beam ratio too high, or over-bleached</td><td>Bring the ratio toward 3:1; check bleach time</td></tr>
-            <tr><td>Brown or milky plate</td><td>Tired chemistry, or safelight fog</td><td>Fresh baths; test the safelight</td></tr>
-        </tbody>
-    </table></div>
+<section class="band alt" id="animate"><div class="wrap">
+    <div class="eyebrow">Animation</div>
+    <h2>Design for tilt, then print</h2>
+    <div class="cols">
+        <div>
+            <ol>
+                <li><b>Viewing angle is time.</b> Frame <i>i</i> is the view from angle <i>i</i>. Key the animation and the camera on one timeline.</li>
+                <li><b>Each eye sees a different moment.</b> They are about 30 views apart at 30 cm. Over any 30 frames, a moving part should move less than its own thickness. Ease, hold, move, hold.</li>
+                <li><b>The loop is one tilt.</b> 120 views across ~49°. Ping-pong loops feel natural because people tilt back.</li>
+                <li><b>Stay shallow.</b> ±10–20 mm, with the hero motion at the surface.</li>
+                <li><b>Render for exposure.</b> Black background, no depth of field, no vignette or lens distortion. Motion blur is fine.</li>
+                <li><b>Design in your channels.</b> With red and green, work in reds, oranges, golds, olives and greens, as the reference does.</li>
+            </ol>
+        </div>
+        <div>
+            <h3 style="margin-top:0">Pipeline</h3>
+<pre><code># Blender: camera matched to the printer
+#   (tools/blender_stereogram_camera.py:
+#    VIEW_ANGLE_DEG 49, PLATE_WIDTH 0.05)
+
+# preview depth and motion
+python3 tools/stereogram_frames.py quilt \
+    renders/ preview.png --cols 8 --rows 6
+
+# one pass per colour channel
+python3 tools/stereogram_frames.py hogel \
+    renders/ out/g --views 120 --hogels 125 \
+    --lcd 1440x2560 --pitch-mm 0.4 \
+    --channel g --gamma 1.8 --pingpong
+
+python3 tools/printer/run_print.py out/g \
+    --port /dev/ttyUSB0 --settle-ms 2000</code></pre>
+            <p class="small">Tools and the Arduino stage controller are in the <a href="https://github.com/BartonDesigns/holography/tree/HEAD/tools">repo's tools folder</a>.</p>
+        </div>
+    </div>
 </div></section>
 
 <section class="band" id="parts"><div class="wrap">
+    <div class="eyebrow">Parts</div>
     <h2>Parts and prices</h2>
-    <p>Prices marked <span class="ok">✓</span> were checked on 6 Dec 2026 from the linked source. Others are typical hobby or surplus prices: confirm before ordering.</p>
-    <div class="cols">
-        <div>
-            <h3>Phase 1: table and red H1 · ~$700–1,100</h3>
-            <div class="scroll"><table>
-                <thead><tr><th>Item</th><th class="n">Price</th></tr></thead>
-                <tbody>
-                    <tr><td>Plywood, 2–3 sheets</td><td class="n">~$150</td></tr>
-                    <tr><td>Dry sand, 150–250 kg</td><td class="n">~$60–100</td></tr>
-                    <tr><td>Inner tubes or tennis balls</td><td class="n">~$30–50</td></tr>
-                    <tr><td>PVC pipe, hot glue, clamps</td><td class="n">~$30</td></tr>
-                    <tr><td>Red single-mode diode laser</td><td class="n">~$40–150</td></tr>
-                    <tr><td>Constant-current driver, heatsink</td><td class="n">~$20–60</td></tr>
-                    <tr><td>Microscope slides</td><td class="n">~$10</td></tr>
-                    <tr><td>Front-surface mirrors ×3–4</td><td class="n">~$40–80</td></tr>
-                    <tr><td>Plano-concave lenses ×2–3</td><td class="n">~$30–60</td></tr>
-                    <tr><td>Glass sheets ×2</td><td class="n">~$20</td></tr>
-                    <tr><td><a href="https://integraf.com/shop/pfg-01-holographic-film-plates">PFG-01 4"×5" film, 10 sheets</a> (out of stock)</td><td class="n">$65 <span class="ok">✓</span></td></tr>
-                    <tr><td><a href="https://www.integraf.com/shop/jd-hologram-developer-kits">JD-2 developer kit</a></td><td class="n">$25 <span class="ok">✓</span></td></tr>
-                    <tr><td>LED safelight (Integraf)</td><td class="n">$25 <span class="ok">✓</span></td></tr>
-                    <tr><td>Trays, graduates, bottles, distilled water</td><td class="n">~$40</td></tr>
-                    <tr><td>Gloves, splash goggles, apron</td><td class="n">~$30</td></tr>
-                    <tr><td>Laser safety glasses, OD4+</td><td class="n">~$40–100</td></tr>
-                    <tr><td>Photodiode power meter (optional)</td><td class="n">~$50–150</td></tr>
-                </tbody>
-            </table></div>
-        </div>
-        <div>
-            <h3>Phase 2: green H1 · ~$1,000–3,500+ more</h3>
-            <div class="scroll"><table>
-                <thead><tr><th>Item</th><th class="n">Price</th></tr></thead>
-                <tbody>
-                    <tr><td>Used Coherent Compass 315M, 532 nm</td><td class="n">~$250–1,500</td></tr>
-                    <tr><td>Or new <a href="https://www.cnioptics.com/holography-laser/58304424.html">532 nm SLM DPSS</a></td><td class="n">quote, &gt; $1,300</td></tr>
-                    <tr><td>532 nm safety glasses OD5+ ×2</td><td class="n">~$60–150</td></tr>
-                    <tr><td>Spatial filter</td><td class="n">~$100–300</td></tr>
-                    <tr><td>Variable splitter or ND set</td><td class="n">~$50–150</td></tr>
-                    <tr><td>Servo shutter + microcontroller</td><td class="n">~$20</td></tr>
-                    <tr><td><a href="https://www.geola.com/product/vrp-m-plates/">VRP-M plates, GEOLA</a> (in stock)</td><td class="n">€160–860 <span class="ok">✓</span></td></tr>
-                    <tr><td><a href="https://integraf.com/shop/vrp-m-holographic-film-plates">VRP-M film 8"×10" / 12"×16", 10 sheets</a> (out of stock)</td><td class="n">$195 / $440 <span class="ok">✓</span></td></tr>
-                    <tr><td>Bayfol HX test sheets, GEOLA</td><td class="n">from €51 <span class="ok">✓</span></td></tr>
-                    <tr><td>Large glass sheets ×2</td><td class="n">~$40</td></tr>
-                </tbody>
-            </table></div>
-            <h3>Phase 0 (optional)</h3>
-            <p><a href="https://litiholo.com/hologram-kits.html">Litiholo 20-pack kit</a> $239.99 <span class="ok">✓</span>, or the 4×5 studio bundle $559.99 <span class="ok">✓</span>.</p>
-        </div>
+    <p>Prices checked in Dec 2026 where marked ✓; the rest are estimates from typical surplus and hobby pricing. Full list with sources in the <a href="https://github.com/BartonDesigns/holography/blob/HEAD/docs/bom.md">bill of materials</a>.</p>
+    <div class="scroll">
+    <table class="stack">
+        <thead><tr><th>Item</th><th>Stage</th><th class="n">Price</th></tr></thead>
+        <tbody>
+            <tr><td>532 nm SLM DPSS (new quote, or used Coherent Compass 315M)</td><td>1</td><td class="n">$250–1,500 used · &gt;$1,300 new</td></tr>
+            <tr><td>Breadboard, slab, isolators, enclosure</td><td>1</td><td class="n">~$300–760</td></tr>
+            <tr><td>Spatial filters, waveplates, PBS, mirrors, lenses, shutters</td><td>1</td><td class="n">~$500–1,450</td></tr>
+            <tr><td>Printer: mono LCD, diffuser, cylinder lenses, stage, holder, controller</td><td>1</td><td class="n">~$300–770</td></tr>
+            <tr><td>VRP-M plates, GEOLA, 180 × 240 mm × 6 ✓</td><td>1</td><td class="n">€160+ + VAT</td></tr>
+            <tr><td>Bayfol HX test sheets, GEOLA ✓</td><td>1</td><td class="n">from €51</td></tr>
+            <tr><td>Chemistry, safelight, trays, finishing</td><td>1</td><td class="n">~$250–300</td></tr>
+            <tr><td>Laser safety glasses, OD5+ per wavelength</td><td>1–3</td><td class="n">~$60–150 each</td></tr>
+            <tr><td>Red single-frequency laser, 633–640 nm</td><td>2</td><td class="n">~$150–500 used HeNe; quote for diodes</td></tr>
+            <tr><td>PFG-01 red plates, TEA</td><td>2</td><td class="n">~$90–175</td></tr>
+            <tr><td>457 nm SLM laser</td><td>3</td><td class="n">quote only</td></tr>
+            <tr><td>PFG-03C panchromatic plates, 25 × 4 × 5" ✓ (out of stock)</td><td>3</td><td class="n">$535 list</td></tr>
+        </tbody>
+    </table>
     </div>
 </div></section>
 
 <section class="band alt" id="safety"><div class="wrap">
+    <div class="eyebrow">Safety</div>
     <h2>Stay safe with lasers and chemicals</h2>
     <div class="cols">
-        <div>
-            <h3>Lasers</h3>
-            <ul>
-                <li>A 50–100 mW green laser is Class 3B. A direct or mirror-reflected beam damages eyes faster than a blink.</li>
-                <li>Wear <strong>wavelength-rated</strong> safety glasses: OD4+ up to ~50 mW, OD5+ at 100 mW. Check the label lists your wavelength.</li>
-                <li>Align at low power or through an ND filter, then remove it.</li>
-                <li>Keep beams at table height, never bend down to beam level, and take off rings and watches.</li>
-                <li>End every unused beam on matte black card. Know where every splitter reflection goes.</li>
-                <li>Green DPSS lasers can leak invisible infrared. Buy IR-filtered lasers, or glasses that also block 1064 nm.</li>
-                <li>Close the room during exposures; no kids or pets.</li>
-            </ul>
-        </div>
-        <div>
-            <h3>Chemistry</h3>
-            <ul>
-                <li><strong>Potassium dichromate</strong> (bleach) is toxic, a carcinogen and a skin sensitiser. Nitrile gloves, splash goggles, apron. Mix powders with a dust mask in a ventilated space.</li>
-                <li><strong>Catechol</strong> (developer) is toxic through skin. Same gear.</li>
-                <li>Read every SDS that ships with the kit. Its instructions win over this page.</li>
-                <li>Label every bottle. Keep chemicals away from food, kids and pets, and never reuse trays for food.</li>
-                <li>Collect used bleach and developer in labelled jugs for a household hazardous-waste site. Never pour dichromate down the drain.</li>
-            </ul>
-            <p class="small">A finished sand table weighs 200–300 kg. Build it where it will live.</p>
-        </div>
-    </div>
-</div></section>
-
-<section class="band" id="video"><div class="wrap">
-    <h2>Make holograms that move</h2>
-    <p>A finished hologram is a still object. It shows motion in one of three ways, and every option below is one of them.</p>
-    <div class="phases">
-        <div class="phase"><h3>Position = time</h3><p class="mute" style="margin:0">Different strips hold different frames. Walking past, turning the plate or spinning a cylinder plays them. This is the stereogram family.</p></div>
-        <div class="phase"><h3>Light = time</h3><p class="mute" style="margin:0">Several holograms share one emulsion, each recorded at a different reference angle. Switching which light is on swaps the frame. A real holo-GIF, a few frames long.</p></div>
-        <div class="phase"><h3>Recompute = time</h3><p class="mute" style="margin:0">A phase spatial light modulator rebuilds the wavefront 60 times a second. True holographic video, but small and costly.</p></div>
-    </div>
-    <div class="note"><p><strong>For an animator:</strong> in a stereogram the camera track and the timeline are the same axis. Frame 40 is both 40% through the animation and the view from 40% along the plate. Design for it like a zoetrope.</p></div>
-
-    <h3>Options at a glance</h3>
-    <div class="scroll"><table class="stack">
-        <thead><tr><th>Method</th><th>What you get</th><th>True hologram?</th><th>Frames</th><th>Extra cost</th><th>Difficulty</th></tr></thead>
-        <tbody>
-            <tr><td><strong>A. Holo-GIF</strong> (angle-multiplexed)</td><td>The real gearbox changes pose as lights switch, looping</td><td>Yes</td><td>2–5</td><td class="nw">~$60–200</td><td>Low, 1–3 weekends</td></tr>
-            <tr><td><strong>B. Stereogram printer</strong> (H1 → rainbow or reflection H2)</td><td>Walk past a white-light hologram and a 3D animation plays</td><td>Yes</td><td>60–300</td><td class="nw">~$200–500</td><td>Medium, 1–3 months</td></tr>
-            <tr><td>C. One-step hogel printer</td><td>Same as B, white-light, no H2 step</td><td>Yes</td><td>20–50 views per hogel</td><td class="nw">DIY ~$400–900</td><td>High</td></tr>
-            <tr><td>D. Cylindrical multiplex</td><td>360° moving hologram around a clear bulb</td><td>Yes</td><td>~360–1,080</td><td class="nw">~$300–800</td><td>Medium-high, after B</td></tr>
-            <tr><td>E. SLM live holography</td><td>Live holographic video, ~1–2 cm, narrow view</td><td>Yes</td><td>Real time</td><td class="nw">~$1,500–20,000</td><td>High, R&amp;D</td></tr>
-            <tr><td>F. Looking Glass preview</td><td>Glasses-free 3D preview of your frame sets</td><td>No</td><td>Live</td><td class="nw">$199–3,000</td><td>Low</td></tr>
-            <tr><td>G. Pepper's ghost, LED fan, pyramid</td><td>2D video that seems to float</td><td>No</td><td>Live</td><td class="nw">$30–300</td><td>Low</td></tr>
-        </tbody>
-    </table></div>
-    <p class="small">Do A first: it's a weekend on the table you already built, and your first motion is a real hologram of a real object. Then build B. C, D and E are later tracks; F is a preview screen for B, since it takes the same renders.</p>
-
-    <div class="cols" style="margin-top:28px">
-        <div>
-            <h3>A. Record a holo-GIF</h3>
-            <p>Thick emulsions are <strong>Bragg selective</strong>: a hologram recorded at one reference angle mostly goes dark when lit from a different one. So one plate can hold several frames.</p>
-            <ol>
-                <li>Set up the normal H1 layout. Put the reference mirror on a rotation mount with hard stops (a lazy-susan bearing and two pins) for 2–5 repeatable positions, at least <strong>10–15° apart</strong>.</li>
-                <li>For each frame: pose the object (turn a gear, open a hinge, move a part 2–5 mm), move the mirror to the next stop, settle 2+ minutes, expose.</li>
-                <li>Start each frame at about <strong>1/N</strong> of a single-exposure dose (N frames). Later frames often need a little more. Shoot a test strip per frame count.</li>
-                <li>Process as normal. Each frame is dimmer, roughly by 1/N², so 3–4 frames is the bright limit.</li>
-            </ol>
-            <p class="small">Animate small, readable mechanical moves: a gear tooth advancing, a lid opening in three steps, a part exploding outward a few mm a frame. Clamp or glue every posed part; clay creeps.</p>
-        </div>
-        <div class="panel">
-            <h3>Play it back with an Arduino</h3>
-            <ul>
-                <li>One cheap <strong>520 nm diode module per frame</strong> (~$10–30 each), each with a small negative lens to spread it over the plate, mounted at the recorded angles.</li>
-                <li>Playback doesn't need long coherence, so multi-mode diodes are fine. 520 vs 532 nm shifts the image slightly; for a perfect match use the recording laser and a servo-flipped mirror per angle.</li>
-                <li>The Arduino lights the diodes in turn: 4–12 fps reads as a loop, 1–2 fps as a slideshow. Fade between frames with PWM.</li>
-                <li>Keep playback diodes below eye height and terminated: they are Class 3R/3B before the lens.</li>
-            </ul>
-            <p class="small"><strong>No-lights variant:</strong> mask the plate so frame 1 exposes the left third, frame 2 the middle, frame 3 the right. Walking past plays it. It's a three-strip stereogram and a cheap rehearsal for B.</p>
-        </div>
-    </div>
-
-    <div class="gif" id="gifDemo">
-        <div class="gif-head">
-            <h3>See a holo-GIF play</h3>
-            <div class="seg" role="tablist" aria-label="Example animation">
-                <button type="button" role="tab" data-ex="gear" aria-selected="true">Gear advancing</button>
-                <button type="button" role="tab" data-ex="lid" aria-selected="false">Lid opening</button>
-                <button type="button" role="tab" data-ex="explode" aria-selected="false">Exploded view</button>
-            </div>
-        </div>
-        <div class="gif-body">
-            <div class="gif-stage">
-                <svg id="gifSvg" viewBox="0 0 640 400" role="img" aria-label="Simulated playback: four diodes at different angles light the plate in turn, and the hologram shows a different pose for each one"></svg>
-            </div>
-            <div class="gif-side">
-                <div class="gif-read" aria-live="polite"><b id="gifDiode">Diode 1 on</b><span id="gifPose">Pose 1 of 4</span></div>
-                <div class="gif-strip" id="gifStrip"></div>
-                <div class="gif-ctrl">
-                    <button type="button" id="gifPrev" aria-label="Previous frame">‹</button>
-                    <button type="button" id="gifPlay" class="play">Pause</button>
-                    <button type="button" id="gifNext" aria-label="Next frame">›</button>
-                </div>
-                <label class="gif-fps" for="gifFps"><span>Speed</span><input id="gifFps" type="range" min="1" max="12" step="1" value="4"><b id="gifFpsOut">4 fps</b></label>
-                <label class="gif-fade"><input id="gifFade" type="checkbox" checked> Fade between frames (PWM)</label>
-                <p class="gif-note" id="gifNote"></p>
-            </div>
-        </div>
-        <pre class="gif-code"><code>// Arduino: one diode per recorded reference angle
-const int diode[] = {3, 5, 6, 9};          // PWM pins
-const int order[] = {0, 1, 2, 3};          // or {0,1,2,3,2,1} to ping-pong
-void loop() {
-    for (int i = 0; i &lt; 4; i++) {
-        for (int b = 0; b &lt;= 255; b += 5) {  // fade next in, last out
-            analogWrite(diode[order[i]], b);
-            analogWrite(diode[order[(i + 3) % 4]], 255 - b);
-            delay(2);
-        }
-        delay(200);                         // hold: ~4 fps
-    }
-}</code></pre>
-        <p class="small">Simulated playback of a 4-exposure plate. On the real plate each frame is dimmer (about 1/N²), and only the diode at the recorded angle brings its pose back.</p>
-    </div>
-
-    <h3 style="margin-top:36px">B. Build the stereogram printer</h3>
-    <div class="cols">
-        <div>
-            <ol>
-                <li><strong>Frames.</strong> Render N views of an animated scene with the camera stepping along a straight track, or film a turntable. Frame <em>i</em> is camera position <em>i</em> and moment <em>i</em>.</li>
-                <li><strong>H1 slit master.</strong> Show each frame on an LCD lit by the laser through ground glass. A narrow vertical slit in front of the H1 exposes only strip <em>i</em>. Step the slit, show the next frame, repeat.</li>
-                <li><strong>H2 transfer.</strong> Light the H1 with the conjugate reference so it projects every frame back into space, and record a rainbow or reflection H2 there. The H1's strips become viewing windows.</li>
-                <li><strong>View.</strong> Each eye looks through a different window and sees a different frame: stereo depth. Moving sideways scrolls through the frames: the animation.</li>
-            </ol>
-            <pre><code>for i in 0..N-1:
-    show frame i on the LCD
-    move slit to strip i        # stepper
-    wait 5–15 s                 # table stops ringing
-    open shutter for t_exposure # servo</code></pre>
-            <p class="small">The stepper moves only the light slit mask, never the plate, so settling is short. 120 frames at ~10 s a cycle is a 20–30 minute print. Warm the laser 30–60 minutes and keep the room still for the whole run.</p>
-        </div>
-        <div class="panel">
-            <h3>Printer parts, on top of Phase 2</h3>
-            <div class="scroll"><table>
-                <thead><tr><th>Part</th><th class="n">Price</th></tr></thead>
-                <tbody>
-                    <tr><td>5.5–6" 2K <strong>mono</strong> LCD + HDMI board (resin-printer part). No colour filter, so it passes far more laser light</td><td class="n">~$40–120</td></tr>
-                    <tr><td>Ground or 1500-grit sanded glass diffuser</td><td class="n">~$10–30</td></tr>
-                    <tr><td>Object-beam spreading lens</td><td class="n">~$20–60</td></tr>
-                    <tr><td>Slit mask: two razor blades, 1–3 mm gap, 1–3 mm off the plate, never touching</td><td class="n">~$5</td></tr>
-                    <tr><td>NEMA 17 stepper, T8 lead screw, 300 mm rail, on its own post</td><td class="n">~$40–80</td></tr>
-                    <tr><td>Arduino + A4988/TMC2209 driver + the servo shutter</td><td class="n">~$20–30</td></tr>
-                    <tr><td>VRP-M 180×240 mm or Bayfol HX for the H1</td><td class="n">see Parts</td></tr>
-                    <tr><td><strong>Extra total</strong> (+$100–200 for a longer H2 table)</td><td class="n"><strong>~$150–350</strong></td></tr>
-                </tbody>
-            </table></div>
-            <p class="small">Rotate the laser's polarization to match the LCD's rear polarizer.</p>
-        </div>
-    </div>
-
-    <div class="cols" style="margin-top:28px">
-        <div>
-            <h3>Match the geometry</h3>
-            <p>Use the same viewing angle on the camera side and the printer side, or depth comes out squashed or stretched:</p>
-            <p><code>camera track ÷ camera distance to the zero-parallax plane = slit travel ÷ LCD-to-H1 distance</code></p>
-            <p><strong>Worked example:</strong> 240 mm strip region, 2 mm slit pitch, H1 300 mm from the diffuser gives <strong>120 frames</strong> and a <strong>~44°</strong> view. In Blender: camera 3.0 m from the zero-parallax plane on a 2.4 m track, 120 frames.</p>
-            <p><strong>Depth budget:</strong> white-light H2s blur away from the plate. Keep the subject within about ±3–5 cm of the zero-parallax plane on a 4×5 or 8×10, with the hero motion right on it.</p>
-            <p class="small">Build order: 30 frames of a still turntable object, then the same at 120 frames, then a 120-frame loop, then a rainbow H2, then reflection once the table is longer.</p>
-        </div>
-        <div class="panel">
-            <h3>Designing animation for it</h3>
-            <ol>
-                <li><strong>Each eye sees a different moment.</strong> With 65 mm between eyes and a 2 mm pitch, the eyes are ~32 frames apart. Over any 30 frames, a moving part should move less than its own thickness. Slow, eased moves with holds between.</li>
-                <li><strong>Loop length is plate width.</strong> 120 frames over 240 mm is one walk-past. Plan in ~30-frame beats. Ping-pong loops feel natural because viewers walk back.</li>
-                <li><strong>Parallel cameras with lens shift</strong>, never toe-in: camera moves along X, looks straight ahead, and shift X keeps the zero-parallax plane centred.</li>
-                <li><strong>Render for exposure.</strong> Monochrome luminance, black background, no depth of field, distortion or vignette. Motion blur is fine. Calibrate the LCD's gamma with a grey-ramp print.</li>
-                <li><strong>Turntable video works too.</strong> One locked-off rotation over 120 frames is a 120-frame stereogram; move something while it turns and you get motion as well.</li>
-            </ol>
-        </div>
-    </div>
-
-    <h3 style="margin-top:36px">The frame pipeline</h3>
-    <div class="scroll"><pre><code>Blender / Cinema 4D / After Effects 3D camera
-  │  straight track, parallel + lens shift, keyed with the animation
-  ▼
-N frames, PNG, black background      (or: ffmpeg -i turntable.mp4 frames/%04d.png, or a GIF)
-  ├─ stereogram_frames.py quilt  → Looking Glass quilt / contact sheet to preview depth and motion
-  ├─ stereogram_frames.py slit   → exposure frames + manifest for the B printer
-  └─ stereogram_frames.py hogel  → per-hogel direction images for the C printer
-  ▼
-run_print.py  → shows each exposure on the LCD and drives the slit and shutter over USB</code></pre></div>
-    <p class="small">The scripts (Blender camera rig, frame prep, Arduino sketch and print runner) live in the <code>tools/</code> folder of the <a href="https://github.com/BartonDesigns/holography">holography repo</a>.</p>
-
-    <div class="cols" style="margin-top:28px">
-        <div>
-            <h3>C, D and E: later tracks</h3>
-            <p><strong>C. One-step hogel printer.</strong> Each ~0.5–1 mm square of the final plate is exposed directly as a reflection hologram holding the directions of light leaving that point. White light straight off the printer, but it needs an X-Y stage and thousands of exposures. LitiHolo's 3DHP desktop printer does this commercially (Full Pro Pack listed at $5,449.99, Dec 2026). Build B first.</p>
-            <p><strong>D. Cylindrical multiplex.</strong> Lloyd Cross's 1970s "integral" holograms: each movie frame squeezed by a cylindrical lens into a ~1 mm strip, curled around a clear filament bulb whose vertical filament acts as the slit. ~3 frames per degree, ~1,080 for a full turn. The most spectacular result here; do it once B is reliable.</p>
-        </div>
-        <div class="panel">
-            <h3>E. Live holography on an SLM</h3>
-            <ul>
-                <li><strong>Viewing angle</strong> is about wavelength ÷ pixel pitch: ~4° at 8 µm, ~8° at 3.7 µm. One eye at a time, or through a lens.</li>
-                <li><strong>Image size</strong> is about the chip's size, 1–2 cm.</li>
-                <li><strong>Hardware:</strong> a hacked LCoS projector (~$100–300, binary phase at best), a used research SLM (~$1,000–5,000), or new (~€10,000–20,000).</li>
-                <li><strong>Pipeline:</strong> Blender RGB + depth → 8–32 depth layers → layer-based CGH per frame → played full-screen on the SLM at 60 Hz, monochrome at 532 nm.</li>
-            </ul>
-            <p class="small">A research track once film work is solid and a used SLM turns up. Not the way to a first animation.</p>
-        </div>
-    </div>
-
-    <h3 style="margin-top:36px">After the first H1</h3>
-    <div class="cols">
-        <p><strong>H2 transfer:</strong> light the H1 from the other side so it projects a real image, put new film where that image forms, and add a fresh reference beam. Mask the H1 to a slit for a rainbow hologram that plays in white light, or bring the reference in from behind for a reflection hologram.</p>
-        <p><strong>Denisyuk reflection:</strong> spread the laser straight through the film onto an object right behind it. No splitter, very forgiving, white-light viewable. A good Phase 1 warm-up and a nice gift.</p>
+        <ul>
+            <li>50–100 mW lasers are <b>Class 3B</b>. A direct or mirrored beam damages eyes faster than you can blink.</li>
+            <li>Wear wavelength-rated glasses (OD5+ at 100 mW) that cover <b>every</b> laser on the table, or keep the others shuttered.</li>
+            <li>Keep beams below eye level, terminate every stray beam on matte black, take off rings and watches.</li>
+            <li>The printer runs unattended with a beam on. Close the enclosure and lock the room.</li>
+        </ul>
+        <ul>
+            <li><b>Potassium dichromate</b> (JD-2 bleach) is toxic and a carcinogen. Gloves, goggles, apron; collect it for hazardous-waste disposal.</li>
+            <li><b>Catechol</b> developer and <b>TEA</b> are skin and eye hazards. Same protection.</li>
+            <li>Read every SDS. Label every bottle. Keep chemicals away from food, kids and pets.</li>
+        </ul>
     </div>
 </div></section>
 
 <footer>
     <div class="wrap">
-        <span>A build log by <a href="https://designerjosh.com/">Josh Barton</a>. Prices checked 6 Dec 2026.</span>
-        <span>Full notes and sources: <a href="https://github.com/BartonDesigns/holography">github.com/BartonDesigns/holography</a></span>
+        <span>A build log by <a href="https://designerjosh.com/">Josh Barton</a>. Prices checked Dec 2026.</span>
+        <span>Full notes, tools and sources: <a href="https://github.com/BartonDesigns/holography">github.com/BartonDesigns/holography</a></span>
     </div>
 </footer>
 
 <script>
 {
+    // Mobile section menu
+    const bar = document.querySelector('.bar');
+    const btn = document.querySelector('.menu-btn');
+    const menu = document.getElementById('menu');
+    const setBarH = () => document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    const setOpen = open => {
+        btn.setAttribute('aria-expanded', String(open));
+        menu.hidden = !open;
+        if (open) { setBarH(); menu.querySelector('a').focus(); }
+    };
+    btn.addEventListener('click', () => setOpen(menu.hidden));
+    menu.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+    });
+    document.addEventListener('click', e => {
+        if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+    });
+    window.addEventListener('resize', () => { setBarH(); if (!menu.hidden && getComputedStyle(btn).display === 'none') setOpen(false); });
+    setBarH();
+
+    // Mark the section in view in both navs
+    const links = [...document.querySelectorAll('.bar nav a, .menu a')];
+    const targets = [...new Set(links.map(a => a.getAttribute('href')))].map(h => document.querySelector(h)).filter(Boolean);
+    const spy = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+            if (!en.isIntersecting) return;
+            const id = '#' + en.target.id;
+            links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === id)));
+        });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    targets.forEach(t => spy.observe(t));
+}
+{
+    // Denisyuk checklist, saved in this browser
     const stages = [
         ['Prep, lights on', [
-            'Laser on 30–60 minutes before exposing.',
-            'Object glued to a heavy base buried in the sand. Dull any hot spots.',
-            'Both glass sheets for the film sandwich cleaned.',
-            'Reference beam reaches the film centre at 35–45°. Angle written down.',
-            'Object beam lights the part the way you want to see it. Object 10–30 cm from the film.',
-            'Path lengths matched with string, under 5 cm apart.',
-            'White card in the film position: the reference covers it evenly.',
-            'Beam ratio measured at the card: reference to object between 3:1 and 8:1.',
-            'Total power at the film measured and exposure time worked out above.',
-            'Stray light blocked with black card. Only the two beams reach the film.'
+            'Laser on 30–60 minutes. Table settled, enclosure closed.',
+            'Beam at about 45° from above, spatial filter clean, spot even across the plate position (check on a white card).',
+            'Object glued to a heavy block, within 15 mm of the plate position.',
+            'Power at the plate measured, exposure worked out, bracket planned.',
+            'Stray reflections blocked. Laser glasses on while aligning.'
         ]],
-        ['Expose, dark and safelight', [
-            'Shutter closed. Room lights off, safelight on (green for red film, red for green film).',
-            'Film loaded between the glass, emulsion facing the object.',
-            'Off the table and still. Settled 2–5 minutes.',
-            'Shutter opened for the exposure time, then closed. First run: a 0.5×, 1×, 2×, 4× bracket strip.'
+        ['Expose, safelight only', [
+            'Shutter closed, room dark, safelight on (opposite colour to the plate).',
+            'Plate in the holder, emulsion toward the object.',
+            'Off the table and still for 2–5 minutes. Expose.'
         ]],
-        ['Process', [
-            'Developer mixed fresh from A and B. About 2 minutes, agitating, until nearly black.',
-            'Rinsed in distilled water.',
-            'Bleached until completely clear, plus 10 seconds.',
-            'Rinsed again. Wetting agent, then dried standing on edge.'
-        ]],
-        ['View', [
-            'Hologram back in the holder in the same orientation.',
-            'Object removed and object beam blocked.',
-            'Lit with only the reference beam, at the original angle and wavelength.',
-            'Looking through the film: the part floats behind it with full parallax.'
+        ['Process and finish', [
+            'Develop, bleach and dry with your chosen process (shrinking or non-shrinking).',
+            'Viewed under one point light from the recording angle: image behind the surface, sharp, no haze.',
+            'Sealed, backed with matte black, mounted flat.'
         ]]
     ];
-    const KEY = 'holo-h1-steps';
+    const KEY = 'holo-denisyuk-steps';
     let done = {};
     try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_e) { done = {}; }
     const list = document.getElementById('pList');
@@ -883,11 +927,11 @@ run_print.py  → shows each exposure on the LCD and drives the slit and shutter
         const id = 's' + si + '-' + ti;
         return '<li><label><input type="checkbox" id="' + id + '"' + (done[id] ? ' checked' : '') + '><span>' + t + '</span></label></li>';
     }).join('') + '</ol></div>').join('');
-    const bar = document.getElementById('pBar');
+    const meter = document.getElementById('pBar');
     const txt = document.getElementById('pTxt');
     const showProgress = () => {
         const n = Object.keys(done).filter(k => done[k]).length;
-        bar.style.width = (100 * n / total) + '%';
+        meter.style.width = (100 * n / total) + '%';
         txt.textContent = n + ' of ' + total + ' done';
     };
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (_e) { /* storage unavailable: ticks last for this visit only */ } };
@@ -904,193 +948,167 @@ run_print.py  → shows each exposure on the LCD and drives the slit and shutter
         showProgress();
     });
     showProgress();
-
-    const film = document.getElementById('cFilm');
-    const sensF = document.getElementById('cSensF');
-    const sens = document.getElementById('cSens');
-    const size = document.getElementById('cSize');
-    const pow = document.getElementById('cPow');
-    const out = document.getElementById('cOut');
-    const sum = document.getElementById('cSum');
-    const brk = document.getElementById('cBrk');
-    const fmt = s => s < 10 ? s.toFixed(1) + ' s' : s < 120 ? Math.round(s) + ' s' : (s / 60).toFixed(1) + ' min';
+}
+{
+    // Print planner
+    const ids = ['qW', 'qH', 'qP', 'qV', 'qL', 'qF', 'qD', 'qM', 'qS', 'qC'];
+    const el = Object.fromEntries(ids.map(i => [i, document.getElementById(i)]));
+    const defaults = Object.fromEntries(ids.map(i => [i, el[i].value]));
+    const out = document.getElementById('qOut');
+    const sum = document.getElementById('qSum');
+    const outs = document.getElementById('qOuts');
+    const flag = document.getElementById('qFlag');
+    const MOVE_S = 0.2; // stage travel for one small step
+    const deg = r => r * 180 / Math.PI;
+    const fmtT = s => s < 60 ? Math.round(s) + ' s' : s < 3600 ? (s / 60).toFixed(1) + ' min' : (s / 3600).toFixed(1) + ' h';
+    const fmtE = s => s < 1 ? Math.round(s * 1000) + ' ms' : s.toFixed(1) + ' s';
     const calc = () => {
-        sensF.hidden = film.value !== 'custom';
-        const e = film.value === 'custom' ? parseFloat(sens.value) : parseFloat(film.value);
-        const area = parseFloat(size.value);
-        const mw = parseFloat(pow.value);
-        if (!(e > 0) || !(area > 0) || !(mw > 0)) {
+        const v = Object.fromEntries(ids.map(i => [i, parseFloat(el[i].value)]));
+        if (ids.some(i => !(v[i] > 0) && i !== 'qS') || !(v.qS >= 0)) {
             out.textContent = '–';
-            sum.textContent = 'Enter a sensitivity and a power above zero.';
-            brk.innerHTML = '';
+            sum.textContent = 'Enter values above zero.';
+            outs.innerHTML = '';
+            flag.textContent = '';
             return;
         }
-        const irr = mw * 1000 / area;
-        const t = e / irr;
-        out.textContent = fmt(t);
-        sum.innerHTML = '<b>' + e + ' µJ/cm²</b> ÷ <b>' + irr.toFixed(1) + ' µW/cm²</b> (' + mw + ' mW over ' + area + ' cm²)';
-        brk.innerHTML = [0.5, 1, 2, 4].map(m => '<div><b>' + fmt(t * m) + '</b><span>' + m + '×</span></div>').join('');
+        const hogels = Math.ceil(v.qW / v.qP);
+        const angle = deg(2 * Math.atan(v.qL / (2 * v.qF)));
+        const perView = angle / v.qV;
+        const eyes = deg(2 * Math.atan(32.5 / 300)) / perView;
+        const area = (v.qP / 10) * (v.qH / 10);
+        const exp = v.qD * area / v.qM;
+        const total = v.qC * hogels * (v.qS + exp + MOVE_S);
+        out.textContent = fmtT(total);
+        sum.innerHTML = '<b>' + v.qC + '</b> pass' + (v.qC > 1 ? 'es' : '') + ' × <b>' + hogels + '</b> hogels × (' + v.qS + ' s settle + ' + fmtE(exp) + ' exposure + move)';
+        outs.innerHTML = [
+            [hogels, 'hogels'],
+            [angle.toFixed(0) + '°', 'viewing angle'],
+            [perView.toFixed(2) + '°', 'per view'],
+            ['~' + Math.round(eyes), 'views between eyes at 30 cm'],
+            [fmtE(exp), 'exposure per hogel'],
+            [(v.qW / 10 * v.qH / 10).toFixed(1) + ' cm²', 'plate area']
+        ].map(o => '<div><b>' + o[0] + '</b><span>' + o[1] + '</span></div>').join('');
+        const notes = [];
+        if (v.qP > 0.6) notes.push('Pitch above 0.6 mm: the strips may show at hand-held distance.');
+        if (exp < 0.03) notes.push('Exposure under 30 ms: lower the power so the shutter timing stays accurate.');
+        if (angle > 60) notes.push('Wide angle: expect lens aberrations at the edges; use a better lens.');
+        if (eyes > 45) notes.push('Your eyes span many views: keep motion slow or it will look doubled.');
+        flag.textContent = notes.join(' ');
     };
-    [film, sens, size, pow].forEach(el => el.addEventListener('input', calc));
-    document.getElementById('cReset').addEventListener('click', () => {
-        film.value = '75'; size.value = '516'; pow.value = '15'; sens.value = '75';
-        calc();
-    });
+    ids.forEach(i => el[i].addEventListener('input', calc));
+    document.getElementById('qReset').addEventListener('click', () => { ids.forEach(i => { el[i].value = defaults[i]; }); calc(); });
     calc();
 }
-</script>
-<script>
 {
-    const root = document.getElementById('gifDemo');
-    const svg = document.getElementById('gifSvg');
-    const strip = document.getElementById('gifStrip');
-    const playBtn = document.getElementById('gifPlay');
-    const fps = document.getElementById('gifFps');
-    const fpsOut = document.getElementById('gifFpsOut');
-    const fade = document.getElementById('gifFade');
-    const outDiode = document.getElementById('gifDiode');
-    const outPose = document.getElementById('gifPose');
-    const note = document.getElementById('gifNote');
-    const G = '#39e46a';
-    const N = 4;
+    // Tilt demo: a simulated reflection hologram. Tilt picks the view; each view is the next frame.
+    const svg = document.getElementById('tSvg');
+    const range = document.getElementById('tRange');
+    const outA = document.getElementById('tOut');
+    const outV = document.getElementById('tView');
+    const play = document.getElementById('tPlay');
+    const segBtns = [...document.querySelectorAll('.demo .seg button[data-c]')];
+    const VIEWS = 120, HALF = 24.5, PXMM = 4.4;
+    const plate = { x: 210, y: 45, w: 220, h: 330 };
+    const cx = plate.x + plate.w / 2, cy = plate.y + 150;
+    const palettes = {
+        g:   { gear: '#3fdc72', hub: '#1c6a36', band: '#2fae55', type: '#a6f5bf', stripe: '#174d29', glow: '#39e46a' },
+        rg:  { gear: '#e7b93a', hub: '#8d6a16', band: '#9aa83a', type: '#ff4d3d', stripe: '#4f5a1b', glow: '#e7b93a' },
+        rgb: { gear: '#e9edf2', hub: '#6b7c93', band: '#3c7fd6', type: '#ff4d3d', stripe: '#1d3f73', glow: '#cfe3ff' }
+    };
+    let mode = 'rg';
+    let angle = 0;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let playing = !reduce;
+    let t0 = null;
 
-    // gear outline: 12 teeth, so one tooth pitch is 30 degrees
-    const gearPath = (cx, cy, rOut, rIn, teeth) => {
+    const gearPath = (x, y, ro, ri, n) => {
         let d = '';
-        const step = Math.PI * 2 / teeth;
-        for (let i = 0; i < teeth; i++) {
-            const a = i * step;
-            const pts = [[a, rIn], [a + step * 0.15, rOut], [a + step * 0.45, rOut], [a + step * 0.6, rIn]];
-            pts.forEach((p, j) => { d += (i === 0 && j === 0 ? 'M' : 'L') + (cx + Math.cos(p[0]) * p[1]).toFixed(1) + ',' + (cy + Math.sin(p[0]) * p[1]).toFixed(1); });
+        for (let k = 0; k < n * 2; k++) {
+            const r = k % 2 ? ri : ro;
+            const a0 = (k / (n * 2)) * Math.PI * 2 - 0.12, a1 = ((k + 1) / (n * 2)) * Math.PI * 2 + 0.12 - 0.24;
+            d += (k ? 'L' : 'M') + (x + Math.cos(a0) * r).toFixed(1) + ',' + (y + Math.sin(a0) * r).toFixed(1);
+            d += 'L' + (x + Math.cos(a1) * r).toFixed(1) + ',' + (y + Math.sin(a1) * r).toFixed(1);
         }
         return d + 'Z';
     };
-    const line = 'fill="none" stroke="' + G + '" stroke-width="2.5" stroke-linejoin="round"';
-    const halo = 'fill="none" stroke="' + G + '" stroke-opacity="0.25" stroke-width="7" stroke-linejoin="round"';
-    const twice = d => '<path d="' + d + '" ' + halo + '/><path d="' + d + '" ' + line + '/>';
-    const rect = (x, y, w, h) => 'M' + x + ',' + y + 'h' + w + 'v' + h + 'h' + (-w) + 'Z';
-    const housing = (cx, cy) => twice(rect(cx - 70, cy - 70, 140, 140)) + [[-52, -52], [52, -52], [-52, 52], [52, 52]].map(p => '<circle cx="' + (cx + p[0]) + '" cy="' + (cy + p[1]) + '" r="6" ' + line + '/>').join('');
 
-    const examples = {
-        gear: {
-            order: [0, 1, 2, 3],
-            note: 'Four exposures, the gear turned 7.5° between each. Four steps make one tooth, so the loop runs forever without a jump.',
-            draw: (i, cx, cy) => housing(cx, cy) + '<g transform="rotate(' + (i * 7.5) + ' ' + cx + ' ' + cy + ')">' + twice(gearPath(cx, cy, 50, 40, 12)) + '<circle cx="' + cx + '" cy="' + cy + '" r="14" ' + line + '/><path d="M' + cx + ',' + (cy - 14) + 'v-22" ' + line + '/></g>'
-        },
-        lid: {
-            order: [0, 1, 2, 3, 2, 1],
-            note: 'Four exposures, the lid propped 0°, 25°, 50° and 75°. Played as a ping-pong (1-2-3-4-3-2) so it opens and closes.',
-            draw: (i, cx, cy0) => {
-                const cy = cy0 + 40;
-                const a = i * 25;
-                const hx = cx - 70, hy = cy - 40;
-                const rad = a * Math.PI / 180;
-                const ex = hx + Math.cos(rad) * 140, ey = hy - Math.sin(rad) * 140;
-                const tx = Math.sin(rad) * 14, ty = Math.cos(rad) * 14;
-                const lid = 'M' + hx + ',' + hy + 'L' + ex.toFixed(1) + ',' + ey.toFixed(1) + 'L' + (ex - tx).toFixed(1) + ',' + (ey - ty).toFixed(1) + 'L' + (hx - tx).toFixed(1) + ',' + (hy - ty).toFixed(1) + 'Z';
-                return twice(rect(cx - 70, cy - 40, 140, 100)) + twice(gearPath(cx, cy + 10, 30, 23, 10)) + twice(lid) + '<circle cx="' + hx + '" cy="' + hy + '" r="5" ' + line + '/>';
-            }
-        },
-        explode: {
-            order: [0, 1, 2, 3, 2, 1],
-            note: 'Four exposures, the cover and bolts slid out a few mm more each time. Ping-pong playback assembles and explodes it.',
-            draw: (i, cx, cy) => {
-                const o = i * 14;
-                const bolts = [[-52, -52], [52, -52], [-52, 52], [52, 52]].map(p => {
-                    const bx = cx + p[0] * (1 + i * 0.28), by = cy + p[1] * (1 + i * 0.28) - o;
-                    return '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="6" ' + line + '/>';
-                }).join('');
-                return twice(rect(cx - 70, cy - 70 + o, 140, 140)) + twice(gearPath(cx, cy + o, 40, 32, 12)) + twice(rect(cx - 62, cy - 62 - o * 1.6, 124, 18)) + bolts;
-            }
-        }
+    // static scaffolding: lamp, plate body, hogel texture
+    svg.innerHTML = '<defs>' +
+        '<pattern id="hog" width="1.76" height="10" patternUnits="userSpaceOnUse"><rect width="0.5" height="10" fill="#fff" opacity="0.07"/></pattern>' +
+        '<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dfdb"/><stop offset="0.5" stop-color="#7e8783"/><stop offset="1" stop-color="#c7cdca"/></linearGradient>' +
+        '<clipPath id="win"><rect x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="6"/></clipPath>' +
+        '</defs>' +
+        '<rect width="640" height="420" fill="#050806"/>' +
+        '<circle cx="560" cy="36" r="10" fill="#fde68a"/><text x="560" y="66" fill="#a3aba5" font-family="Archivo, sans-serif" font-size="12" text-anchor="middle">lamp</text>' +
+        '<rect x="' + (plate.x - 14) + '" y="' + (plate.y - 14) + '" width="' + (plate.w + 28) + '" height="' + (plate.h + 28) + '" rx="14" fill="url(#body)"/>' +
+        '<rect x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="6" fill="#06090a"/>' +
+        '<g id="img" clip-path="url(#win)"></g>' +
+        '<rect x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="6" fill="url(#hog)" pointer-events="none"/>';
+    const img = svg.querySelector('#img');
+    const note = document.getElementById('tNote');
+
+    const draw = () => {
+        const p = palettes[mode];
+        const inCone = Math.abs(angle) <= HALF;
+        const view = Math.round((Math.max(-HALF, Math.min(HALF, angle)) + HALF) / (2 * HALF) * (VIEWS - 1));
+        const shift = mm => (-mm * Math.tan(angle * Math.PI / 180) * PXMM).toFixed(1); // deeper = slides more
+        const fade = Math.max(0, Math.min(1, 1 - (Math.abs(angle) - 18) / 9));
+        const rot = view * 3; // one full turn over 120 views
+        let s = '<g opacity="' + fade.toFixed(2) + '" style="filter:hue-rotate(' + (Math.abs(angle) * 1.1).toFixed(1) + 'deg)">';
+        // far stripes, 15 mm deep
+        s += '<g transform="translate(' + shift(-15) + ' 0)">';
+        for (let k = -3; k < 8; k++) s += '<rect x="' + (plate.x + k * 34) + '" y="' + plate.y + '" width="14" height="' + plate.h + '" fill="' + p.stripe + '" opacity="0.7"/>';
+        s += '</g>';
+        // gear, 8 mm deep, turning with the view
+        s += '<g transform="translate(' + shift(-8) + ' 0)"><g transform="rotate(' + rot + ' ' + cx + ' ' + cy + ')">' +
+            '<path d="' + gearPath(cx, cy, 78, 64, 14) + '" fill="' + p.gear + '"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="40" fill="' + p.hub + '"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="#06090a"/>' +
+            [0, 1, 2, 3, 4].map(k => { const a = k * 72 * Math.PI / 180; return '<circle cx="' + (cx + Math.cos(a) * 27).toFixed(1) + '" cy="' + (cy + Math.sin(a) * 27).toFixed(1) + '" r="5" fill="#06090a"/>'; }).join('') +
+            '</g></g>';
+        // label band at the surface: does not move
+        s += '<rect x="' + plate.x + '" y="' + (plate.y + 262) + '" width="' + plate.w + '" height="46" fill="' + p.band + '"/>' +
+            '<text x="' + cx + '" y="' + (plate.y + 295) + '" fill="' + p.type + '" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="26" text-anchor="middle" letter-spacing="2">HOLO</text>';
+        s += '</g>';
+        img.innerHTML = s;
+        outA.textContent = (angle >= 0 ? '+' : '') + angle.toFixed(1) + '°';
+        outV.textContent = inCone ? String(view + 1) : '–';
+        note.textContent = inCone ? 'View ' + (view + 1) + ' = frame ' + (view + 1) + '. Gear 8 mm deep, stripes 15 mm, label at the surface.' : 'Outside the viewing cone: the reflection hologram goes dark.';
     };
 
-    // the rig: four diodes along an arc below the plate, each at its own reference angle
-    const plate = { x: 300, y: 50, w: 300, h: 300 };
-    const pc = { x: plate.x + plate.w / 2, y: plate.y + plate.h / 2 };
-    const diodes = [[130, 70], [80, 160], [80, 250], [130, 340]].map(p => ({ x: p[0], y: p[1] }));
-
-    let ex = 'gear';
-    let step = 0;
-    let timer = null;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let playing = !reduce;
-
-    const build = () => {
-        const e = examples[ex];
-        let s = '<defs><linearGradient id="plateG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16251b"/><stop offset="1" stop-color="#0b120d"/></linearGradient></defs>';
-        s += diodes.map((d, k) => '<polygon class="cone" data-k="' + k + '" points="' + d.x.toFixed(1) + ',' + d.y.toFixed(1) + ' ' + plate.x + ',' + plate.y + ' ' + plate.x + ',' + (plate.y + plate.h) + ' ' + (plate.x + plate.w) + ',' + (plate.y + plate.h) + '" fill="' + G + '" opacity="0"/>').join('');
-        s += '<rect x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="4" fill="url(#plateG)" fill-opacity="0.82" stroke="#3b4a40"/>';
-        s += '<rect x="' + (plate.x + 8) + '" y="' + (plate.y + 8) + '" width="' + (plate.w - 16) + '" height="' + (plate.h - 16) + '" fill="none" stroke="#24302a" stroke-dasharray="3 6"/>';
-        s += '<rect id="gifGlow" x="' + plate.x + '" y="' + plate.y + '" width="' + plate.w + '" height="' + plate.h + '" rx="4" fill="' + G + '" opacity="0.06"/>';
-        for (let i = 0; i < N; i++) s += '<g class="pose" data-i="' + i + '" opacity="0"><g transform="translate(' + pc.x + ' ' + pc.y + ') scale(0.8) translate(' + (-pc.x) + ' ' + (-pc.y) + ')">' + e.draw(i, pc.x, pc.y) + '</g></g>';
-        s += diodes.map((d, k) => '<g class="diode" data-k="' + k + '"><circle cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="15" fill="#1d2420" stroke="#4a564f" stroke-width="2"/><text x="' + d.x.toFixed(1) + '" y="' + (d.y + 7).toFixed(1) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="20" fill="#a3aba5">' + (k + 1) + '</text></g>').join('');
-        s += '<text x="' + (plate.x + plate.w) + '" y="' + (plate.y + plate.h + 32) + '" text-anchor="end" font-family="Archivo, sans-serif" font-size="20" fill="#7f8a84">Exposed plate</text><text x="80" y="390" font-family="Archivo, sans-serif" font-size="20" fill="#7f8a84">Diodes at the recorded angles</text>';
-        svg.innerHTML = s;
-        strip.innerHTML = [0, 1, 2, 3].map(i => '<button type="button" data-i="' + i + '" aria-label="Show pose ' + (i + 1) + '"><svg viewBox="60 20 380 380" aria-hidden="true">' + e.draw(i, 250, 210) + '</svg><span>D' + (i + 1) + '</span></button>').join('');
-        note.textContent = e.note;
-        root.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ex === ex)));
-        step = 0;
-        show();
+    const setAngle = a => { angle = Math.max(-35, Math.min(35, a)); range.value = angle.toFixed(1); draw(); };
+    const stop = () => { playing = false; play.textContent = 'Play'; };
+    const loop = ts => {
+        if (!playing) return;
+        if (t0 === null) t0 = ts - Math.asin(Math.max(-1, Math.min(1, angle / 30))) / (Math.PI * 2 / 6000);
+        setAngle(30 * Math.sin((ts - t0) * Math.PI * 2 / 6000));
+        requestAnimationFrame(loop);
     };
-
-    const show = () => {
-        const e = examples[ex];
-        const i = e.order[step % e.order.length];
-        const per = 1 / Number(fps.value);
-        root.style.setProperty('--fade', fade.checked ? Math.min(0.45, per * 0.6).toFixed(2) + 's' : '0s');
-        svg.querySelectorAll('.pose').forEach(g => { g.setAttribute('opacity', g.dataset.i === String(i) ? '1' : '0'); });
-        svg.querySelectorAll('.cone').forEach(c => { c.setAttribute('opacity', c.dataset.k === String(i) ? '0.16' : '0'); });
-        svg.querySelectorAll('.diode').forEach(d => {
-            const on = d.dataset.k === String(i);
-            d.querySelector('circle').setAttribute('fill', on ? G : '#1d2420');
-            d.querySelector('circle').setAttribute('stroke', on ? '#d9ffe4' : '#4a564f');
-            d.querySelector('text').setAttribute('fill', on ? '#04130a' : '#a3aba5');
-        });
-        strip.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.i === String(i))));
-        outDiode.textContent = 'Diode ' + (i + 1) + ' on';
-        outPose.textContent = 'Pose ' + (i + 1) + ' of ' + N + (e.order.length > N ? ' · ping-pong' : ' · loop');
-    };
-
-    const schedule = () => {
-        clearInterval(timer);
-        timer = null;
-        if (playing) timer = setInterval(() => { step = (step + 1) % examples[ex].order.length; show(); }, 1000 / Number(fps.value));
-        playBtn.textContent = playing ? 'Pause' : 'Play';
-    };
-
-    root.querySelector('.seg').addEventListener('click', ev => {
-        const b = ev.target.closest('button');
-        if (!b) return;
-        ex = b.dataset.ex;
-        build();
-        schedule();
+    play.addEventListener('click', () => {
+        playing = !playing;
+        play.textContent = playing ? 'Pause' : 'Play';
+        if (playing) { t0 = null; requestAnimationFrame(loop); }
     });
-    strip.addEventListener('click', ev => {
-        const b = ev.target.closest('button');
-        if (!b) return;
-        playing = false;
-        step = examples[ex].order.indexOf(Number(b.dataset.i));
-        show();
-        schedule();
+    range.min = -35; range.max = 35;
+    range.addEventListener('input', () => { stop(); angle = parseFloat(range.value); draw(); });
+    segBtns.forEach(b => b.addEventListener('click', () => {
+        mode = b.dataset.c;
+        segBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        draw();
+    }));
+    let drag = null;
+    svg.addEventListener('pointerdown', e => { drag = { x: e.clientX, a: angle }; stop(); svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const k = 70 / svg.getBoundingClientRect().width; // full width = 70° of tilt
+        setAngle(drag.a + (e.clientX - drag.x) * k);
     });
-    playBtn.addEventListener('click', () => { playing = !playing; schedule(); });
-    document.getElementById('gifPrev').addEventListener('click', () => { playing = false; const n = examples[ex].order.length; step = (step + n - 1) % n; show(); schedule(); });
-    document.getElementById('gifNext').addEventListener('click', () => { playing = false; step = (step + 1) % examples[ex].order.length; show(); schedule(); });
-    fps.addEventListener('input', () => { fpsOut.textContent = fps.value + ' fps'; show(); schedule(); });
-    fade.addEventListener('change', show);
-
-    // only run the timer while the demo is on screen
-    const io = new IntersectionObserver(entries => {
-        entries.forEach(en => {
-            if (en.isIntersecting) schedule();
-            else { clearInterval(timer); timer = null; }
-        });
-    });
-    io.observe(root);
-
-    build();
-    schedule();
+    const end = () => { drag = null; };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+    if (!playing) play.textContent = 'Play';
+    draw();
+    if (playing) requestAnimationFrame(loop);
 }
 </script>
 </body>
