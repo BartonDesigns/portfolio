@@ -101,7 +101,7 @@ grouping does not change blending, order, source resolution, or the exported
 picture. Use its visibility control to audition a whole set of layers, or
 ungroup to return to the flat list.
 
-Select a paint layer and open **Strokes** to inspect the marks that made it.
+Select a paint layer and choose **Select a stroke**. On phones, the artwork gets the room: tap a mark directly, zoom in for precision and drag to pan when zoomed. Choose **Edit stroke** after picking, or **Browse all strokes** to select by number.
 Browse or pick a mark on the canvas, then edit its tip, color, size, flow or
 grain, reorder it, or hide it. Undo works on these changes. Studio retains each mark’s coordinates, pressure and brush settings instead of
 baking them into the photo. Groups do not create Photoshop Smart Objects, and

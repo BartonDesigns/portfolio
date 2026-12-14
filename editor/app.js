@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-20261214-strokes';
+import { photo } from './photo.js?v=studio-20261214-stroke-pick';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-20261214-strokes';
 import { vector } from './vector.js?v=studio-20261213-forge';
 import { video } from './video.js?v=studio-20261213-forge';
