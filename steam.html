@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steam Collar | A low-water steam attachment for the shower, by Josh Barton</title>
+<meta name="description" content="Steam Collar: a showerhead attachment that keeps a shower warm and steamy on about 0.01 gallons of water a minute, so you can turn the water off and stay warm. Concept, designs and build plan.">
+<meta property="og:title" content="Steam Collar: keep the warmth, turn off the water">
+<meta property="og:description" content="A low-water steam attachment for the shower. Watch it run, see the parts, and read the build plan.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a home product concept from a designer who builds things: warm, specific, every number either sourced or labeled as an estimate.
+IDEA: the shower wall is the page. Porcelain tile grounds, steam that rises and fills, water you can switch off.
+PICTURE: a cutaway of the shower running live, with mode buttons and a water meter that ticks while you watch.
+COLOUR and TYPE: porcelain and slate grounds, Josh's blue for water, copper for heat and steam; IBM Plex Mono headlines (site standard), Archivo body.
+LAYOUT: slim site bar, title with key figures, live cutaway, the insight, three concepts, the exploded head, the system, the numbers, plan, safety, parts, sources.
+*/
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3f1ec, #111417);
+    --bg2: light-dark(#e8e5de, #0b0d10);
+    --card: light-dark(#ffffff, #1a1e22);
+    --ink: light-dark(#14161a, #ebe8e2);
+    --mute: light-dark(#54585d, #a3a8ad);
+    --line: light-dark(#d3cfc6, #2c3136);
+    --blue: #1971A5;
+    --blue-ink: light-dark(#12557D, #6cb6e3);
+    --copper: #c2703d;
+    --copper-ink: light-dark(#8f4c1c, #eaa06f);
+    --tile: light-dark(#c3ced6, #1a2026);
+    --grout: light-dark(#afbbc4, #252d35);
+    --metal: light-dark(#aeb6bd, #8d959c);
+    --metal-dk: light-dark(#7c858d, #5f676e);
+    --warn: light-dark(#8a6400, #f2c230);
+    --bad: light-dark(#b3261e, #ff7b72);
+    --head: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace;
+    --body: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --max: 1240px;
+    --pad: clamp(16px, 5vw, 64px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--blue); color: #fff; }
+a { color: var(--blue-ink); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 6vw, 64px); }
+h2 { font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 16px; }
+h3 { font-size: 18px; line-height: 1.25; margin-bottom: 8px; }
+p { margin: 0 0 14px; max-width: 70ch; }
+.wrap { max-width: var(--max); margin: 0 auto; }
+.band { padding: clamp(32px, 5vw, 72px) var(--pad); }
+.alt { background: var(--bg2); }
+.lede { font-size: 18px; color: var(--mute); }
+.mono { font-family: var(--head); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---------- site bar */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; padding: 10px var(--pad); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar a { color: var(--ink); text-decoration: none; font: 600 14px var(--body); white-space: nowrap; }
+.bar .home { font-family: var(--head); font-weight: 700; flex: none; display: flex; align-items: center; gap: 8px; }
+.bar .home i { width: 9px; height: 9px; background: var(--blue); display: inline-block; }
+.bar nav { display: flex; gap: 16px; overflow-x: auto; margin-left: auto; scrollbar-width: none; flex: 0 1 auto; }
+.bar nav::-webkit-scrollbar { display: none; }
+.bar nav a { color: var(--mute); padding: 8px 0; flex: none; }
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--ink); }
+@media (max-width: 760px) {
+    .bar { gap: 12px; }
+    .bar nav { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); padding: 0 24px 0 10px; }
+}
+
+/* ---------- intro */
+.intro { padding-top: clamp(28px, 4vw, 56px); padding-bottom: 22px; }
+.kicker { color: var(--copper-ink); font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.intro h1 span { color: var(--blue-ink); }
+.intro p { font-size: 18px; color: var(--mute); margin-top: 14px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-top: 22px; max-width: 960px; }
+.fig { border-top: 3px solid var(--copper); padding-top: 8px; }
+.fig.w { border-top-color: var(--blue); }
+.fig b { display: block; font: 700 26px/1.1 var(--head); white-space: nowrap; }
+.fig span { font-size: 14px; color: var(--mute); }
+@media (max-width: 700px) {
+    .figs { grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .fig b { font-size: 20px; }
+    .fig span { display: block; font-size: 13px; line-height: 1.35; }
+}
+
+/* ---------- live cutaway */
+.stage { position: relative; max-width: var(--max); margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.stage svg { display: block; width: 100%; height: auto; }
+.hud { position: absolute; right: 12px; top: 12px; display: grid; gap: 8px; width: min(230px, 34%); pointer-events: none; }
+.chip { background: color-mix(in srgb, var(--card) 86%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; font-size: 12.5px; line-height: 1.25; color: var(--mute); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.chip b { display: block; font: 700 20px/1.15 var(--head); color: var(--ink); white-space: nowrap; }
+.chip.m b { color: var(--copper-ink); }
+.dock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--bg2); }
+.dock .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 600 14px var(--body); color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; min-height: 44px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+button:hover { border-color: var(--blue); }
+button:active { transform: scale(.97); }
+.seg button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.seg button[data-mode=steam][aria-pressed=true], .seg button[data-mode=boost][aria-pressed=true] { background: var(--copper); border-color: var(--copper); color: #1d0e04; }
+.dock .note { margin-left: auto; font-size: 13px; color: var(--mute); max-width: 44ch; }
+@media (max-width: 700px) {
+    .hud { position: static; width: auto; grid-template-columns: 1fr 1fr; padding: 10px; border-top: 1px solid var(--line); background: var(--bg2); }
+    .dock .note { margin-left: 0; }
+}
+
+/* steam and water motion */
+.drop { stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 10 24; animation: fall .42s linear infinite; opacity: 0; transition: opacity .5s; }
+.water-on .drop { opacity: .85; }
+@keyframes fall { to { stroke-dashoffset: -34; } }
+.wisp { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.steam-on .wisp { animation: rise var(--d, 6s) ease-out infinite; animation-delay: var(--dl, 0s); }
+@keyframes rise {
+    0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+    20% { opacity: .75; }
+    100% { opacity: 0; transform: translate(var(--dx, 40px), -70px) scale(3.2); }
+}
+.flowline { stroke: #fff; stroke-width: 1.6; stroke-dasharray: 4 10; opacity: 0; transition: opacity .4s; }
+.steam-on .flowline { opacity: .9; animation: flow .6s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -14; } }
+#fog { transition: opacity 2.4s ease; }
+.led { transition: fill .3s; }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .drop, .flowline, .steam-on .wisp { animation: none; }
+    .steam-on .wisp { opacity: .45; }
+}
+
+/* ---------- cards and grids */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: start; }
+@media (max-width: 900px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.card svg { display: block; width: 100%; height: auto; margin-bottom: 12px; border-radius: 8px; background: var(--bg2); }
+.card p { font-size: 15px; }
+.card ul { margin: 0; padding-left: 18px; font-size: 14.5px; }
+.card li { margin-bottom: 4px; }
+.pick { border: 2px solid var(--copper); }
+.tag { display: inline-block; font: 700 11px var(--head); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--copper); color: var(--copper-ink); margin-bottom: 10px; }
+.tag.q { border-color: var(--line); color: var(--mute); }
+.pro b, .con b { font: 700 12px var(--head); letter-spacing: .06em; text-transform: uppercase; display: block; margin: 10px 0 4px; }
+.pro b { color: var(--blue-ink); }
+.con b { color: var(--copper-ink); }
+.memo { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--copper); border-radius: 12px; padding: 16px 18px; margin: 18px 0; max-width: 80ch; }
+.memo.w { border-left-color: var(--blue); }
+.memo p:last-child { margin-bottom: 0; }
+figure { margin: 0; }
+.plate { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.plate svg { display: block; width: 100%; height: auto; }
+.plate figcaption { font: 12px var(--head); letter-spacing: .04em; color: var(--mute); padding: 10px 14px; border-top: 1px solid var(--line); }
+ol.parts { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+ol.parts li { counter-increment: p; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px dashed var(--line); font-size: 15px; }
+ol.parts li:last-child { border-bottom: 0; }
+ol.parts li::before { content: counter(p); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--copper); color: #1d0e04; font: 700 13px/26px var(--head); text-align: center; }
+ol.parts b { display: block; }
+
+/* ---------- 3D renders */
+.renders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.renders .wide { grid-column: 1 / -1; }
+.renders img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--bg2); }
+@media (max-width: 700px) { .renders { grid-template-columns: 1fr; } }
+
+/* ---------- calculator */
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .calc { grid-template-columns: 1fr; } }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.field label { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; }
+.field output { font: 700 14px var(--head); color: var(--blue-ink); }
+input[type=range] { width: 100%; height: 32px; accent-color: var(--blue); }
+select { font: 15px var(--body); color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; min-height: 44px; padding: 8px 10px; }
+.bars { display: grid; gap: 10px; margin: 6px 0 18px; }
+.barrow { display: grid; grid-template-columns: 8.5em 1fr 6.5em; gap: 10px; align-items: center; font-size: 14px; }
+.barrow .track { height: 14px; border-radius: 7px; background: var(--bg2); overflow: hidden; }
+.barrow .track i { display: block; height: 100%; border-radius: 7px; background: var(--blue); transition: width .3s; }
+.barrow.c .track i { background: var(--copper); }
+.barrow span:last-child { font: 700 14px var(--head); text-align: right; white-space: nowrap; }
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.big div { border-top: 3px solid var(--blue); padding-top: 8px; }
+.big div.c { border-top-color: var(--copper); }
+.big b { display: block; font: 700 28px/1.1 var(--head); }
+.big span { font-size: 13.5px; color: var(--mute); }
+
+/* ---------- tables, phases, lists */
+table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 700 12px var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); background: var(--bg2); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--head); white-space: nowrap; }
+.phases { display: grid; gap: 12px; }
+.phase { display: grid; grid-template-columns: 10.5em minmax(0, 1fr) minmax(0, 16em); gap: 16px; align-items: start; }
+.phase .when b { display: block; font: 700 17px var(--head); }
+.phase .when span { font-size: 13px; color: var(--mute); }
+.phase .gate { border-left: 3px solid var(--blue); padding-left: 12px; font-size: 14px; }
+.phase .gate b { font: 700 11px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--blue-ink); display: block; }
+.phase.last { border-color: var(--copper); }
+.phase.last .gate { border-left-color: var(--copper); }
+.phase p { font-size: 15px; margin: 0; }
+@media (max-width: 760px) { .phase { grid-template-columns: 1fr; gap: 8px; } }
+ul.rules { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ul.rules li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 40px; position: relative; font-size: 15px; }
+ul.rules li::before { content: '!'; position: absolute; left: 12px; top: 12px; width: 18px; height: 18px; border-radius: 50%; background: var(--bad); color: #fff; font: 700 12px/18px var(--head); text-align: center; }
+@media (max-width: 760px) { ul.rules { grid-template-columns: 1fr; } }
+.stack thead { display: table-header-group; }
+@media (max-width: 700px) {
+    table { font-size: 13.5px; }
+    .stack thead { display: none; }
+    .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line); }
+    .stack td { display: flow-root; border: 0; padding: 3px 12px 3px 8em; }
+    .stack td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.5em; font-weight: 700; color: var(--mute); }
+}
+ul.qs { padding-left: 20px; }
+ul.qs li { margin-bottom: 6px; }
+.sources { font-size: 14px; color: var(--mute); }
+.sources li { margin-bottom: 6px; }
+footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
+@media print {
+    .bar, .dock, .hud { display: none !important; }
+    body { background: #fff; color: #000; }
+    .alt { background: #fff; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+    <a class="home" href="https://designerjosh.com/"><i aria-hidden="true"></i>designerjosh.com</a>
+    <nav aria-label="Sections">
+        <a href="#live">Watch it</a><a href="#idea">The idea</a><a href="#concepts">Concepts</a><a href="#head">The head</a><a href="#models">3D</a><a href="#system">System</a><a href="#numbers">Numbers</a><a href="#plan">Build plan</a><a href="#safety">Safety</a><a href="#parts">Parts</a><a href="#sources">Sources</a>
+    </nav>
+</header>
+
+<main>
+
+<section class="band intro"><div class="wrap">
+    <div class="kicker">Concept study by Josh Barton · home product · in design, December 2026</div>
+    <h1>Steam Collar: keep the warmth, <span>turn off the water.</span></h1>
+    <p>Most of the water in a long shower is not for getting clean. It is for staying warm. Steam Collar is a small attachment that sits between the shower arm and your showerhead and breathes steam into the enclosure, so you can shut the water off while you lather, shave or just stand in the heat. The boiler, power and water live outside the shower; the only thing inside is a passive, guarded steam head and a button.</p>
+    <div class="figs">
+        <div class="fig"><b>~0.01 gal</b><span>of water a minute to make steam (estimate)</span></div>
+        <div class="fig w"><b>1.8 gal</b><span>a minute from a California-legal showerhead</span></div>
+        <div class="fig"><b>1.8 kW</b><span>plug-in module on a 120 V, 20 A GFCI outlet</span></div>
+        <div class="fig"><b>~85% less</b><span>energy for each minute of steam that replaces running hot water (estimate)</span></div>
+        <div class="fig w"><b>Zero</b><span>mains-powered parts inside the wet zone</span></div>
+    </div>
+</div></section>
+
+<!-- ================= LIVE CUTAWAY ================= -->
+<section id="live" class="band" style="padding-top: 8px" aria-labelledby="live-h">
+    <h2 id="live-h" class="wrap" style="margin-bottom: 14px">Watch it run</h2>
+    <div class="stage water-on" id="stage">
+        <svg viewBox="0 0 800 500" role="img" aria-labelledby="stage-t" id="stageSvg">
+            <title id="stage-t">Cutaway of a shower with the Steam Collar on the shower arm. A steam module sits outside the wall, fed from a small reservoir, and sends steam through a sloped line to the collar.</title>
+            <defs>
+                <pattern id="tiles" width="38" height="38" patternUnits="userSpaceOnUse"><rect width="38" height="38" fill="var(--tile)"/><path d="M38 0H0V38" fill="none" stroke="var(--grout)" stroke-width="1.5"/></pattern>
+                <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--bg2)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--line)" stroke-width="3"/></pattern>
+                <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef2"/><stop offset=".5" stop-color="var(--metal)"/><stop offset="1" stop-color="var(--metal-dk)"/></linearGradient>
+                <linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b080"/><stop offset=".55" stop-color="#c2703d"/><stop offset="1" stop-color="#8f4c1c"/></linearGradient>
+                <linearGradient id="fogGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+                <filter id="soft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+            </defs>
+
+            <!-- dry side -->
+            <rect x="0" y="0" width="130" height="500" fill="var(--bg2)"/>
+            <text x="14" y="28" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="var(--mute)" letter-spacing="1">DRY SIDE</text>
+            <text x="14" y="44" font-family="Archivo, sans-serif" font-size="11" fill="var(--mute)">vanity or closet</text>
+            <!-- reservoir -->
+            <rect x="26" y="244" width="58" height="56" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+            <rect id="resWater" x="28" y="262" width="54" height="36" rx="4" fill="var(--blue)" opacity=".35"/>
+            <text x="55" y="238" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--mute)">3 L reservoir</text>
+            <path d="M55 300V312" stroke="var(--blue)" stroke-width="3"/>
+            <!-- steam module -->
+            <rect x="16" y="312" width="100" height="100" rx="8" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+            <path d="M32 380l8-14 8 14 8-14 8 14 8-14 8 14 8-14 8 14" fill="none" stroke="var(--copper)" stroke-width="2.5" stroke-linejoin="round"/>
+            <text x="66" y="334" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="var(--ink)">STEAM</text>
+            <text x="66" y="346" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="var(--ink)">MODULE</text>
+            <text x="66" y="400" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" fill="var(--mute)">1.8 kW</text>
+            <circle class="led" id="modLed" cx="104" cy="324" r="4" fill="var(--line)"/>
+            <!-- GFCI -->
+            <rect x="40" y="446" width="40" height="30" rx="4" fill="var(--card)" stroke="var(--ink)" stroke-width="1.2"/>
+            <text x="60" y="465" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--ink)">GFCI</text>
+            <path d="M60 446V412" stroke="var(--ink)" stroke-width="1.5"/>
+
+            <!-- wall -->
+            <rect x="130" y="0" width="20" height="500" fill="url(#hatch)"/>
+
+            <!-- wet side -->
+            <rect x="150" y="12" width="590" height="458" fill="url(#tiles)"/>
+            <rect x="150" y="0" width="610" height="12" fill="var(--line)"/>
+            <rect x="150" y="470" width="610" height="30" fill="var(--grout)"/>
+            <ellipse cx="428" cy="472" rx="22" ry="3" fill="var(--metal-dk)"/>
+            <text x="166" y="36" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="var(--mute)" letter-spacing="1">WET SIDE</text>
+
+            <!-- head height -->
+            <line x1="150" y1="184" x2="740" y2="184" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 6" opacity=".6"/>
+            <text x="186" y="178" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--ink)" opacity=".7">head height · 60 in</text>
+
+            <!-- water -->
+            <g id="drops"></g>
+
+            <!-- steam line: through the wall, up the wall, under the arm -->
+            <path d="M116 340H166V132Q166 124 174 124H346V114" fill="none" stroke="var(--copper)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="flowline" d="M116 340H166V132Q166 124 174 124H346V114" fill="none"/>
+            <text x="174" y="300" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--mute)" transform="rotate(-90 174 300)">steam line, sloped back</text>
+
+            <!-- button puck + sensor, low-voltage -->
+            <path d="M226 252V420H150" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 4"/>
+            <path d="M130 420H116" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 4"/>
+            <circle cx="226" cy="240" r="13" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+            <circle class="led" id="puckLed" cx="226" cy="240" r="4.5" fill="var(--blue)"/>
+            <text x="246" y="236" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--mute)">button</text>
+            <text x="246" y="249" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--mute)">+ sensor</text>
+
+            <!-- shower arm, collar, guard, head -->
+            <rect x="150" y="94" width="182" height="12" fill="url(#chrome)"/>
+            <rect x="330" y="86" width="32" height="28" rx="4" fill="url(#cu)"/>
+            <path d="M330 86Q346 58 362 86Z" fill="var(--card)" stroke="var(--copper)" stroke-width="1.5"/>
+            <path d="M338 82V74M346 82V68M354 82V74" stroke="var(--copper)" stroke-width="1.2"/>
+            <rect x="362" y="94" width="62" height="12" fill="url(#chrome)"/>
+            <rect x="394" y="104" width="68" height="16" rx="7" fill="url(#chrome)"/>
+            <g id="wisps" filter="url(#soft)"></g>
+            <text x="300" y="56" text-anchor="end" font-family="Archivo, sans-serif" font-size="10.5" fill="var(--copper-ink)" font-weight="700">Steam Collar</text>
+            <path d="M302 54L328 72" stroke="var(--copper)" stroke-width="1"/>
+
+            <!-- fog fills the enclosure -->
+            <rect id="fog" x="150" y="12" width="590" height="458" fill="url(#fogGrad)" opacity="0" pointer-events="none"/>
+
+            <!-- glass door, bathroom beyond -->
+            <rect x="754" y="0" width="46" height="500" fill="var(--bg2)"/>
+            <rect x="740" y="12" width="14" height="458" fill="var(--blue)" opacity=".14"/>
+            <line x1="740" y1="12" x2="740" y2="470" stroke="var(--blue)" stroke-width="1.5" opacity=".5"/>
+        </svg>
+        <div class="hud" aria-live="polite">
+            <div class="chip m"><b id="hMode">Shower only</b>mode</div>
+            <div class="chip"><b id="hFlow">1.80 gal/min</b>water right now</div>
+            <div class="chip"><b id="hUsed">0.0 gal</b>used in <span id="hMin">0.0</span> min</div>
+            <div class="chip"><b id="hTemp">72°F</b>air at head height (illustrative)</div>
+        </div>
+        <div class="dock">
+            <div class="seg" role="group" aria-label="Mode">
+                <button type="button" data-mode="shower" aria-pressed="true">Shower only</button>
+                <button type="button" data-mode="boost" aria-pressed="false">Boost: shower + steam</button>
+                <button type="button" data-mode="steam" aria-pressed="false">Steam only</button>
+                <button type="button" data-mode="off" aria-pressed="false">All off</button>
+            </div>
+            <button type="button" id="reset">Reset</button>
+            <p class="note">One minute passes every two seconds. Temperatures are an illustration of the goal, not measurements; phase 1 of the build replaces them with real data.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ================= THE IDEA ================= -->
+<section class="band alt" id="idea"><div class="wrap grid2">
+    <div>
+        <h2>The idea: pay for warmth in steam, not in gallons</h2>
+        <p>Turn the water off mid-shower and the cold hits right away: wet skin loses heat fast to cooler, drier air. So we leave the water running, at up to 1.8 gallons a minute in California and 2.5 elsewhere in the US, mostly to stay warm.</p>
+        <p>Steam fixes the cause. Warm, saturated air stops the evaporation that chills you, and steam that condenses on skin gives its heat back. A home steam shower uses less than a gallon in a 20-minute session; a 10-minute shower uses about 25 (<a href="#s1">source</a>).</p>
+        <p>Steam Collar takes that idea and makes it an attachment, not a remodel: no sealed steam room, no 240 V circuit, no tearing out tile.</p>
+    </div>
+    <div>
+        <div class="memo w">
+            <p><b>The finding that shapes the design.</b> When the shower valve is off, the shower arm has no water pressure. A showerhead adapter cannot draw its own water for steam-only mode, which is the whole point.</p>
+            <p>So the steam head sits on the arm, but the water for steam comes from its own supply outside the shower: a refillable 3 L reservoir first (about 80 minutes of steam), a cold-water tee under the vanity later.</p>
+        </div>
+        <div class="memo">
+            <p><b>Three modes.</b> <b>Boost</b> adds fog on top of a running shower. <b>Steam only</b> keeps the warmth with the water off. <b>Pre-heat</b> fills the enclosure for 3 to 5 minutes before you step in, so the first minute is not a cold one.</p>
+        </div>
+    </div>
+</div></section>
+
+<!-- ================= CONCEPTS ================= -->
+<section class="band" id="concepts"><div class="wrap">
+    <h2>Three concepts, tested side by side</h2>
+    <p class="lede">Concept A is the brief: one attachment at the showerhead. Concept B is how commercial steam rooms do it. The phase 1 test rig runs both with the same boiler, so measurements decide, not taste. C is an accessory for showers open at the top.</p>
+    <div class="grid3">
+        <article class="card pick">
+            <span class="tag">A · leading concept</span>
+            <svg viewBox="0 0 320 200" role="img" aria-label="Concept A: the collar on the shower arm vents steam upward through a guarded diffuser, with the steam line running down the wall.">
+                <rect x="0" y="0" width="320" height="200" fill="url(#tiles)"/>
+                <rect x="0" y="0" width="18" height="200" fill="url(#hatch)"/>
+                <rect x="18" y="58" width="130" height="10" fill="url(#chrome)"/>
+                <rect x="148" y="50" width="26" height="24" rx="3" fill="url(#cu)"/>
+                <path d="M148 50Q161 28 174 50Z" fill="var(--card)" stroke="var(--copper)" stroke-width="1.5"/>
+                <rect x="174" y="58" width="44" height="10" fill="url(#chrome)"/>
+                <rect x="200" y="66" width="56" height="14" rx="6" fill="url(#chrome)"/>
+                <g filter="url(#soft)" opacity=".85"><circle cx="164" cy="22" r="12" fill="#fff"/><circle cx="182" cy="12" r="16" fill="#fff"/><circle cx="146" cy="10" r="14" fill="#fff"/></g>
+                <path d="M30 196V80Q30 74 36 74H160" fill="none" stroke="var(--copper)" stroke-width="4"/>
+                <g stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="6 10" opacity=".7"><line x1="210" y1="84" x2="204" y2="196"/><line x1="228" y1="84" x2="228" y2="196"/><line x1="246" y1="84" x2="252" y2="196"/></g>
+            </svg>
+            <h3>Arm Collar</h3>
+            <p>A collar between the arm and the showerhead. Steam leaves upward through an air-mixing cone and a cool-touch guard.</p>
+            <div class="pro"><b>For</b><ul><li>One product, one spot, fits any 1/2 in shower arm</li><li>Steam fills from the top, where your head is</li></ul></div>
+            <div class="con"><b>Against</b><ul><li>Hot outlet near the face needs a serious guard</li><li>A slim steam line has to run down the wall</li></ul></div>
+        </article>
+        <article class="card">
+            <span class="tag q">B · control</span>
+            <svg viewBox="0 0 320 200" role="img" aria-label="Concept B: a small steam head low on the wall near the floor, with steam rising; the collar on the arm only holds the button.">
+                <rect x="0" y="0" width="320" height="200" fill="url(#tiles)"/>
+                <rect x="0" y="0" width="18" height="200" fill="url(#hatch)"/>
+                <rect x="0" y="186" width="320" height="14" fill="var(--grout)"/>
+                <rect x="18" y="40" width="130" height="10" fill="url(#chrome)"/>
+                <rect x="148" y="34" width="20" height="22" rx="3" fill="var(--card)" stroke="var(--blue)" stroke-width="1.5"/>
+                <circle cx="158" cy="45" r="3.5" fill="var(--blue)"/>
+                <rect x="168" y="40" width="44" height="10" fill="url(#chrome)"/>
+                <rect x="194" y="48" width="56" height="14" rx="6" fill="url(#chrome)"/>
+                <rect x="18" y="150" width="30" height="18" rx="4" fill="url(#cu)"/>
+                <g filter="url(#soft)" opacity=".85"><circle cx="66" cy="152" r="12" fill="#fff"/><circle cx="90" cy="128" r="16" fill="#fff"/><circle cx="110" cy="96" r="20" fill="#fff"/></g>
+            </svg>
+            <h3>Low Wall Head</h3>
+            <p>A small steam head 6 to 12 in above the floor, as commercial steam showers place it. The collar on the arm only carries the button and sensor.</p>
+            <div class="pro"><b>For</b><ul><li>Proven placement, steam rises and mixes</li><li>Raw plume far from faces</li></ul></div>
+            <div class="con"><b>Against</b><ul><li>Needs a pass-through near the floor</li><li>Less of a showerhead product</li></ul></div>
+        </article>
+        <article class="card">
+            <span class="tag q">C · accessory</span>
+            <svg viewBox="0 0 320 200" role="img" aria-label="Concept C: a clear canopy panel closes the open top of a glass shower so steam stays in.">
+                <rect x="0" y="0" width="320" height="200" fill="var(--bg2)"/>
+                <rect x="40" y="40" width="240" height="150" fill="url(#tiles)"/>
+                <rect x="34" y="30" width="252" height="10" rx="3" fill="var(--blue)" opacity=".35"/>
+                <line x1="34" y1="30" x2="286" y2="30" stroke="var(--blue)" stroke-width="1.5"/>
+                <rect x="40" y="40" width="240" height="70" fill="url(#fogGrad)" opacity=".85"/>
+                <line x1="280" y1="40" x2="280" y2="190" stroke="var(--blue)" stroke-width="2" opacity=".6"/>
+                <text x="160" y="22" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11" fill="var(--mute)">clear top panel or tent</text>
+            </svg>
+            <h3>Canopy</h3>
+            <p>A clear panel or fabric tent that closes the top of a shower with no ceiling. Steam rises; without a lid, it leaves.</p>
+            <div class="pro"><b>For</b><ul><li>Makes A or B work in open-top showers</li></ul></div>
+            <div class="con"><b>Against</b><ul><li>An accessory, not the product</li><li>Needed only if the test says so</li></ul></div>
+        </article>
+    </div>
+</div></section>
+
+<!-- ================= THE HEAD ================= -->
+<section class="band alt" id="head"><div class="wrap">
+    <h2>The head, exploded</h2>
+    <p class="lede">Concept A in parts. Water passes straight through the collar to your showerhead; steam enters from below, mixes with room air in a cone, and leaves through a guard you can touch.</p>
+    <div class="grid2">
+        <figure class="plate">
+            <svg viewBox="0 0 640 400" role="img" aria-label="Exploded view of the Steam Collar: shower arm, collar body with steam port, air-entrainment cone, cool-touch guard, diffuser cap, existing showerhead and the steam hose.">
+                <defs><marker id="exc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--copper)"/></marker><marker id="exb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>
+                <rect width="640" height="400" fill="var(--card)"/>
+                <g stroke="var(--mute)" stroke-width="1" stroke-dasharray="4 5" fill="none" opacity=".7">
+                    <path d="M162 250H214"/><path d="M342 250H404"/>
+                    <path d="M278 50V222"/><path d="M278 312V330"/>
+                </g>
+                <!-- 1 arm -->
+                <rect x="20" y="240" width="130" height="20" fill="url(#chrome)"/>
+                <g stroke="var(--metal-dk)" stroke-width="1.5"><path d="M150 240v20M155 240v20M160 240v20"/></g>
+                <!-- 2 collar body -->
+                <rect x="222" y="222" width="112" height="56" rx="6" fill="url(#cu)"/>
+                <g stroke="#5c2f10" stroke-width="1" stroke-dasharray="5 4" fill="none" opacity=".8"><path d="M222 242H334M222 258H334"/><path d="M270 278V230Q270 226 274 226H282Q286 226 286 230V222"/></g>
+                <g stroke="#5c2f10" stroke-width="1.5"><path d="M228 226v48M234 226v48"/></g>
+                <rect x="334" y="240" width="16" height="20" fill="url(#cu)"/>
+                <g stroke="#5c2f10" stroke-width="1.2"><path d="M339 240v20M344 240v20"/></g>
+                <path d="M268 278h20v8h-3v6h3v8h-3v8h-14v-8h-3v-8h3v-6h-3z" fill="url(#cu)"/>
+                <!-- 3 cone -->
+                <path d="M266 196H290L304 164H252Z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+                <g stroke="var(--blue)" stroke-width="1.5" fill="none"><path d="M234 186l16-4M322 186l-16-4"/></g>
+                <g fill="var(--blue)"><path d="M250 182l-6-1 3 5z"/><path d="M306 182l6-1-3 5z"/></g>
+                <text x="232" y="204" text-anchor="end" font-family="Archivo, sans-serif" font-size="11" fill="var(--blue-ink)">room air in</text>
+                <!-- 4 guard -->
+                <rect x="240" y="110" width="76" height="38" rx="10" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+                <g stroke="var(--ink)" stroke-width="1.2"><path d="M254 116v26M266 116v26M278 116v26M290 116v26M302 116v26"/></g>
+                <!-- 5 cap -->
+                <path d="M246 86Q278 40 310 86Z" fill="var(--card)" stroke="var(--copper)" stroke-width="2"/>
+                <g fill="var(--copper)"><circle cx="266" cy="76" r="2.5"/><circle cx="278" cy="70" r="2.5"/><circle cx="290" cy="76" r="2.5"/><circle cx="272" cy="82" r="2"/><circle cx="284" cy="82" r="2"/></g>
+                <g fill="none" stroke="var(--copper)" stroke-width="1.6" stroke-linecap="round"><path d="M262 44q-6-8 0-16" marker-end="url(#exc)"/><path d="M278 40q6-8 0-18" marker-end="url(#exc)"/><path d="M294 44q-6-8 0-16" marker-end="url(#exc)"/></g>
+                <text x="316" y="34" font-family="Archivo, sans-serif" font-size="11" fill="var(--copper-ink)">steam out, up and back</text>
+                <path d="M182 268H206" stroke="var(--blue)" stroke-width="1.5" marker-end="url(#exb)"/>
+                <text x="20" y="284" font-family="Archivo, sans-serif" font-size="11" fill="var(--blue-ink)">shower water passes</text><text x="20" y="298" font-family="Archivo, sans-serif" font-size="11" fill="var(--blue-ink)">straight through</text>
+                <!-- 6 showerhead -->
+                <rect x="412" y="240" width="22" height="20" fill="url(#chrome)"/>
+                <path d="M434 238L540 206V294L434 262Z" fill="url(#chrome)"/>
+                <rect x="540" y="200" width="14" height="100" rx="5" fill="url(#chrome)"/>
+                <g stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="5 7"><path d="M560 214H600M560 238H608M560 262H608M560 286H600"/></g>
+                <!-- 7 hose -->
+                <path d="M278 330C278 360 250 372 200 380" fill="none" stroke="url(#cu)" stroke-width="10" stroke-linecap="round"/>
+                <text x="196" y="372" text-anchor="end" font-family="Archivo, sans-serif" font-size="11" fill="var(--mute)">to steam module, falling</text>
+                <!-- callouts -->
+                <g font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">
+                    <circle cx="80" cy="214" r="12" fill="var(--copper)"/><text x="80" y="218" fill="#1d0e04">1</text>
+                    <circle cx="200" cy="296" r="12" fill="var(--copper)"/><text x="200" y="300" fill="#1d0e04">2</text><path d="M212 290L232 278" stroke="var(--copper)"/>
+                    <circle cx="336" cy="172" r="12" fill="var(--copper)"/><text x="336" y="176" fill="#1d0e04">3</text>
+                    <circle cx="340" cy="128" r="12" fill="var(--copper)"/><text x="340" y="132" fill="#1d0e04">4</text>
+                    <circle cx="334" cy="70" r="12" fill="var(--copper)"/><text x="334" y="74" fill="#1d0e04">5</text>
+                    <circle cx="486" cy="188" r="12" fill="var(--copper)"/><text x="486" y="192" fill="#1d0e04">6</text>
+                    <circle cx="306" cy="352" r="12" fill="var(--copper)"/><text x="306" y="356" fill="#1d0e04">7</text>
+                </g>
+            </svg>
+            <figcaption>Concept A, exploded. Steam path in copper, room air in blue. Not to scale.</figcaption>
+        </figure>
+        <ol class="parts">
+            <li><b>Your shower arm</b>Standard 1/2 in NPT male thread, the US norm. Nothing changes here.</li>
+            <li><b>Collar body</b>Brass, about 2 in long. A straight bore carries shower water through untouched; a separate, sealed channel takes steam from the bottom port up to the top. Female thread in, male thread out.</li>
+            <li><b>Air-mixing cone</b>Steam leaves a small nozzle and pulls room air in through side slots, like a Bunsen burner. Mixing drops the plume's temperature within an inch of the outlet. How far it drops is a phase 2 measurement.</li>
+            <li><b>Cool-touch guard</b>A slotted cage in a heat-tolerant plastic or silicone, so a hand or face can never meet the raw plume. Target: every touchable surface under 120°F.</li>
+            <li><b>Diffuser cap</b>Spreads the plume upward and back toward the wall, away from the person.</li>
+            <li><b>Your showerhead</b>Threads back on as before. Any 1/2 in NPT head works.</li>
+            <li><b>Steam hose and drip loop</b>3/8 to 1/2 in steam-rated silicone, sloped back to the module so condensate drains instead of spitting hot droplets from the head.</li>
+        </ol>
+    </div>
+</div></section>
+
+<!-- ================= 3D MODELS ================= -->
+<section class="band" id="models" style="border-bottom: 1px solid var(--line)"><div class="wrap">
+    <h2>The concepts in 3D</h2>
+    <p class="lede">Modeled in Blender at real size: a 1/2 in shower arm at 78 in, a collar about 2 in long. Block-out geometry for judging proportion and placement, not yet for printing or machining.</p>
+    <div class="renders">
+        <figure class="plate wide"><img src="assets/steam/01_overview.jpg" alt="Three shower bays side by side: concept A with the collar on the arm and a hose down the wall to a module in an open vanity, concept B with a low wall steam head, and concept C, a glass shower with a clear canopy lid." loading="lazy" width="1280" height="800"><figcaption>All three concepts, each with its dry-side module in the vanity on the left.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/02_concept_A.jpg" alt="Close-up of concept A: a brass collar between the shower arm and the showerhead, topped by a white slotted guard, with an orange steam hose dropping from its underside." loading="lazy" width="1280" height="800"><figcaption>A · Arm Collar: guard and diffuser on top, steam hose underneath.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/03_concept_B.jpg" alt="Concept B: a small guarded steam head low on the shower wall next to the vanity that holds the steam module and reservoir." loading="lazy" width="1280" height="800"><figcaption>B · Low Wall Head: steam enters 10 in above the floor.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/04_concept_C.jpg" alt="Concept C: a glass shower with no ceiling, closed by a clear acrylic lid on an aluminium frame." loading="lazy" width="1280" height="800"><figcaption>C · Canopy: a clear lid keeps the steam in an open-top shower.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/05_exploded_head.jpg" alt="Exploded view of the Arm Collar: arm, brass body, air cone, guard and diffuser stacked above, showerhead to the right, hose below." loading="lazy" width="1280" height="800"><figcaption>The head, exploded: the same seven parts as the drawing above.</figcaption></figure>
+    </div>
+</div></section>
+
+<!-- ================= SYSTEM ================= -->
+<section class="band" id="system"><div class="wrap">
+    <h2>The system: everything that plugs in stays dry</h2>
+    <p class="lede">The wall is the line. Power, water and the boiler are on the dry side; only steam and a low-voltage button cross it.</p>
+    <figure class="plate">
+        <svg viewBox="0 0 800 330" role="img" aria-label="System diagram. Dry side: GFCI outlet powers the controller, which switches the steam module. A reservoir feeds the module. Steam crosses the wall to the Steam Collar. A low-voltage button and sensor in the shower report to the controller.">
+            <rect width="800" height="330" fill="var(--card)"/>
+            <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>
+            <marker id="arc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--copper)"/></marker>
+            <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>
+            <text x="24" y="30" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" letter-spacing="1" fill="var(--mute)">DRY SIDE</text>
+            <text x="500" y="30" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" letter-spacing="1" fill="var(--mute)">WET SIDE</text>
+            <rect x="436" y="16" width="28" height="300" fill="url(#hatch)"/>
+            <g font-family="Archivo, sans-serif" fill="var(--ink)">
+                <rect x="24" y="50" width="170" height="64" rx="8" fill="none" stroke="var(--ink)" stroke-width="1.3"/>
+                <text x="40" y="76" font-weight="700" font-size="14">GFCI outlet</text><text x="40" y="96" font-size="12" fill="var(--mute)">120 V, 20 A, dedicated</text>
+                <rect x="240" y="50" width="180" height="64" rx="8" fill="none" stroke="var(--ink)" stroke-width="1.3"/>
+                <text x="256" y="76" font-weight="700" font-size="14">Controller</text><text x="256" y="96" font-size="12" fill="var(--mute)">ESP32, relay, limits, timer</text>
+                <rect x="24" y="200" width="170" height="80" rx="8" fill="none" stroke="var(--blue)" stroke-width="1.5"/>
+                <text x="40" y="226" font-weight="700" font-size="14">Water</text><text x="40" y="246" font-size="12" fill="var(--mute)">3 L reservoir (v0)</text><text x="40" y="264" font-size="12" fill="var(--mute)">or cold-water tee (v1)</text>
+                <rect x="240" y="192" width="180" height="96" rx="8" fill="var(--copper)" fill-opacity=".1" stroke="var(--copper)" stroke-width="2"/>
+                <text x="256" y="218" font-weight="700" font-size="14">Steam module 1.8 kW</text><text x="256" y="238" font-size="12" fill="var(--mute)">open vent, never pressurized</text><text x="256" y="256" font-size="12" fill="var(--mute)">low-water cutoff</text><text x="256" y="274" font-size="12" fill="var(--mute)">thermal fuse on element</text>
+                <rect x="500" y="50" width="270" height="64" rx="8" fill="none" stroke="var(--ink)" stroke-width="1.3"/>
+                <text x="516" y="76" font-weight="700" font-size="14">Button puck + sensor</text><text x="516" y="96" font-size="12" fill="var(--mute)">mode, stop · temp and humidity at head height</text>
+                <rect x="500" y="200" width="270" height="80" rx="8" fill="var(--copper)" fill-opacity=".1" stroke="var(--copper)" stroke-width="2"/>
+                <text x="516" y="226" font-weight="700" font-size="14">Steam Collar head</text><text x="516" y="246" font-size="12" fill="var(--mute)">passive: no power, no water storage</text><text x="516" y="264" font-size="12" fill="var(--mute)">guarded outlet on the shower arm</text>
+            </g>
+            <g fill="none" stroke-width="1.5">
+                <path d="M194 82H236" stroke="var(--mute)" marker-end="url(#ar)"/>
+                <path d="M330 114V188" stroke="var(--mute)" marker-end="url(#ar)"/>
+                <path d="M194 240H236" stroke="var(--blue)" marker-end="url(#arb)"/>
+                <path d="M420 240H496" stroke="var(--copper)" stroke-width="3" marker-end="url(#arc)"/>
+                <path d="M424 82H496" stroke="var(--mute)" stroke-dasharray="4 4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            </g>
+            <g font-family="Archivo, sans-serif" font-size="11.5" fill="var(--mute)">
+                <text x="200" y="74">power</text>
+                <text x="338" y="156">switched power</text>
+                <text x="200" y="232">water</text>
+                <text x="476" y="302" fill="var(--copper-ink)">steam, sloped line</text>
+                <text x="476" y="134">low voltage</text>
+            </g>
+        </svg>
+        <figcaption>System v1. The module can be a listed off-the-shelf 120 V generator or a purpose-built one; that choice is made in phase 4.</figcaption>
+    </figure>
+</div></section>
+
+<!-- ================= NUMBERS ================= -->
+<section class="band alt" id="numbers"><div class="wrap">
+    <h2>The numbers: try your own shower</h2>
+    <p class="lede">Slide how many minutes the water actually needs to run. Everything else becomes steam.</p>
+    <div class="calc">
+        <div class="card">
+            <div class="field"><label for="cLen">Shower length <output id="oLen">15 min</output></label><input type="range" id="cLen" min="5" max="30" value="15"></div>
+            <div class="field"><label for="cOn">Minutes with the water on <output id="oOn">6 min</output></label><input type="range" id="cOn" min="1" max="15" value="6"></div>
+            <div class="field"><label for="cFlow">Showerhead flow</label>
+                <select id="cFlow"><option value="1.5">1.5 gal/min (WaterSense low-flow)</option><option value="1.8" selected>1.8 gal/min (California limit)</option><option value="2.5">2.5 gal/min (US federal limit)</option></select></div>
+            <div class="field"><label for="cWeek">Showers a week <output id="oWeek">7</output></label><input type="range" id="cWeek" min="1" max="21" value="7"></div>
+        </div>
+        <div class="card">
+            <div class="bars">
+                <div class="barrow"><span>Water running</span><div class="track"><i id="bA"></i></div><span id="vA">27.0 gal</span></div>
+                <div class="barrow c"><span>With Steam Collar</span><div class="track"><i id="bB"></i></div><span id="vB">10.9 gal</span></div>
+            </div>
+            <div class="big">
+                <div><b id="yGal">5,800 gal</b><span>water saved a year</span></div>
+                <div class="c"><b id="yKwh">540 kWh</b><span>hot-water energy saved a year, after paying for the steam</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="memo" style="margin-top: 22px">
+        <p><b>How these are worked out (estimates, to be replaced by phase 1 data).</b> Boiling 59°F water takes about 2,600 kJ/kg; at 1.8 kW and 90% efficiency that is about 37 mL, or 0.01 gal, a minute. A shower mixed to 104°F from 59°F supply carries about 6.6 kW of heat per gal/min of flow, so a 1.8 gal/min shower sends about 12 kW down the drain. Each minute of steam that replaces running water therefore saves the flow rate in water and about 85% of the energy. Water-heater losses are left out, which makes the energy saving conservative. Savings only count when steam replaces running water, not when it is added on top.</p>
+    </div>
+</div></section>
+
+<!-- ================= PLAN ================= -->
+<section class="band" id="plan"><div class="wrap">
+    <h2>Build plan: five phases, each closed by a measured gate</h2>
+    <p class="lede">About 12 weeks of evenings and weekends to an integrated v1. Nobody stands in steam until the phase 4 safety review.</p>
+    <div class="phases">
+        <div class="card phase"><div class="when"><b>0 · Baseline</b><span>Week 1</span></div><p>Measure the enclosure and whether it has a ceiling, bucket-test the shower flow, and log temperature and humidity at three heights through three normal showers.</p><div class="gate"><b>Gate</b>Baseline logged for 3 showers</div></div>
+        <div class="card phase"><div class="when"><b>1 · Rig test</b><span>Weeks 2–3</span></div><p>A wallpaper steamer outside the enclosure stands in for the module, hose in through the door gap, nobody inside. Compare the head-height outlet (A) with a low outlet (B); weigh the water used.</p><div class="gate"><b>Gate</b>100°F+ and over 90% RH at head height on 0.25 gal or less per 20 min</div></div>
+        <div class="card phase"><div class="when"><b>2 · Steam head</b><span>Weeks 4–6</span></div><p>Model the collar in CAD, print three cone and guard variants in steam-tolerant material, measure touch temperatures and condensate, then machine the winner in brass.</p><div class="gate"><b>Gate</b>Touchable surfaces under 120°F, no condensate spitting</div></div>
+        <div class="card phase"><div class="when"><b>3 · Controls</b><span>Weeks 6–8</span></div><p>ESP32 firmware for Boost, Steam only and Pre-heat; a waterproof button puck; 20-minute auto-off, 115°F air cutoff, low-water and dry-fire cutoffs.</p><div class="gate"><b>Gate</b>Every cutoff trips on a bench test</div></div>
+        <div class="card phase last"><div class="when"><b>4 · Integrated v1</b><span>Weeks 9–12</span></div><p>Choose a listed 120 V generator or a purpose-built module, reservoir or plumbed feed, and have an electrician confirm the GFCI circuit. Safety review, then the first occupied test with someone else home.</p><div class="gate"><b>Gate</b>Safety review passed, then first occupied use</div></div>
+    </div>
+</div></section>
+
+<!-- ================= SAFETY ================= -->
+<section class="band alt" id="safety"><div class="wrap">
+    <h2>Safety is the design brief</h2>
+    <p class="lede">Steam burns faster than hot water, and this build puts water near 15 or more amps. These rules are not trade-offs.</p>
+    <ul class="rules">
+        <li>No mains power, boiler or heating element inside the wet zone. Inside: the passive head, the steam line and a low-voltage button only.</li>
+        <li>The boiler is open to the air and never pressurized. A kinked or blocked hose vents; it cannot build pressure.</li>
+        <li>GFCI protection always, a dedicated 20 A circuit above 1.4 kW, and any wiring done by a licensed electrician.</li>
+        <li>Low-water cutoff, a thermal fuse on the element, a 20-minute auto-off and a 115°F air cutoff at head height.</li>
+        <li>The outlet is guarded so no hand, face or child meets the raw plume. Touchable surfaces stay under 120°F.</li>
+        <li>The steam line falls back to the module or a drip trap, so condensate cannot spit boiling droplets.</li>
+        <li>Run the exhaust fan after every session, ideally on a humidistat, to keep mold out of the walls.</li>
+        <li>Heat and steam are not for everyone: people who are pregnant, have heart or blood-pressure conditions, and young children should check with a doctor first.</li>
+    </ul>
+</div></section>
+
+<!-- ================= PARTS ================= -->
+<section class="band" id="parts"><div class="wrap">
+    <h2>Parts for the test rig</h2>
+    <p class="lede">Roughly $250 to $400 for phases 0 and 1. Prices are planning estimates, not quotes.</p>
+    <table class="stack">
+        <thead><tr><th>Item</th><th>Why</th><th>Approx. cost</th></tr></thead>
+        <tbody>
+            <tr><td>Wallpaper steamer, 1.5–2 kW, about 1 gal tank</td><td>Stand-in boiler for unoccupied tests only</td><td class="n">$50–80</td></tr>
+            <tr><td>GFCI plug-in adapter</td><td>Shock protection if the outlet is not GFCI</td><td class="n">$20–30</td></tr>
+            <tr><td>Relay or smart plug rated 15–20 A, local control</td><td>Lets the controller switch the boiler</td><td class="n">$20–40</td></tr>
+            <tr><td>ESP32 and 2–3 temperature and humidity sensors</td><td>Floor, head height and ceiling readings</td><td class="n">$30–50</td></tr>
+            <tr><td>K-type thermocouples and a reader</td><td>Outlet, hose and guard surface temperatures</td><td class="n">$30–50</td></tr>
+            <tr><td>Kitchen scale</td><td>Weigh the reservoir: 1 g is 1 mL of water</td><td class="n">$15</td></tr>
+            <tr><td>Steam-rated silicone hose, 3/8–1/2 in, 6 ft</td><td>The steam line</td><td class="n">$20–35</td></tr>
+            <tr><td>1/2 in NPT brass tee, nipples, PTFE tape</td><td>First metal mock-up of the collar</td><td class="n">$15–25</td></tr>
+            <tr><td>3D printing filament: PETG for form, PC or nylon for anything steam touches</td><td>Cone and guard variants</td><td class="n">$20–60</td></tr>
+            <tr><td>IR thermometer or phone thermal camera</td><td>Find hot spots on the head and hose</td><td class="n">$25–250</td></tr>
+        </tbody>
+    </table>
+</div></section>
+
+<!-- ================= OPEN QUESTIONS + SOURCES ================= -->
+<section class="band alt" id="sources"><div class="wrap grid2">
+    <div>
+        <h2>Open questions</h2>
+        <ul class="qs">
+            <li>Does the target shower have a ceiling or a closed glass enclosure? If not, the canopy moves from accessory to requirement.</li>
+            <li>Enclosure size and wall material: tile and glass pull heat out faster than acrylic.</li>
+            <li>Is there a GFCI outlet in the vanity or a closet beside the shower, and what else is on that circuit?</li>
+            <li>Reservoir only, or plumb a cold-water tee for v1?</li>
+            <li>A personal build, or a product? A product needs a UL listing and a formal electrical and thermal safety review.</li>
+        </ul>
+    </div>
+    <div>
+        <h2>Sources</h2>
+        <ol class="sources">
+            <li id="s1"><a href="https://www.greenbuildingadvisor.com/article/water-saving-with-steam-showers">Green Building Advisor, “Water saving with steam showers”</a>: a 20-minute steam session uses less than 1 gal; a 10-minute shower about 25 gal.</li>
+            <li id="s2"><a href="https://www.qualitybath.com/amerec-9005-010-9005-011-120v-vaportmist-generator-experience-pleasure-of-steam-with-plug-in-simplicity-product-72146.htm">QualityBath, Amerec 120 V Vapormist generator</a>: proof that a 2 kW plug-in generator on a 20 A outlet is a real product class (now listed as discontinued).</li>
+            <li>Steam rate, shower heat and savings on this page are my own calculations from standard properties of water, labeled as estimates until phase 1 measures them.</li>
+        </ol>
+    </div>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">Steam Collar is a working name for a personal concept by Josh Barton, in early design. It is not a product, not for sale and not yet safety tested; please do not build the steam module from this page. <a href="https://designerjosh.com/">Back to designerjosh.com</a></div></footer>
+
+<script>
+(() => {
+    const svgNS = 'http://www.w3.org/2000/svg';
+
+    /* ---------- build water streaks and steam wisps */
+    const drops = document.getElementById('drops');
+    for (let i = 0; i < 9; i++) {
+        const x1 = 400 + i * 7;
+        const x2 = x1 + (x1 - 428) * 0.7;
+        const l = document.createElementNS(svgNS, 'line');
+        l.setAttribute('x1', x1); l.setAttribute('y1', 122);
+        l.setAttribute('x2', x2); l.setAttribute('y2', 468);
+        l.setAttribute('class', 'drop');
+        l.style.animationDelay = `${-(i * 0.137) % 0.42}s`;
+        l.style.strokeDashoffset = `${(i * 11) % 34}`;
+        drops.appendChild(l);
+    }
+    const wisps = document.getElementById('wisps');
+    for (let i = 0; i < 9; i++) {
+        const c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('cx', 340 + (i % 3) * 6);
+        c.setAttribute('cy', 66);
+        c.setAttribute('r', 10 + (i % 4) * 3);
+        c.setAttribute('class', 'wisp');
+        c.style.setProperty('--d', `${5 + (i % 3) * 1.2}s`);
+        c.style.setProperty('--dl', `${-i * 0.7}s`);
+        c.style.setProperty('--dx', `${(i % 2 ? 1 : -1) * (30 + i * 9)}px`);
+        wisps.appendChild(c);
+    }
+
+    /* ---------- live cutaway simulation */
+    const FLOW = 1.8;      // gal/min, California showerhead limit
+    const STEAM = 0.01;    // gal/min boiled at 1.8 kW (estimate)
+    const MODES = {
+        shower: { label: 'Shower only', water: true, steam: false, gpm: FLOW, target: 90, fog: 0.22 },
+        boost: { label: 'Boost', water: true, steam: true, gpm: FLOW + STEAM, target: 100, fog: 0.6 },
+        steam: { label: 'Steam only', water: false, steam: true, gpm: STEAM, target: 104, fog: 0.78 },
+        off: { label: 'All off', water: false, steam: false, gpm: 0, target: 72, fog: 0 }
+    };
+    const stage = document.getElementById('stage');
+    const fog = document.getElementById('fog');
+    const res = document.getElementById('resWater');
+    const modLed = document.getElementById('modLed');
+    const puckLed = document.getElementById('puckLed');
+    const el = id => document.getElementById(id);
+    const buttons = [...document.querySelectorAll('.seg button')];
+    let mode = 'shower', simMin = 0, gal = 0, steamGal = 0, temp = 72, last = performance.now();
+    const MIN_PER_SEC = 0.5;   // one simulated minute every two seconds
+
+    const setMode = m => {
+        mode = m;
+        const s = MODES[m];
+        stage.classList.toggle('water-on', s.water);
+        stage.classList.toggle('steam-on', s.steam);
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+        el('hMode').textContent = s.label;
+        el('hFlow').textContent = `${s.gpm.toFixed(2)} gal/min`;
+        fog.setAttribute('opacity', s.fog);
+        modLed.setAttribute('fill', s.steam ? 'var(--copper)' : 'var(--line)');
+        puckLed.setAttribute('fill', s.steam ? 'var(--copper)' : (s.water ? 'var(--blue)' : 'var(--line)'));
+    };
+    buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    el('reset').addEventListener('click', () => { simMin = 0; gal = 0; steamGal = 0; temp = 72; setMode('shower'); });
+
+    const tick = now => {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        const s = MODES[mode];
+        if (mode !== 'off') {
+            const dm = dt * MIN_PER_SEC;
+            simMin += dm;
+            gal += s.gpm * dm;
+            if (s.steam) steamGal += STEAM * dm;
+        }
+        temp += (s.target - temp) * (1 - Math.exp(-dt * MIN_PER_SEC / 1.5));
+        el('hUsed').textContent = `${gal.toFixed(1)} gal`;
+        el('hMin').textContent = simMin.toFixed(1);
+        el('hTemp').textContent = `${Math.round(temp)}°F`;
+        // 3 L reservoir = 0.79 gal; the level drops as steam is made, and refills itself in the demo
+        const left = 1 - ((steamGal % 0.79) / 0.79);
+        res.setAttribute('height', (36 * left).toFixed(1));
+        res.setAttribute('y', (298 - 36 * left).toFixed(1));
+        requestAnimationFrame(tick);
+    };
+    // ?mode=steam (or boost, off) opens the cutaway in that mode, for sharing a link
+    const start = new URLSearchParams(location.search).get('mode');
+    setMode(MODES[start] ? start : 'shower');
+    requestAnimationFrame(tick);
+
+    /* ---------- calculator */
+    const cLen = el('cLen'), cOn = el('cOn'), cFlow = el('cFlow'), cWeek = el('cWeek');
+    const fmt = n => Math.round(n).toLocaleString('en-US');
+    const calc = () => {
+        const len = +cLen.value;
+        cOn.max = len;
+        if (+cOn.value > len) cOn.value = len;
+        const on = +cOn.value, flow = +cFlow.value, week = +cWeek.value;
+        const steamMin = len - on;
+        const a = len * flow;
+        const b = on * flow + steamMin * STEAM;
+        const showerKw = flow * 6.6;   // heat carried by the flow, mixed to 104°F from 59°F
+        const kwhSaved = steamMin * (showerKw - 1.8) / 60;
+        el('oLen').textContent = `${len} min`;
+        el('oOn').textContent = `${on} min`;
+        el('oWeek').textContent = week;
+        el('vA').textContent = `${a.toFixed(1)} gal`;
+        el('vB').textContent = `${b.toFixed(1)} gal`;
+        el('bA').style.width = '100%';
+        el('bB').style.width = `${(b / a * 100).toFixed(1)}%`;
+        el('yGal').textContent = `${fmt((a - b) * week * 52)} gal`;
+        el('yKwh').textContent = `${fmt(kwhSaved * week * 52)} kWh`;
+    };
+    [cLen, cOn, cFlow, cWeek].forEach(i => i.addEventListener('input', calc));
+    calc();
+})();
+</script>
+<script>
+/* stacked tables on phones: each cell carries its column name */
+for (const t of document.querySelectorAll('table.stack')) {
+    const heads = [...t.tHead.rows[0].cells].map(c => c.textContent);
+    for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = heads[i] || ''; });
+}
+</script>
+</body>
+</html>
