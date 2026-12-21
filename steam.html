@@ -160,6 +160,12 @@ ol.parts li:last-child { border-bottom: 0; }
 ol.parts li::before { content: counter(p); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--copper); color: #1d0e04; font: 700 13px/26px var(--head); text-align: center; }
 ol.parts b { display: block; }
 
+/* ---------- 3D renders */
+.renders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.renders .wide { grid-column: 1 / -1; }
+.renders img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--bg2); }
+@media (max-width: 700px) { .renders { grid-template-columns: 1fr; } }
+
 /* ---------- calculator */
 .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 900px) { .calc { grid-template-columns: 1fr; } }
@@ -225,7 +231,7 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
 <header class="bar">
     <a class="home" href="https://designerjosh.com/"><i aria-hidden="true"></i>designerjosh.com</a>
     <nav aria-label="Sections">
-        <a href="#live">Watch it</a><a href="#idea">The idea</a><a href="#concepts">Concepts</a><a href="#head">The head</a><a href="#system">System</a><a href="#numbers">Numbers</a><a href="#plan">Build plan</a><a href="#safety">Safety</a><a href="#parts">Parts</a><a href="#sources">Sources</a>
+        <a href="#live">Watch it</a><a href="#idea">The idea</a><a href="#concepts">Concepts</a><a href="#head">The head</a><a href="#models">3D</a><a href="#system">System</a><a href="#numbers">Numbers</a><a href="#plan">Build plan</a><a href="#safety">Safety</a><a href="#parts">Parts</a><a href="#sources">Sources</a>
     </nav>
 </header>
 
@@ -497,6 +503,19 @@ footer { padding: 30px var(--pad); font-size: 14px; color: var(--mute); border-t
             <li><b>Your showerhead</b>Threads back on as before. Any 1/2 in NPT head works.</li>
             <li><b>Steam hose and drip loop</b>3/8 to 1/2 in steam-rated silicone, sloped back to the module so condensate drains instead of spitting hot droplets from the head.</li>
         </ol>
+    </div>
+</div></section>
+
+<!-- ================= 3D MODELS ================= -->
+<section class="band" id="models" style="border-bottom: 1px solid var(--line)"><div class="wrap">
+    <h2>The concepts in 3D</h2>
+    <p class="lede">Modeled in Blender at real size: a 1/2 in shower arm at 78 in, a collar about 2 in long. Block-out geometry for judging proportion and placement, not yet for printing or machining.</p>
+    <div class="renders">
+        <figure class="plate wide"><img src="assets/steam/01_overview.jpg" alt="Three shower bays side by side: concept A with the collar on the arm and a hose down the wall to a module in an open vanity, concept B with a low wall steam head, and concept C, a glass shower with a clear canopy lid." loading="lazy" width="1280" height="800"><figcaption>All three concepts, each with its dry-side module in the vanity on the left.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/02_concept_A.jpg" alt="Close-up of concept A: a brass collar between the shower arm and the showerhead, topped by a white slotted guard, with an orange steam hose dropping from its underside." loading="lazy" width="1280" height="800"><figcaption>A · Arm Collar: guard and diffuser on top, steam hose underneath.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/03_concept_B.jpg" alt="Concept B: a small guarded steam head low on the shower wall next to the vanity that holds the steam module and reservoir." loading="lazy" width="1280" height="800"><figcaption>B · Low Wall Head: steam enters 10 in above the floor.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/04_concept_C.jpg" alt="Concept C: a glass shower with no ceiling, closed by a clear acrylic lid on an aluminium frame." loading="lazy" width="1280" height="800"><figcaption>C · Canopy: a clear lid keeps the steam in an open-top shower.</figcaption></figure>
+        <figure class="plate"><img src="assets/steam/05_exploded_head.jpg" alt="Exploded view of the Arm Collar: arm, brass body, air cone, guard and diffuser stacked above, showerhead to the right, hose below." loading="lazy" width="1280" height="800"><figcaption>The head, exploded: the same seven parts as the drawing above.</figcaption></figure>
     </div>
 </div></section>
 
