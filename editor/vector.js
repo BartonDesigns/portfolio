@@ -962,16 +962,25 @@ function mount(root,api){
     const source=boards.documents().find(b=>b.doc.folders?.some(f=>f.id===id));
     okay(source,'This folder is no longer available.');
     if(source.id!==boards.current()||boards.editing())boards.choose(source.id,true);
-    const focus=()=>data.folders.find(f=>f.id===id);
-    if(data.folders.some(f=>!!f.hidden!==(f.id!==id))){
+    const grid=data.folders.some(f=>f.id.startsWith('direction-'))&&
+      (id==='overview'||id.startsWith('direction-'));
+    const hide=f=>grid?(f.id.startsWith('study-')?true:
+      f.id==='overview'||f.id.startsWith('direction-')?false:!!f.hidden):f.id!==id;
+    const choose=()=>{
+      tool='Select';setSelection([]);
+      if(grid&&id==='overview')return;
+      delete data.folders.find(f=>f.id===id).collapsed;
+      if(grid)setSelection(data.layers.flatMap((l,i)=>l.folder===id&&!blocked(l)?[i]:[]));
+    };
+    if(data.folders.some(f=>!!f.hidden!==hide(f))){
       edit(()=>{
-        for(const f of data.folders)f.hidden=f.id!==id;
-        delete focus().collapsed;
-        tool='Select';setSelection([]);
+        for(const f of data.folders)f.hidden=hide(f);
+        choose();
       });
-    }else delete focus().collapsed;
+    }else{choose();outline()}
     pane('layers');
-    $('.ve-folder[data-folder="'+id+'"]')?.scrollIntoView({block:'nearest'});
+    if(grid&&id==='overview')$('.ve-list').scrollTop=0;
+    else $('.ve-folder[data-folder="'+id+'"]')?.scrollIntoView({block:'nearest'});
   }
   const renderDirection=api.mountDirectionPicker?.({ui,doc:()=>data,open:id=>{
     try{showDirection(id)}catch(e){api.status(e.message);renderDirection()}
@@ -1357,7 +1366,9 @@ function mount(root,api){
     if(boards&&page.id!==boards.current())boards.choose(page.id);
     if(whole){boards.choose(page.id,true);setSelection([]);pane('layers');outline();return}
     const parent=f||folderFor(data,data.layers[ids[0]]);
-    if(api.projectPage&&parent?.hidden){
+    if(api.projectPage&&parent?.hidden&&parent.id.startsWith('direction-')){
+      showDirection(parent.id);
+    }else if(api.projectPage&&parent?.hidden){
       const old=snapshot();
       for(const other of data.folders)other.hidden=other.id!==parent.id;
       remember(old);render();

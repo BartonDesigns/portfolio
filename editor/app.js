@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { photo } from './photo.js?v=studio-fonts-1';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
-import { vector } from './vector.js?v=studio-collection-1';
+import { vector } from './vector.js?v=studio-sheet-2';
 import { artboardZip } from './artboard-zip.js?v=studio-context-1';
 import { mountArtboards } from './artboards.js?v=studio-context-1';
 import { mountViewpoint } from './viewpoint.js?v=studio-context-1';
@@ -20,7 +20,7 @@ const MAX_BYTES = 410 * 1024 * 1024; // Includes base64 overhead for the source 
 const modules = [photo, vector, video, board];
 const projectPage = document.documentElement.dataset.project;
 const supplement = document.documentElement.dataset.supplement;
-const collection = supplement ? await import('./collection.js?v=studio-collection-1') : null;
+const collection = supplement ? await import('./collection.js?v=studio-sheet-2') : null;
 let changed = () => {};
 let workspaceName = projectPage;
 const modes = modules.map(mod => mod.id);
@@ -262,21 +262,7 @@ function openProject(input, ask = false) {
       'Open other projects in the main editor. This page keeps a separate '+projectPage+' draft.');
     if (ask && !await confirmReplacement()) { status('Kept the current project.'); return; }
     status('Opening project…');
-    // A downloaded, single-stack draft from the original release can be opened
-    // directly on its project page without dropping the other two artboards.
-    let project = data;
-    if (collection && !data.modes.vector.artboards && data.modes.vector.folders?.length) {
-      const current = await snapshot();
-      const first = vault.starter().modes.vector.artboards[0];
-      const additions = current.modes.vector.artboards?.filter(b => b.id !== first.id);
-      if (additions?.length) {
-        current.modes.vector.artboards = additions;
-        const ids = new Set(additions.flatMap(b => ['artboard-'+b.id, ...b.layers.map(l => l.boardId),
-          ...(b.folders||[]).map(f => 'group-'+f.id)]));
-        current.modes.board.cards = (current.modes.board.cards||[]).filter(c => c.mode === 'vector' && ids.has(c.id));
-      }
-      project = collection.assembleCollection(vault.starter(), data, additions?.length ? current : null);
-    }
+    const project = collection ? collection.openCollection(vault.starter(), data, await snapshot()) : data;
     await restore(project);
     if (byId('je-recovery')) byId('je-recovery').hidden = true;
   });
@@ -534,11 +520,11 @@ async function openWorkspace() {
   const indicator = document.querySelector('.je-local span');
   const starter = vault.starter;
   const key = document.documentElement.dataset.draftKey || projectPage;
-  let store, original, recent, notice, warning, readFailed = false;
+  let store, original, recent, previous, notice, warning, readFailed = false;
   try { store = await draftStore(key, vault); }
   catch { warning = 'Could not read local storage. Save a copy before leaving.'; }
 
-  // Both prior slots remain read-only, including after Reset and after future
+  // All prior slots remain read-only, including after Reset and after future
   // saves. Never use a fallback as an autosave if a draft could not be read.
   async function archive(id, control, suffix) {
     if (!store || !id || id === key) return null;
@@ -561,25 +547,24 @@ async function openWorkspace() {
   if (collection) {
     original = await archive(projectPage, 'je-previous-draft', '-previous');
     recent = await archive(supplement, 'je-wordmarks-draft', '-wordmarks');
+    previous = await archive(document.documentElement.dataset.priorCollection, 'je-collection-draft', '-three-boards');
   }
   try {
     let data = store?.project;
     if (!data && collection) {
-      data = collection.assembleCollection(starter(), original, recent);
-      if (original || recent?.modes.vector.folders?.length) {
-        notice = 'Restored your earlier draft from this browser. Your original backup is unchanged.';
-      } else if (store) {
-        notice = 'Loaded the original designs. No earlier 12-design draft was found in this browser.';
-      }
+      data = collection.assembleCollection(starter(), original, recent, previous);
+      notice = previous || original || recent
+        ? 'Combined your saved draft with the recovered designs. Earlier drafts are unchanged.'
+        : 'Your saved edits are included on one artboard with all 14 directions.';
     }
     await restore(await parseProject(data || starter()));
   } catch (err) {
-    if (!store?.project && !original && !recent) throw err;
+    if (!store?.project && !original && !recent && !previous) throw err;
     readFailed = true;
     notice = '';
     // Preserve access to a large or highly customized original even if it
     // cannot be combined within the normal layer and media limits.
-    try { await restore(await parseProject(original || recent || starter())); }
+    try { await restore(await parseProject(previous || original || recent || starter())); }
     catch { await restore(await parseProject(starter())); }
   }
   if (readFailed) {
@@ -588,7 +573,7 @@ async function openWorkspace() {
   }
   if (store) {
     changed = trackDraft({store, snapshot, ready: () => !busy && !dialog.open, indicator, report});
-    if (!store.project && (original || recent)) changed();
+    if (!store.project && (original || recent || previous)) changed();
   } else {
     indicator.textContent = 'Save a copy';
     report(Error(warning));
@@ -607,7 +592,7 @@ async function openWorkspace() {
     location.reload();
   });
   byId('je-reset-workspace').onclick = () => ui(() => openProject(starter(), true));
-  status(warning || projectPage + ' · Solo a folder in Layers or select another artboard.');
+  status(warning || projectPage + ' · Select a direction above the artboard or open Idea Board.');
 }
 try {
   live = stage();

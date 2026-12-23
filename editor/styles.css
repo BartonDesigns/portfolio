@@ -63,7 +63,7 @@ button:disabled { cursor: default; opacity: .52 }
   background: transparent;
   transition: background-color .15s, color .15s;
 }
-.je-bar button:hover, #je-confirm button:hover { background: #f0f2f7 }
+.je-bar button:hover { background: #f0f2f7 }
 .je-tabs { gap: 2px; padding: 4px; border-radius: 12px; background: #f0f2f6 }
 .je-tabs button { min-width: 92px; height: 34px; color: #5b6271 }
 .je-tabs button:hover { color: var(--ink); background: #e6e9ef }
@@ -73,8 +73,8 @@ button:disabled { cursor: default; opacity: .52 }
   box-shadow: 0 1px 3px #1725511a, 0 0 0 1px #17255106;
 }
 .je-actions { justify-self: end; gap: 2px }
-#je-import, #je-replace { background: var(--accent); color: #fff; padding-inline: 15px; margin-left: 6px }
-#je-import:hover, #je-replace:hover { background: #2e42b8 }
+#je-import { background: var(--accent); color: #fff; padding-inline: 15px; margin-left: 6px }
+#je-import:hover { background: #2e42b8 }
 #je-workspace { position: relative; isolation: isolate; flex: 1 1 auto; min-height: 0; background: var(--je-matte) }
 #je-start { text-align: center; margin-top: 12vh; color: var(--muted) }
 .je-panel { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; overflow: auto }
@@ -129,11 +129,19 @@ button:disabled { cursor: default; opacity: .52 }
   overflow-wrap: anywhere;
 }
 #je-alert button { color: white; font-size: 20px }
-#je-confirm { color: inherit; border: 1px solid var(--line); border-radius: 16px; width: min(420px, 90vw); padding: 24px }
+#je-confirm { background: var(--je-paper); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; width: min(420px, 90vw); padding: 24px }
 #je-confirm::backdrop { background: #171b2680 }
 #je-confirm h2 { margin: 0; font-size: 18px; letter-spacing: -.4px }
 #je-confirm p { color: #525d70; margin: 8px 0 24px }
-#je-confirm > div { display: flex; justify-content: flex-end }
+#je-confirm > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px }
+#je-confirm button { min-height: 44px; padding-inline: 15px }
+#je-confirm button:focus-visible { outline: 3px solid #243897; outline-offset: 3px }
+#je-confirm #je-cancel { color: var(--ink); background: var(--je-paper); border: 1px solid #838b9a }
+#je-confirm #je-cancel:hover { background: #f0f2f7 }
+#je-confirm #je-cancel:active { background: #e1e5ee }
+#je-confirm #je-replace { color: white; background: var(--accent); font-weight: 650 }
+#je-confirm #je-replace:hover { background: #2e42b8 }
+#je-confirm #je-replace:active { background: #243897 }
 @media (max-width: 960px) {
   .je-bar { padding: 0 14px; gap: 10px }
   .je-actions button:not(#je-import) { width: 38px; padding: 0 }
@@ -342,8 +350,8 @@ button:disabled { cursor: default; opacity: .52 }
   .je-brand span,.je-tabs .je-icon,.je-actions #je-open span {display:none}
   .je-actions #je-open {width:34px;padding:0}
 }
-.je-footer :is(#je-reset-workspace,#je-previous-draft,#je-wordmarks-draft) { color:inherit; font-weight:540; border:none; background:none; padding:5px 0; white-space:nowrap }
-.je-footer :is(#je-reset-workspace,#je-previous-draft,#je-wordmarks-draft):hover { color:var(--accent); text-decoration:underline }
+.je-footer :is(#je-reset-workspace,#je-previous-draft,#je-wordmarks-draft,#je-collection-draft) { color:inherit; font-weight:540; border:none; background:none; padding:5px 0; white-space:nowrap }
+.je-footer :is(#je-reset-workspace,#je-previous-draft,#je-wordmarks-draft,#je-collection-draft):hover { color:var(--accent); text-decoration:underline }
 [data-project] .je-footer .je-local span { display:inline }
 @media(max-width:610px){
   [data-project] .je-footer { gap:8px;padding-inline:6px }

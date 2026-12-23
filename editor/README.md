@@ -68,7 +68,7 @@ or third-party plug-in support.
 
 ### Recovering a collection
 
-On a protected collection page, unlock in the same browser profile and on the same site where you edited. When a collection combines previous releases, it reads their local drafts and saves the combined project separately. The recovery notice distinguishes a restored local draft from the included designs. The footer offers downloads for each earlier draft found on this device. Use Save to take a copy of the combined project before changing devices or clearing browser data.
+On a protected collection page, unlock in the same browser profile and on the same site where you edited. When a collection combines previous releases, it reads their local drafts and saves the combined project separately. The recovery notice distinguishes a restored local draft from the included designs. The footer offers downloads for each earlier draft found on this device. The direction menu selects artwork on the combined sheet and opens alternate studies separately. Choose All directions to return to the sheet. Each linked Idea Board card references its editable folder. Use Save to take a copy of the combined project before changing devices or clearing browser data.
 
 ### Vector artboards
 
