@@ -6,7 +6,37 @@ const pages = p => {
   return v?.artboards || (v ? [v] : []);
 };
 const isOriginal = b => b.folders?.some(f=>f.id==='overview'||/^study-\d\d$/.test(f.id));
-const isGrid = b => b.folders?.some(f=>/^direction-\d\d$/.test(f.id));
+const isDirection = f => /^direction-\d\d$/.test(f.id);
+const isGrid = b => b.folders?.some(isDirection);
+const gridSheet = sheets => sheets.find(b=>isGrid(b)&&b.folders.some(f=>f.id==='overview'))||sheets.find(isGrid);
+function overviewHidden(folder){
+  if(folder.id==='overview'||isDirection(folder))return false;
+  if(/^study-\d\d$/.test(folder.id))return true;
+  return !!folder.hidden;
+}
+
+// Opening the collection returns to its contact sheet. Keep every layer,
+// individual eye, custom folder, other artboard and linked source intact.
+export function overviewProject(project){
+  const vector=project?.modes?.vector;
+  const sheet=gridSheet(vector?.artboards||[]);
+  if(!sheet)return project;
+  const change=sheet.folders.some(f=>!!f.hidden!==overviewHidden(f));
+  if(!change&&project.active==='vector'&&vector.activeArtboard===sheet.id&&!vector.fitAll)return project;
+  const artboards=vector.artboards.map(b=>{
+    if(b!==sheet||!change)return b;
+    const folders=b.folders.map(f=>{
+      if(!!f.hidden===overviewHidden(f))return f;
+      const next={...f};
+      if(f.hidden)delete next.hidden;
+      else next.hidden=true;
+      return next;
+    });
+    return {...b,folders};
+  });
+  const next={...vector,artboards,activeArtboard:sheet.id,fitAll:false};
+  return {...project,active:'vector',modes:{...project.modes,vector:next}};
+}
 const fonts = projects => {
   const parts=new Map();
   for(const project of projects){
@@ -169,24 +199,36 @@ export function openCollection(starter,data,current){
   return data;
 }
 
-export function mountDirectionPicker({ui,doc,open}){
+export function mountDirectionPicker({ui,doc,pages,open}){
+  const controls=document.createElement('div'),allButton=document.createElement('button');
+  controls.className='ve-direction-controls';
+  allButton.type='button';
+  allButton.className='ve-show-all';
+  allButton.title='Show every direction together and fit the artboard';
+  allButton.onclick=e=>{e.stopPropagation();open('overview')};
   const picker=document.createElement('select');
   picker.className='ve-direction';
   picker.setAttribute('aria-label','Show or select a direction');
   picker.title='Show or select a direction';
-  ui.querySelector('.ve-artboard-controls').after(picker);
+  controls.append(picker,allButton);
+  ui.querySelector('.ve-artboard-controls').after(controls);
   picker.onclick=e=>e.stopPropagation();
   picker.onchange=e=>{
     e.stopPropagation();
     if(picker.value)open(picker.value);
   };
-  return ()=>{
+  const overview=()=>gridSheet(pages().map(b=>b.doc));
+  function paint(){
     const folders=doc().folders||[];
+    const sheet=overview();
+    allButton.hidden=!sheet;
+    if(sheet)allButton.textContent='Show all '+sheet.folders.filter(isDirection).length;
     picker.hidden=folders.length<2;
+    controls.hidden=allButton.hidden&&picker.hidden;
     if(picker.hidden)return;
     const grid=isGrid(doc()),visible=folders.filter(f=>!f.hidden);
     const ordered=folders.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-    const directions=ordered.filter(f=>f.id.startsWith('direction-'));
+    const directions=ordered.filter(isDirection);
     picker.replaceChildren();
     if(grid){
       picker.add(new Option('All '+directions.length+' directions','overview'));
@@ -196,8 +238,9 @@ export function mountDirectionPicker({ui,doc,open}){
       for(const f of ordered)if(f.id!=='overview'&&!directions.includes(f))studies.append(new Option(f.name,f.id));
       if(studies.children.length)picker.append(studies);
     }else picker.append(...ordered.map(f=>new Option(f.name,f.id)));
-    const all=grid&&directions.every(f=>!f.hidden)&&!visible.some(f=>f.id.startsWith('study-'));
+    const all=grid&&folders.every(f=>!!f.hidden===overviewHidden(f));
     if(!all&&visible.length!==1)picker.prepend(new Option('Show one direction…',''));
     picker.value=all?'overview':visible.length===1?visible[0].id:'';
-  };
+  }
+  return {paint,overview,overviewHidden};
 }

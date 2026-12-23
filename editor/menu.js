@@ -171,7 +171,13 @@ export function mountMenu({pin,active,editor,run,report}){
       ...(p?[shortcut('New canvas…',()=>newPhoto(ed,run),'Mod N',ed.shortcutsReady())]:
         v?[shortcut('New artboard',()=>ed.artboards.action('add'),'Mod N'),entry('Duplicate artboard',()=>ed.artboards.action('duplicate'))]:[]),
       entry('Open project…',click(document.getElementById('je-open')),'Mod O'),
-      entry('Save project',click(document.getElementById('je-save')),'Mod S'),null,
+      entry('Save project',click(document.getElementById('je-save')),'Mod S'),
+      ...(available(document.getElementById('je-versions'))?[
+        entry('Version history…',click(document.getElementById('je-versions')))
+      ]:[]),
+      ...(available(document.getElementById('je-share'))?[
+        entry('Share for review…',click(document.getElementById('je-share')))
+      ]:[]),null,
       shortcut(p?'Import photo…':v?'Import SVG or fonts…':id==='board'?'Add board items…':'Add videos…',click(document.getElementById('je-import')),'Mod Shift P')
     ];
     const edit=[],windows=['Photo','Vector','Video'].map(title=>{

@@ -23,7 +23,21 @@ async function unlock(password, envelope, name) {
       const data = await crypto.subtle.encrypt(params(iv, 'draft'), key, encoder.encode(JSON.stringify(project)));
       return {iv, data};
     },
-    read: entry => open(entry, 'draft')
+    read: entry => open(entry, 'draft'),
+    // Client reviews only contain the visible sheet. Their authenticated
+    // context is distinct from both the embedded starter and private drafts.
+    async sealReview(review) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const body = await crypto.subtle.encrypt(params(iv, 'review'), key, encoder.encode(JSON.stringify(review)));
+      const bytes = new Uint8Array(iv.length + body.byteLength);
+      bytes.set(iv); bytes.set(new Uint8Array(body), iv.length);
+      return bytes;
+    },
+    readReview(bytes) {
+      const payload = new Uint8Array(bytes);
+      if (payload.length < 29 || payload.length > 12 * 1024 * 1024) throw Error('Invalid review file.');
+      return open({iv:payload.subarray(0,12),data:payload.subarray(12)}, 'review');
+    }
   };
 }
 export function unlockPage(name) {

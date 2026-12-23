@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: MIT */
+.je-ve .ve-direction-controls {
+  display:flex; align-items:center; min-width:0; gap:6px;
+}
+.je-ve .ve-document-bar .ve-direction-controls select.ve-direction {
+  width:176px; min-width:0;
+}
+.je-ve .ve-document-bar button.ve-show-all {
+  flex:none; padding:4px 10px; min-height:30px; color:#2340ac;
+  background:#edf1ff; border:1px solid #bdcaff; font-size:12px; font-weight:650;
+}
+.je-ve .ve-document-bar button.ve-show-all:hover {
+  background:#dfe7ff; border-color:#8fa7ff;
+}
+@media(max-width:740px) {
+  .je-ve .ve-direction-controls { flex:1 1 290px; gap:4px }
+  .je-ve .ve-document-bar .ve-direction-controls select.ve-direction { flex:1; width:0; min-height:36px }
+  .je-ve .ve-document-bar button.ve-show-all { min-height:36px }
+}

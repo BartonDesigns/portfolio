@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-fonts-1';
+import { photo } from './photo.js?v=studio-history-1';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
-import { vector } from './vector.js?v=studio-sheet-2';
+import { vector } from './vector.js?v=studio-history-1';
 import { artboardZip } from './artboard-zip.js?v=studio-context-1';
 import { mountArtboards } from './artboards.js?v=studio-context-1';
 import { mountViewpoint } from './viewpoint.js?v=studio-context-1';
@@ -9,9 +9,9 @@ import { mountFonts } from './font-picker.js?v=studio-fonts-1';
 import { mountFolders } from './folders.js?v=studio-fonts-1';
 import { mountRamp } from './ramps.js?v=studio-fonts-1';
 import { palettes, mountPalettes } from './palettes.js?v=studio-fonts-1';
-import { mountMenu } from './menu.js?v=studio-context-1';
-import { video } from './video.js?v=studio-fonts-1';
-import { board } from './board.js?v=studio-fonts-1';
+import { mountMenu } from './menu.js?v=studio-history-1';
+import { video } from './video.js?v=studio-history-1';
+import { board } from './board.js?v=studio-history-1';
 import { mountCommands } from './commands.js?v=studio-fonts-1';
 
 const VERSION = 1;
@@ -20,8 +20,14 @@ const MAX_BYTES = 410 * 1024 * 1024; // Includes base64 overhead for the source 
 const modules = [photo, vector, video, board];
 const projectPage = document.documentElement.dataset.project;
 const supplement = document.documentElement.dataset.supplement;
-const collection = supplement ? await import('./collection.js?v=studio-sheet-2') : null;
+const collection = supplement ? await import('./collection.js?v=studio-history-1') : null;
 let changed = () => {};
+let versions, publisher;
+let writerKey;
+if (projectPage && location.hash.startsWith('#publish=')) {
+  writerKey = location.hash.slice(9);
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
 let workspaceName = projectPage;
 const modes = modules.map(mod => mod.id);
 const accept = {
@@ -42,7 +48,7 @@ let live = new Map();
 let active = 'photo';
 let busy = false;
 
-const vault = projectPage ? await (await import('./unlock.js?v=studio-fonts-1')).unlockPage(projectPage) : null;
+const vault = projectPage ? await (await import('./unlock.js?v=studio-history-1')).unlockPage(projectPage) : null;
 
 function status(message) {
   const el = byId('je-status');
@@ -95,6 +101,7 @@ function stage() {
       entry.editor = mod.mount(root, {
         mountFonts, mountFolders, mountPalettes, mountViewpoint, mountArtboards, artboardZip, projectPage,
         mountDirectionPicker: collection?.mountDirectionPicker,
+        changed() { if (panels === live) changed(); },
         pin: id => ui(() => pin(true, [id])),
         boardList: mode => panels.get(mode).editor.boardList(),
         boardPreview: (mode, id) => panels.get(mode).editor.boardPreview(id),
@@ -143,7 +150,6 @@ function show(id) {
 function select(id) {
   validMode(id);
   if (active !== id) {
-    changed();
     live.get(active).editor.suspend?.();
     show(id);
   }
@@ -225,11 +231,14 @@ async function parseProject(input) {
   validateTree(data);
   return data;
 }
-async function restore(data) {
+async function restore(data, persist) {
   live.get(active).editor.suspend?.();
   const next = stage();
   try {
     for (const id of modes) await next.get(id).editor.load(data.modes[id]);
+    // Validate all four tabs before writing either the safety copy or head.
+    // Do not replace the working panels if the transaction fails.
+    if (persist) await persist();
   } catch (error) {
     dispose(next);
     throw error;
@@ -240,7 +249,6 @@ async function restore(data) {
   dispose(previous);
   show(data.active);
   status('Project opened.');
-  changed();
 }
 async function snapshot() {
   const data = { format: FORMAT, version: VERSION, active, modes: {} };
@@ -255,16 +263,22 @@ function confirmReplacement() {
     dialog.showModal();
   });
 }
-function openProject(input, ask = false) {
+async function replaceProject(project, before, label) {
+  await restore(project, versions && (() => versions.replace(project, before, label)));
+  if (versions) changed.committed(project);
+  if (byId('je-recovery')) byId('je-recovery').hidden = true;
+}
+function openProject(input, ask = false, reset = false) {
   return run('Checking project…', async () => {
     const data = await parseProject(input);
     if (projectPage) guard(data.workspace === projectPage,
       'Open other projects in the main editor. This page keeps a separate '+projectPage+' draft.');
     if (ask && !await confirmReplacement()) { status('Kept the current project.'); return; }
     status('Opening project…');
-    const project = collection ? collection.openCollection(vault.starter(), data, await snapshot()) : data;
-    await restore(project);
-    if (byId('je-recovery')) byId('je-recovery').hidden = true;
+    if (versions) await changed.flush();
+    const before = collection || versions ? await snapshot() : null;
+    const project = collection ? collection.openCollection(vault.starter(), data, before) : data;
+    await replaceProject(project, before, reset ? 'Before reset' : 'Before opening a project');
   });
 }
 function saveProject() {
@@ -516,11 +530,12 @@ function recoveryNotice(text) {
 }
 
 async function openWorkspace() {
-  const { draftStore, trackDraft } = await import('./drafts.js?v=studio-collection-1');
+  const { draftStore, trackDraft } = await import('./drafts.js?v=studio-history-1');
   const indicator = document.querySelector('.je-local span');
   const starter = vault.starter;
   const key = document.documentElement.dataset.draftKey || projectPage;
-  let store, original, recent, previous, notice, warning, readFailed = false;
+  let store, original, recent, previous, notice, warning, opened, readFailed = false;
+  const sources = [];
   try { store = await draftStore(key, vault); }
   catch { warning = 'Could not read local storage. Save a copy before leaving.'; }
 
@@ -531,6 +546,7 @@ async function openWorkspace() {
     try {
       if (!await store.has(id)) return null;
       const button = byId(control);
+      sources.push({id, label:button.textContent, kind:'source', time:0, active:'vector'});
       if (button) {
         button.hidden = false;
         button.onclick = () => ui(async () => {
@@ -549,15 +565,19 @@ async function openWorkspace() {
     recent = await archive(supplement, 'je-wordmarks-draft', '-wordmarks');
     previous = await archive(document.documentElement.dataset.priorCollection, 'je-collection-draft', '-three-boards');
   }
+  const savedDraft = store?.project;
+  const hasDraft = Boolean(savedDraft || original || recent || previous);
   try {
-    let data = store?.project;
+    let data = savedDraft;
     if (!data && collection) {
       data = collection.assembleCollection(starter(), original, recent, previous);
       notice = previous || original || recent
         ? 'Combined your saved draft with the recovered designs. Earlier drafts are unchanged.'
         : 'Your saved edits are included on one artboard with all 14 directions.';
     }
-    await restore(await parseProject(data || starter()));
+    const parsed = await parseProject(data || starter());
+    opened = collection ? collection.overviewProject(parsed) : parsed;
+    await restore(opened);
   } catch (err) {
     if (!store?.project && !original && !recent && !previous) throw err;
     readFailed = true;
@@ -571,9 +591,43 @@ async function openWorkspace() {
     warning = 'A saved draft could not be restored in full. Autosave is paused to protect your copies. Download a backup before editing.';
     store = null;
   }
+  const historyButton = byId('je-versions');
   if (store) {
-    changed = trackDraft({store, snapshot, ready: () => !busy && !dialog.open, indicator, report});
-    if (!store.project && (original || recent || previous)) changed();
+    versions = store;
+    changed = trackDraft({
+      store, snapshot, ready: () => !busy && !dialog.open, indicator, report,
+      saved: data => publisher?.changed(data)
+    });
+    // Start the journal with the actual document, including a recovered
+    // single-board view, before allowing a first edit or remote update.
+    try {
+      if (!savedDraft || opened !== savedDraft) await store.write(opened);
+    } catch (error) {
+      warning = error.message;
+      report(error);
+    }
+    historyButton.disabled = false;
+    historyButton.onclick = () => ui(() => run('Opening version history…', async () => {
+      await changed.flush();
+      const current = await snapshot();
+      const { projectHistory } = await import('./history.js?v=studio-history-1');
+      await projectHistory({store, current, sources, starter, restore:replaceProject, validate:parseProject,
+        convert:(data, now) => collection.openCollection(starter(), data, now), download});
+      status('Version history closed.');
+    }));
+    dialog.querySelector('p').textContent = 'Your current edits will be saved in Version history before all four tabs are replaced.';
+    if (!warning && collection) {
+      try {
+        const { setupPublishing } = await import('./publish.js?v=studio-history-1');
+        publisher = setupPublishing({vault, initial:opened, snapshot, overviewProject:collection.overviewProject,
+          writerKey, hasDraft, report});
+        writerKey = null;
+        byId('je-share').disabled = false;
+      } catch {
+        warning = 'Could not start review sharing. Your local edits are still saved.';
+        report(Error(warning));
+      }
+    }
   } else {
     indicator.textContent = 'Save a copy';
     report(Error(warning));
@@ -588,10 +642,11 @@ async function openWorkspace() {
       }
     }
     else if (!confirm('Local storage is unavailable. Locking will close this copy. Continue?')) return;
+    publisher?.destroy();
     document.body.hidden = true;
     location.reload();
   });
-  byId('je-reset-workspace').onclick = () => ui(() => openProject(starter(), true));
+  byId('je-reset-workspace').onclick = () => ui(() => openProject(starter(), true, true));
   status(warning || projectPage + ' · Select a direction above the artboard or open Idea Board.');
 }
 try {
@@ -615,10 +670,12 @@ mountCommands({
   canOpen: () => live.size === modes.length && !busy && !dialog.open && (active !== 'photo' || photoReady()),
   extraCommands: () => [
     ...(active === 'photo' ? photoCommands : []), fontCommand,
+    ...(versions ? [['versions','Version history','autosave restore preview backup','']] : []),
     ...(active !== 'board' ? [['pin','Link selection to Idea Board','source','Ctrl/⌘ Shift B'],
       ['freeze','Copy snapshot to Idea Board','unlinked','']] : [])
   ],
   extraAction(id) {
+    if (id === 'versions' && versions) return () => byId('je-versions').click();
     if (id === 'pin' || id === 'freeze') return () => ui(() => pin(id==='pin'));
     if (id === 'fonts') return () => ui(() => {
       select('vector');

@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: MIT */
+#je-history {
+  --jh-subtle:#566175;
+  width:min(1120px,calc(100vw - 48px)); height:min(860px,calc(100vh - 48px));
+  height:min(860px,calc(100dvh - 48px)); max-width:100vw; max-height:100dvh;
+  margin:auto; padding:0; overflow:auto; color:var(--ink); background:white;
+  border:1px solid var(--line); border-radius:16px; box-shadow:0 20px 80px #14203a40;
+}
+#je-history::backdrop { background:#141c307a }
+#je-history[open] { display:flex; flex-direction:column }
+#je-history :is(header,footer,form,.jh-toolbar,[role=group],button) {
+  display:flex; align-items:center; gap:10px;
+}
+#je-history :is(header,footer,form) { flex:none; padding:13px 20px }
+#je-history header { border-bottom:1px solid var(--line) }
+#je-history header > svg { width:24px; height:24px; color:var(--accent) }
+#je-history header div { margin-right:auto }
+#je-history h2 { font-size:18px; font-weight:680; letter-spacing:-.4px; margin:0 }
+#je-history :is(header span,small,.jh-detail) { font-size:12px; color:var(--jh-subtle) }
+#je-history button {
+  flex:none; justify-content:center; min-height:42px; padding:7px 14px;
+  border-radius:8px; background:white; border:1px solid #b5bdce; gap:7px;
+  font-size:13px; font-weight:580; color:#384359; white-space:nowrap;
+}
+#je-history button:enabled:hover { color:var(--ink); background:#eff2fa }
+#je-history :is([data-history-action=close],[data-history-action=zoom]) { width:42px; padding:0; border:none }
+#je-history [data-history-action=close] svg { width:22px; height:22px }
+#je-history button.jh-primary { background:var(--accent); border-color:transparent; color:white }
+#je-history button.jh-primary:enabled:hover { background:#2e42b8; color:white }
+#je-history button.jh-primary:enabled:active { background:#243897 }
+#je-history :focus-visible { outline:3px solid #243897; outline-offset:2px }
+#je-history .jh-body {
+  display:grid; grid-template-columns:clamp(245px,25vw,285px) minmax(0,1fr);
+  flex:1; min-height:245px; grid-template-rows:minmax(0,1fr);
+}
+#je-history nav {
+  padding:10px; overflow:auto; overscroll-behavior:contain; border-right:1px solid var(--line);
+}
+#je-history [data-version-id] {
+  width:100%; padding:11px 10px; gap:10px; margin-bottom:3px; border-color:transparent;
+  text-align:left; justify-content:flex-start; color:var(--ink);
+}
+#je-history [data-version-id] span { min-width:0 }
+#je-history [data-version-id] :is(b,small) { display:block; overflow:hidden; text-overflow:ellipsis }
+#je-history [data-version-id] b { font-weight:625; font-size:14px }
+#je-history [data-version-id] small { font-weight:450; margin-top:3px; font-variant-numeric:tabular-nums }
+#je-history [data-version-id] svg { color:var(--jh-subtle) }
+#je-history [data-version-id][aria-pressed=true] { background:#edf1ff; border-color:#b7c5fb; color:#243da9 }
+#je-history [data-version-id][aria-pressed=true] svg { color:var(--accent) }
+#je-history section { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; min-width:0 }
+#je-history .jh-toolbar { padding:8px 16px; justify-content:space-between; gap:4px }
+#je-history [role=group] { padding:3px; border-radius:11px; background:#f0f2f6; gap:2px }
+#je-history [data-history-mode] { background:none; border:none; min-height:34px; padding:4px 12px }
+#je-history [data-history-mode]:enabled:hover { background:#e6e9f2 }
+#je-history [data-history-mode][aria-pressed=true] { background:white; color:#263fbb; box-shadow:0 1px 3px #14245123 }
+#je-history .jh-frame {
+  overflow:auto; overscroll-behavior:contain; background:var(--je-matte);
+  border-block:1px solid var(--line);
+}
+#je-history .jh-frame:focus-visible { outline-offset:-4px }
+#je-history .jh-frame img {
+  display:block; object-fit:contain; width:100%; height:100%; padding:20px;
+  filter:drop-shadow(0 2px 6px #14213f13);
+}
+#je-history .jh-frame.jh-zoomed img { width:200%; height:200% }
+#je-history .jh-frame p {
+  margin:0; padding:12px; display:grid; place-items:center; height:100%; color:var(--jh-subtle);
+}
+#je-history .jh-detail { text-align:center; padding:9px 12px; min-height:35px; overflow-wrap:anywhere }
+#je-history :is(footer,form) { border-top:1px solid var(--line); justify-content:flex-end }
+#je-history footer strong {
+  font-size:13px; font-weight:570; margin-right:auto; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+}
+#je-history form div { margin-right:auto; min-width:0 }
+#je-history form label { font-weight:620 }
+#je-history form input {
+  display:block; font-size:16px; font-weight:450; width:min(360px,100%); min-height:42px;
+  margin:6px 0; padding:6px 10px; border:1px solid #8995ac; border-radius:7px;
+}
+#je-history form p { margin:0; max-width:64ch; overflow-wrap:anywhere }
+#je-history form[data-prompt=save] p { color:var(--jh-subtle); font-size:12px }
+#je-history .jh-error {
+  padding:10px 18px; margin:0; background:#fff1f3; color:#881833; font-size:13px; overflow-wrap:anywhere;
+}
+@media (max-width:900px),(pointer:coarse) {
+  #je-history button { min-height:44px }
+  #je-history [data-history-mode] { min-height:42px; padding-inline:9px }
+  #je-history .jh-toolbar { padding:6px 10px }
+}
+@media (max-width:740px),(max-height:480px) {
+  #je-history {
+    width:100vw; height:100vh; height:100dvh; border:0; border-radius:0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #je-history :is(header,footer,form) { padding:8px 12px; gap:6px }
+  #je-history .jh-frame img { padding:10px }
+}
+@media (max-width:660px) {
+  #je-history .jh-body { grid-template-columns:minmax(0,1fr); grid-template-rows:clamp(104px,23dvh,210px) minmax(224px,1fr); min-height:340px }
+  #je-history nav { padding:6px 9px; border-right:0; border-bottom:1px solid var(--line) }
+  #je-history [data-version-id] { padding:6px 8px }
+  #je-history header > svg,#je-history [data-history-action=save] svg { display:none }
+  #je-history [data-history-action=save] { flex-shrink:1; padding:4px 8px; white-space:normal; line-height:1.2 }
+  #je-history h2 { font-size:16px; white-space:nowrap }
+  #je-history header span { font-size:11px; white-space:nowrap }
+  #je-history footer strong { display:none }
+  #je-history form { flex-wrap:wrap }
+  #je-history form div { flex-basis:100% }
+  #je-history .jh-toolbar { padding:4px 7px }
+  #je-history [role=group] { flex:1; gap:0 }
+  #je-history [data-history-mode] { padding:4px; flex:1; font-size:12px }
+  #je-history .jh-detail { min-height:26px; padding:5px }
+}
+@media (max-height:480px) and (min-width:661px) {
+  #je-history .jh-body { min-height:185px }
+  #je-history .jh-toolbar { padding-block:3px }
+  #je-history .jh-detail { min-height:24px; padding:3px }
+}

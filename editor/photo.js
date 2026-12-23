@@ -2197,7 +2197,7 @@ function mount(root,api){
   }
   function display(k,v){return ['opacity','strength'].includes(k)?v+'%':(v>0?'+':'')+v}
   function remember(prev){
-    undo.push(prev);
+    api.changed?.();undo.push(prev);
     if(undo.length>70)undo.shift();
     // Never let discarded large sources accumulate across arbitrary add/delete cycles.
     const seen=new Set();let px=0,encoded=0;
@@ -2291,7 +2291,7 @@ function mount(root,api){
     if(!from.length||crop)return;
     selectedFolder=null;
     if(doc.index!==from.at(-1).index||doc.base!==from.at(-1).base)maskMode=showMask=false;
-    if(pen)stopInk();releasePaint(doc,from.at(-1));to.push(doc);doc=from.pop();previousWidth=0;before=false;drag=last=null;sync();showActive();
+    if(pen)stopInk();releasePaint(doc,from.at(-1));to.push(doc);doc=from.pop();api.changed?.();previousWidth=0;before=false;drag=last=null;sync();showActive();
   }
   btn('undo').onclick=()=>history(undo,redo);btn('redo').onclick=()=>history(redo,undo);
   btn('compare').onclick=()=>{before=!before;sync()};
@@ -2545,3 +2545,4 @@ function mount(root,api){
   };
 }
 export const photo={id:'photo',label:'Photo',formats:'Open one photo · + Image adds a layer · PNG, JPEG, WebP, AVIF, BMP, GIF still, HEIC/HEIF where supported',mount};
+export const deserializePhoto=deserialize, compositePhoto=composite, releasePhoto=releasePaint;

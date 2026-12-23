@@ -959,31 +959,31 @@ function mount(root,api){
   });
   function showDirection(id){
     okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');
-    const source=boards.documents().find(b=>b.doc.folders?.some(f=>f.id===id));
+    const overview=id==='overview'&&directionPicker?.overview();
+    const source=boards.documents().find(b=>overview?b.doc===overview:b.doc.folders?.some(f=>f.id===id));
     okay(source,'This folder is no longer available.');
-    if(source.id!==boards.current()||boards.editing())boards.choose(source.id,true);
-    const grid=data.folders.some(f=>f.id.startsWith('direction-'))&&
-      (id==='overview'||id.startsWith('direction-'));
-    const hide=f=>grid?(f.id.startsWith('study-')?true:
-      f.id==='overview'||f.id.startsWith('direction-')?false:!!f.hidden):f.id!==id;
+    const grid=overview||directionPicker&&/^direction-\d\d$/.test(id);
+    const hide=grid?directionPicker.overviewHidden:f=>f.id!==id;
+    const switchBoard=source.id!==boards.current()||boards.editing();
+    const changeFolders=source.doc.folders.some(f=>!!f.hidden!==hide(f));
     const choose=()=>{
+      // Focus also exits Fit all artboards and clears pan/zoom. Do this
+      // even when the sheet is active and no folder needs to change.
+      if(overview||switchBoard)boards.choose(source.id,true);
+      if(changeFolders)for(const f of data.folders)f.hidden=hide(f);
       tool='Select';setSelection([]);
-      if(grid&&id==='overview')return;
+      if(overview)return;
       delete data.folders.find(f=>f.id===id).collapsed;
       if(grid)setSelection(data.layers.flatMap((l,i)=>l.folder===id&&!blocked(l)?[i]:[]));
     };
-    if(data.folders.some(f=>!!f.hidden!==hide(f))){
-      edit(()=>{
-        for(const f of data.folders)f.hidden=hide(f);
-        choose();
-      });
-    }else{choose();outline()}
+    if(changeFolders||overview&&(switchBoard||boards.snapshot().all))edit(choose);
+    else{choose();outline()}
     pane('layers');
-    if(grid&&id==='overview')$('.ve-list').scrollTop=0;
+    if(overview)$('.ve-list').scrollTop=0;
     else $('.ve-folder[data-folder="'+id+'"]')?.scrollIntoView({block:'nearest'});
   }
-  const renderDirection=api.mountDirectionPicker?.({ui,doc:()=>data,open:id=>{
-    try{showDirection(id)}catch(e){api.status(e.message);renderDirection()}
+  const directionPicker=api.mountDirectionPicker?.({ui,doc:()=>data,pages,open:id=>{
+    try{showDirection(id)}catch(e){api.status(e.message);directionPicker.paint()}
   }});
   const snapshot=()=>JSON.stringify([data,selection,points,tool,link,boards?.snapshot()]);
   function restore(s){
@@ -992,7 +992,7 @@ function mount(root,api){
     setSelection(ids,pairs);render();
   }
   function remember(before){
-    history.push(before);redo.length=0;
+    api.changed?.();history.push(before);redo.length=0;
     while(history.length>40||history.reduce((n,s)=>n+s.length,0)>16000000)history.shift();
   }
   function edit(fn){
@@ -1225,7 +1225,7 @@ function mount(root,api){
       list.prepend(row);
     });
     if(!$('.ve-stack').hidden)folderPanel?.paint();
-    boards?.sidebar();renderDirection?.();
+    boards?.sidebar();directionPicker?.paint();
     ui.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     svg.style.cursor=({Select:'default',Text:'text',Rotate:'grab',Transform:'move',Scale:'nwse-resize'})[tool]||'crosshair';
   }
@@ -1756,7 +1756,7 @@ function mount(root,api){
       const [from,to]=c==='undo'?[history,redo]:[redo,history];
       if(from.length){
         const prev=tool;
-        to.push(snapshot());restore(from.pop());
+        to.push(snapshot());restore(from.pop());api.changed?.();
         if(['Pencil','Pen','Brush'].includes(prev))select(-1,prev);
       }
       return;
@@ -2322,3 +2322,4 @@ function mount(root,api){
   };
 }
 export const vector={id:'vector',label:'Vector',formats:'SVG artwork up to 3 MB or TTF, OTF, WOFF and WOFF2 fonts',mount};
+export const serializeVector=serialize;

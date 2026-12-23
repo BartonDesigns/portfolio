@@ -417,11 +417,11 @@ function mount(root,api){
     clock()
   }
   function snapshot(){return {clips:clips.slice(),index,pos}}
-  function remember(){stop();undo.push(snapshot());if(undo.length>50)undo.shift();redo=[]}
+  function remember(){api.changed?.();stop();undo.push(snapshot());if(undo.length>50)undo.shift();redo=[]}
   function restore(from,to){
     if(!from.length||busy||drag)return
     stop();to.push(snapshot())
-    const data=from.pop();clips=data.clips;index=data.index
+    const data=from.pop();api.changed?.();clips=data.clips;index=data.index
     if(clips.length)select(index,data.pos);else paint()
   }
   function patch(changes,t=pos){

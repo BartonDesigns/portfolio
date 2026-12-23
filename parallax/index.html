@@ -3,9 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=/editor/parallax.html">
-  <title>Parallax · Josh Studio</title>
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; font-src data:; connect-src 'self' https://parallax-review-barton.justchilldudeitsgood.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Parallax · Identity review</title>
+  <link rel="stylesheet" href="/parallax/review.css?v=review-1">
+  <script type="module" src="/parallax/review.js?v=review-1"></script>
 </head>
-<body><a href="/editor/parallax.html">Open Parallax</a></body>
+<body data-locked>
+  <form id="je-gate" aria-labelledby="title">
+    <div class="eyebrow">Private review</div>
+    <h1 id="title">Parallax</h1>
+    <label for="password">Project password</label>
+    <input type="password" id="password" required autocomplete="current-password" autofocus>
+    <button type="submit" disabled>View concepts</button>
+    <p role="status" aria-live="polite">Loading…</p>
+    <noscript>Enable JavaScript to open this review.</noscript>
+  </form>
+  <main id="review" hidden>
+    <header>
+      <section class="identity" aria-label="Parallax identity review">
+        <strong>Parallax</strong>
+        <span class="eyebrow">Identity review</span>
+      </section>
+      <div class="tools" role="group" aria-label="View controls">
+        <button id="smaller" title="Zoom out (−)" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <output aria-label="Zoom relative to fit" id="scale">100%</output>
+        <button id="larger" title="Zoom in (+)" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+        <button id="fit" title="Fit entire board (0)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+          Fit
+        </button>
+      </div>
+      <div class="session">
+        <button id="sync" type="button" title="Check for updates">
+          <span id="status" role="status" aria-live="polite">Connecting…</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10A8 8 0 1 0 19 16M20 5v5h-5"/></svg>
+        </button>
+        <button id="lock" type="button" title="Lock review" aria-label="Lock review">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+          <span>Lock</span>
+        </button>
+      </div>
+    </header>
+    <div id="stage" tabindex="0" role="region" aria-label="Logo concepts" aria-describedby="help">
+      <p id="message">Opening concepts…</p>
+      <span id="help" class="sr-only">Zoom with plus, minus, the wheel or a pinch. Drag or use the arrow keys to pan. Press zero to fit the whole board.</span>
+    </div>
+  </main>
+  <script type="application/octet-stream" id="je-starter"></script>
+</body>
 </html>

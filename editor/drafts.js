@@ -1,100 +1,72 @@
 // SPDX-License-Identifier: MIT
-// Only pages with an embedded project opt into local draft storage. The
-// document ID and the last stored revision protect other projects and tabs.
-export async function draftStore(key, vault) {
-  const db = await new Promise((resolve, reject) => {
-    const req = indexedDB.open('josh-studio-workspaces', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('drafts');
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = req.onblocked = () => reject(Error('Local draft storage is unavailable.'));
-  });
-  const read = (id=key) => new Promise((resolve, reject) => {
-    const req = db.transaction('drafts').objectStore('drafts').get(id);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-  const draft = await read();
-  let revision = draft?.revision || 0;
-  async function write(data) {
-    const sealed = await vault.seal(data);
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('drafts', 'readwrite');
-      const store = tx.objectStore('drafts');
-      const req = store.get(key);
-      tx.oncomplete = () => { revision++; resolve(); };
-      tx.onabort = () => reject(Error('Could not update your local draft. Save a project file before closing.'));
-      req.onsuccess = () => {
-        if ((req.result?.revision || 0) !== revision) {
-          reject(Error('Another tab saved a newer draft. Download your copy before reloading.'));
-          tx.abort(); return;
-        }
-        store.put({sealed, revision: revision + 1}, key);
-      };
-    });
-  }
-  // Read-only access lets a new collection incorporate or download an
-  // earlier draft without changing that source's revision or ciphertext.
-  return {
-    project: draft ? await vault.read(draft.sealed) : null, write,
-    has: id => new Promise((resolve,reject) => {
-      const req = db.transaction('drafts').objectStore('drafts').count(id);
-      req.onsuccess = () => resolve(!!req.result);
-      req.onerror = () => reject(req.error);
-    }),
-    previous: async id => vault.read((await read(id)).sealed)
-  };
-}
+export {draftStore} from './version-store.js?v=studio-history-1';
 
-export function trackDraft({store, snapshot, ready, indicator, report}) {
-  let timer, dirty = false, saving = false, failed = false, prior;
-  const label = message => { indicator.textContent = message; indicator.title = message; };
-  // A steady stream of edits should not postpone the first save indefinitely.
-  // Commit pointer and keyboard edits promptly, coalescing events from a click.
-  let due = 0;
-  const defer = (delay = 350) => {
-    const next = performance.now() + delay;
-    if (timer && next >= due) return;
-    due = next;
+// Editor commits, including asynchronous operations and undo/redo, set the
+// dirty bit. Keep a trailing save for edits made during a slow snapshot.
+export function trackDraft({store,snapshot,ready,indicator,report,saved}){
+  let dirty=false, timer, running, failure, first=0, editing=false;
+  function label(text){ indicator.textContent=text; indicator.title=text; }
+  function schedule(delay){
     clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; flush(); }, delay);
-  };
-  async function flush() {
-    if (!dirty || failed || saving) return;
-    if (!ready()) { defer(); return; }
-    dirty = false; saving = true;
-    try {
-      const data = await snapshot();
-      const serialized = JSON.stringify(data);
-      if (serialized !== prior) await store.write(data);
-      prior = serialized;
-      if (!dirty) label('Saved locally');
-    } catch (err) {
-      if (err.message?.startsWith('Finish ') || !ready()) {
-        // A pen path, crop or mask can span several interactions.
-        label('Finish edit to save');
-      } else {
-        failed = true; label('Save a copy'); report(err);
+    timer=setTimeout(()=>flush(false).catch(()=>{}),delay);
+  }
+  function change(event){
+    if(!dirty)first=performance.now();
+    dirty=true;
+    if(failure)return;
+    label('Saving locally…');
+    schedule(Math.max(0,Math.min(event?.type==='input'?350:120,first+1000-performance.now())));
+  }
+  async function write(){
+    dirty=false;
+    try{
+      const data=await snapshot();
+      await store.write(data);
+      editing=false;
+      if(!dirty){
+        label('Saved locally');
+        saved(data);
       }
-    } finally {
-      saving = false;
-      if (dirty && !failed) defer();
+    }catch(err){
+      dirty=true;
+      if(/^(Finish |Wait for )/.test(err.message)){
+        label('Finish edit to save');editing=true;
+      }else{
+        failure=err;
+        label('Save a copy');report(err);
+      }
+      throw err;
     }
   }
-  function change(event) {
-    if (failed) return;
-    dirty = true; label('Saving locally…'); defer(event?.type === 'input' ? 350 : 80);
+  async function flush(force){
+    clearTimeout(timer);
+    if(running)await running;
+    if(failure)throw failure;
+    if(!dirty)return;
+    if(!force&&!ready()){schedule(300);return}
+    running=write();
+    try{await running}
+    finally{
+      running=null;
+      if(dirty&&!failure)schedule(editing?700:120);
+    }
+    if(force&&dirty)await flush(true);
   }
-  for (const event of ['input','change','click','pointerup','keyup','drop'])
-    document.addEventListener(event, change, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-  window.addEventListener('pagehide', flush);
-  label(store.project ? 'Draft restored' : 'Local autosave');
-  change.flush = async () => {
-    clearTimeout(timer); timer = null;
-    while (saving) await new Promise(resolve => setTimeout(resolve, 25));
-    await flush();
-    if (failed || dirty || indicator.textContent === 'Finish edit to save')
-      throw Error('Finish your current edit and save a copy before locking.');
+  change.flush=()=>flush(true);
+  change.committed=data=>{
+    dirty=false;failure=null;editing=false;clearTimeout(timer);
+    label('Saved locally');saved(data);
   };
+  // Never use an interrupted save as evidence that leaving is safe.
+  function leaving(e){
+    if(!dirty&&!running)return;
+    flush(false).catch(()=>{});
+    e.preventDefault();e.returnValue=true;
+  }
+  const background=()=>{if(document.hidden)flush(false).catch(()=>{})};
+  window.addEventListener('beforeunload',leaving);
+  window.addEventListener('pagehide',()=>flush(false).catch(()=>{}));
+  document.addEventListener('visibilitychange',background);
+  label(store.project?'Draft restored':'Local autosave');
   return change;
 }

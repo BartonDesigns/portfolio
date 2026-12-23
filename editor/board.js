@@ -232,14 +232,14 @@ function mount(root,api){
       }
       if(bytes>BUDGET){history.splice(0,i+1);break}
     }
-    cards=next;selected=index;render();
+    cards=next;selected=index;render();api.changed?.();
   }
   function patch(index,values){
     commit(cards.map((c,i)=>i===index?{...c,...values}:c),index);
   }
   function restore(from,to){
     if(!from.length||drag||working)return;
-    to.push(snapshot());({cards,selected}=from.pop());render();
+    to.push(snapshot());({cards,selected}=from.pop());render();api.changed?.();
     if(cards.length&&cards.every(c=>{
       const {x,y,k}=camera;
       return x+(c.x+c.w)*k<0||x+c.x*k>stage.clientWidth||y+(c.y+c.h)*k<0||y+c.y*k>stage.clientHeight;

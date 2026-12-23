@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: MIT */
+#je-share, #je-publish { --jp-mark:#758094 }
+[data-publish-state=live]:is(#je-share,#je-publish) { --jp-mark:#188257 }
+:is(#je-share,#je-publish):is([data-publish-state=pending],[data-publish-state=sending]) { --jp-mark:var(--accent) }
+:is(#je-share,#je-publish):is([data-publish-state=offline],[data-publish-state=conflict],[data-publish-state=paused]) { --jp-mark:#bc6600 }
+[data-publish-state=error]:is(#je-share,#je-publish) { --jp-mark:#b03333 }
+#je-share { position:relative }
+#je-share i, #je-publish i { display:inline-block; height:9px; width:9px; border-radius:50%; background:var(--jp-mark) }
+#je-share i { position:absolute; right:3px; top:4px; box-shadow:0 0 0 2px white }
+#je-publish {
+  background:white; border:1px solid var(--line); color:var(--ink);
+  width:min(424px,calc(100vw - 28px)); margin:auto; padding:22px;
+  max-height:calc(100dvh - 28px); border-radius:16px; box-shadow:0 16px 50px #10234c30;
+}
+#je-publish::backdrop { background:#141c307a }
+#je-publish :is(header,footer,.jp-url,section strong) { display:flex; align-items:center; gap:10px }
+#je-publish header { justify-content:space-between }
+#je-publish h2 { font-size:20px; line-height:1.2; letter-spacing:-.6px; margin:0 }
+#je-publish p { color:#566175; margin:5px 0 16px; line-height:1.45; font-size:14px }
+#je-publish button {
+  background:white; border:1px solid #b5bdce; border-radius:8px; min-height:42px;
+  padding:7px 12px; color:#334160; font-weight:600; font-size:13px;
+}
+#je-publish button:enabled:hover { background:#f0f3fa }
+#je-publish [data-publish=close] { width:40px; min-height:40px; font-size:22px; font-weight:400; padding:0; border:none }
+#je-publish .jp-url { border:1px solid #b5bdce; border-radius:8px; padding:0 10px }
+#je-publish input {
+  min-width:0; flex:1; background:white; padding:0; color:#384359; font-size:13px;
+  height:42px; border:0;
+}
+#je-publish a { font-weight:600; font-size:13px; color:#2340ac; padding:8px 0; white-space:nowrap }
+#je-publish .jp-primary { margin:10px 0 18px; width:100%; background:var(--accent); border-color:transparent; color:white }
+#je-publish .jp-primary:enabled:hover { background:#2e42b8 }
+#je-publish .jp-primary:enabled:active { background:#243897 }
+#je-publish section { border-top:1px solid var(--line); padding-top:16px }
+#je-publish section strong { font-size:14px; font-weight:650 }
+#je-publish section p { margin:4px 0 0; font-size:13px }
+#je-publish small { display:block; color:#964810; margin-top:5px }
+#je-publish small:empty { display:none }
+#je-publish footer { margin-top:14px; flex-wrap:wrap }
+#je-publish footer button { flex:1 1 auto }
+#je-publish footer [data-publish=now] { color:#2340ac; background:#edf1ff; border-color:#bdcaff }
+#je-publish footer [data-publish=now]:enabled:hover { background:#dfe7ff }
+#je-publish :focus-visible { outline:3px solid #243897; outline-offset:2px }
+@media (max-width:400px) {
+  #je-publish { padding:14px }
+  #je-publish footer { gap:6px }
+  #je-publish footer button { padding:5px 7px }
+}

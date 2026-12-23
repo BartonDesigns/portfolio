@@ -70,6 +70,12 @@ or third-party plug-in support.
 
 On a protected collection page, unlock in the same browser profile and on the same site where you edited. When a collection combines previous releases, it reads their local drafts and saves the combined project separately. The recovery notice distinguishes a restored local draft from the included designs. The footer offers downloads for each earlier draft found on this device. The direction menu selects artwork on the combined sheet and opens alternate studies separately. Choose All directions to return to the sheet. Each linked Idea Board card references its editable folder. Use Save to take a copy of the combined project before changing devices or clearing browser data.
 
+### Protected project history and client review
+
+Protected collections journal completed edits in the original IndexedDB database, encrypted with the unlocked project key. File → Version history previews the saved content of all four tabs. Older releases can be downloaded intact, and appear as integrated sheets for restoration. Automatic retention covers 30 recent changes plus up to 12 older versions spaced at least two minutes apart. The last 20 pre-replacement safety copies and named versions are kept separately. A stale tab or a storage error cannot commit a replacement without its safety copy. Browser data can still be cleared or evicted. Keep a separate downloaded backup.
+
+Publishing requires a private link on the editing device. The encrypted review contains only the visible overview and its fonts. It includes all concept folders even while a study is soloed. Hide individual layers to exclude them. The review page uses the same password as the project. Share → Pause updates stops automatic publishing, and Publish now sends a new review manually. The public editor and downloadable source contain no publishing credential.
+
 ### Vector artboards
 
 Use **Shift + O** to move and resize artboards or draw a new board in empty space. Shift constrains the drag. Alt/Option-drag duplicates a board. Clear **Move artwork** to leave the art in place. The plus control adds a blank artboard. The three-dot menu includes duplicate, rename, fit, reorder and delete. Use Ctrl/⌘ 0 for the active board and Ctrl/⌘ Shift 0 for all boards. Right-click a selection to move it between artboards.
