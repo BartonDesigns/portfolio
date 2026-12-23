@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: MIT */
+.ve-at-layer { pointer-events:none;user-select:none }
+.ve-at-edge { fill:none;stroke:#929cae;stroke-width:1 }
+.ve-at-current .ve-at-edge { stroke:#3853d9;stroke-width:1.5 }
+.ve-at-label { pointer-events:all;cursor:pointer;outline:none }
+.ve-at-label rect { fill:#f8f9fc;stroke:#d1d7e4 }
+.ve-at-label text { fill:#47546d;font:600 11px system-ui,sans-serif;pointer-events:none }
+.ve-at-current .ve-at-label rect,.ve-at-label:hover rect { fill:#3853d9;stroke:#3853d9 }
+.ve-at-current .ve-at-label text,.ve-at-label:hover text { fill:white }
+.ve-at-label:focus-visible rect { stroke:#0c2149;stroke-width:2 }
+.ve-at-editing,.ve-at-editing>svg { touch-action:none;cursor:crosshair!important }
+.ve-at-editing .ve-at-edge { fill:transparent;pointer-events:all;cursor:move }
+.ve-at-editing .ve-at-label { cursor:move }
+.ve-at-editing .ve-at-frame:hover .ve-at-edge { stroke:#3853d9 }
+.ve-at-editing .ve-at-current .ve-at-edge { stroke-width:1.75;stroke-dasharray:6 3 }
+.ve-at-handle { pointer-events:all }
+.ve-at-handle rect { fill:#fff;stroke:#3853d9;stroke-width:1.5 }
+.ve-at-handle:hover rect { fill:#d4ddff }
+.ve-at-ghost { fill:#3853d917;stroke:#3853d9;stroke-width:2;pointer-events:none }
+.ve-at-editing[data-artboard-drag=move] { cursor:move!important }
+.ve-at-editing[data-artboard-drag=duplicate] { cursor:copy!important }
+.ve-at-readout {
+  position:absolute;z-index:2;pointer-events:none;white-space:pre;
+  padding:5px 9px;border:1px solid #ffffff29;border-radius:6px;
+  color:#fff;background:#17243aec;box-shadow:0 2px 6px #141e3520;
+  font:500 12px/16px ui-monospace,monospace;
+}

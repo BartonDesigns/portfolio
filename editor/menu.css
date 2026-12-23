@@ -83,3 +83,33 @@
   .je-menu .je-mode-exit {min-height:32px}
   .je-menu [role=menubar] {background:linear-gradient(90deg,#182234,transparent) local,linear-gradient(270deg,#182234,transparent) right local,linear-gradient(90deg,#0f1425,transparent),linear-gradient(270deg,#0f1425,transparent) right;background-size:14px 100%,14px 100%,7px 100%,7px 100%;background-repeat:no-repeat}
 }
+
+/* Menus live outside the transformed SVG so fixed coordinates track the pointer. */
+.je-menu :is(#je-context,#je-context-sub) {
+  min-width:min(244px,calc(100vw - 12px)); max-width:min(328px,calc(100vw - 12px));
+  max-height:calc(100dvh - 12px); overflow:auto; scrollbar-width:thin;
+  border-radius:10px; padding:5px; outline:none; user-select:none;
+}
+.je-menu #je-context-sub {z-index:2; min-width:min(212px,calc(100vw - 12px))}
+.je-menu .je-context-title {
+  max-width:285px; padding:6px 10px 7px; color:#64738b; font-size:12px; font-weight:600;
+  text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+}
+.je-menu :is(#je-context,#je-context-sub) button { min-height:27px;padding-block:4px;overflow-wrap:anywhere }
+.je-menu :is(#je-context,#je-context-sub) [aria-haspopup=menu]::after {
+  content:''; width:5px; height:5px; border:solid currentColor; border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg); margin-left:auto; flex:none;
+}
+.je-menu #je-context button[aria-expanded=true]:not(:hover):not(:focus-visible) {background:#e9eeff;color:#183aa3}
+.je-menu #je-context-sub .je-context-back {
+  padding-left:12px;gap:10px;font-weight:600;border-bottom:1px solid #e1e5ec;margin-bottom:4px
+}
+.je-menu .je-context-back::before {
+  content:'';width:5px;height:5px;border:solid currentColor;border-width:0 0 1.5px 1.5px;
+  transform:rotate(45deg);flex:none;
+}
+.je-menu-dialog form .je-proportions {display:flex;gap:7px;align-items:center;min-width:140px;white-space:nowrap;height:40px}
+.je-menu-dialog .je-proportions input {min-height:0;width:16px;height:16px;margin:0}
+@media (pointer:coarse) {
+  .je-menu :is(#je-context,#je-context-sub) button { min-height:40px }
+}

@@ -8,8 +8,8 @@ export async function draftStore(key, vault) {
     req.onsuccess = () => resolve(req.result);
     req.onerror = req.onblocked = () => reject(Error('Local draft storage is unavailable.'));
   });
-  const read = () => new Promise((resolve, reject) => {
-    const req = db.transaction('drafts').objectStore('drafts').get(key);
+  const read = (id=key) => new Promise((resolve, reject) => {
+    const req = db.transaction('drafts').objectStore('drafts').get(id);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
@@ -32,7 +32,17 @@ export async function draftStore(key, vault) {
       };
     });
   }
-  return {project: draft ? await vault.read(draft.sealed) : null, write};
+  // The new collection uses its own key. Keep earlier drafts intact and
+  // decrypt an older copy only on an explicit download.
+  return {
+    project: draft ? await vault.read(draft.sealed) : null, write,
+    has: id => new Promise((resolve,reject) => {
+      const req = db.transaction('drafts').objectStore('drafts').count(id);
+      req.onsuccess = () => resolve(!!req.result);
+      req.onerror = () => reject(req.error);
+    }),
+    previous: async id => vault.read((await read(id)).sealed)
+  };
 }
 
 export function trackDraft({store, snapshot, ready, indicator, report}) {

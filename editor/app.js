@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 import { photo } from './photo.js?v=studio-fonts-1';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
-import { vector } from './vector.js?v=studio-fonts-1';
+import { vector } from './vector.js?v=studio-context-1';
+import { artboardZip } from './artboard-zip.js?v=studio-context-1';
+import { mountArtboards } from './artboards.js?v=studio-context-1';
+import { mountViewpoint } from './viewpoint.js?v=studio-context-1';
 import { mountFonts } from './font-picker.js?v=studio-fonts-1';
 import { mountFolders } from './folders.js?v=studio-fonts-1';
 import { mountRamp } from './ramps.js?v=studio-fonts-1';
 import { palettes, mountPalettes } from './palettes.js?v=studio-fonts-1';
-import { mountMenu } from './menu.js?v=studio-fonts-1';
+import { mountMenu } from './menu.js?v=studio-context-1';
 import { video } from './video.js?v=studio-fonts-1';
 import { board } from './board.js?v=studio-fonts-1';
 import { mountCommands } from './commands.js?v=studio-fonts-1';
@@ -88,7 +91,7 @@ function stage() {
       const entry = { root, mod };
       panels.set(mod.id, entry);
       entry.editor = mod.mount(root, {
-        mountFonts, mountFolders, mountPalettes, projectPage,
+        mountFonts, mountFolders, mountPalettes, mountViewpoint, mountArtboards, artboardZip, projectPage,
         pin: id => ui(() => pin(true, [id])),
         boardList: mode => panels.get(mode).editor.boardList(),
         boardPreview: (mode, id) => panels.get(mode).editor.boardPreview(id),
@@ -491,15 +494,16 @@ window.addEventListener('drop', event => {
 });
 
 async function openWorkspace() {
-  const { draftStore, trackDraft } = await import('./drafts.js?v=studio-fonts-1');
+  const { draftStore, trackDraft } = await import('./drafts.js?v=studio-context-1');
   const indicator = document.querySelector('.je-local span');
   const starter = vault.starter;
   const warn = () => {
     indicator.textContent = 'Save a copy';
     report(Error('Local draft storage unavailable. Use Save to download your edits before leaving.'));
   };
+  const key = document.documentElement.dataset.draftKey || projectPage;
   let store;
-  try { store = await draftStore(projectPage, vault); } catch { /* Saving a file still works. */ }
+  try { store = await draftStore(key, vault); } catch { /* Saving a file still works. */ }
   try { await restore(await parseProject(store?.project || starter())); }
   catch (err) {
     if (!store?.project) throw err;
@@ -508,6 +512,14 @@ async function openWorkspace() {
   }
   if (store) changed = trackDraft({store, snapshot, ready: () => !busy && !dialog.open, indicator, report});
   else warn();
+  const previous = byId('je-previous-draft');
+  if (previous && store && key !== projectPage && await store.has(projectPage).catch(() => false)) {
+    previous.hidden = false;
+    previous.onclick = () => ui(async () => {
+      const data = await store.previous(projectPage);
+      download(new Blob([JSON.stringify(data)], {type:'application/json'}), projectPage+'-previous.josh.json');
+    });
+  }
   byId('je-lock').onclick = () => ui(async () => {
     ready();
     if (store) {
@@ -521,7 +533,7 @@ async function openWorkspace() {
     location.reload();
   });
   byId('je-reset-workspace').onclick = () => ui(() => openProject(starter(), true));
-  status(projectPage + ' · Solo a folder in Layers or open Idea Board to compare all 36 lockups.');
+  status(projectPage + ' · Select an artboard to edit its layers. Shift+O adjusts artboards.');
 }
 try {
   live = stage();

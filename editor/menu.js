@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {mountContext} from './context-menu.js?v=studio-context-1';
 import {photoAction} from './photo-keys.js?v=studio-fluid-1';
 
 const mac=/Mac|iPhone|iPad/.test(navigator.platform);
@@ -50,6 +51,7 @@ function shortcuts(groups,mode){
     board:[['Nudge selected card','Arrow keys'],['Remove card','Delete'],['Drag board','Drag background']],
     video:[['Step 10 frames','Shift + ← / →'],['Sequence start or end','Home / End']]
   };
+  if(mode==='vector')extra.vector.push(['Open context menu','Shift + F10']);
   const add=(heading,commands)=>{
     if(!commands.length)return;
     body.append(element('h3',heading));
@@ -90,6 +92,7 @@ function vectorView(panel,editor,showTool){
     }else{x*=next/scale;y*=next/scale}
     scale=next;update();editor.refreshView?.();
   }
+  panel.addEventListener('studio-fit',()=>{hand=lens=false;zoom(0)});
   board.addEventListener('wheel',e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
     e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY,-200,200)*.003),e);
@@ -166,7 +169,7 @@ export function mountMenu({pin,active,editor,run,report}){
     };
     const file=[
       ...(p?[shortcut('New canvas…',()=>newPhoto(ed,run),'Mod N',ed.shortcutsReady())]:
-        v?[button('New blank artboard','[data-c=blank]','Mod N',true,true)]:[]),
+        v?[shortcut('New artboard',()=>ed.artboards.action('add'),'Mod N'),entry('Duplicate artboard',()=>ed.artboards.action('duplicate'))]:[]),
       entry('Open project…',click(document.getElementById('je-open')),'Mod O'),
       entry('Save project',click(document.getElementById('je-save')),'Mod S'),null,
       shortcut(p?'Import photo…':v?'Import SVG or fonts…':id==='board'?'Add board items…':'Add videos…',click(document.getElementById('je-import')),'Mod Shift P')
@@ -245,16 +248,23 @@ export function mountMenu({pin,active,editor,run,report}){
       function copy(cut){
         const layers=ed.selectedLayers();
         if(!layers.length)return;
+        const b=ed.selectionBounds();
         if(cut){ed.selectIndices(ids);ed.command('del')}
-        clip=layers;
+        clip={layers,x:b.x+b.w/2,y:b.y+b.h/2};
       }
       const free=!drawing&&has;
       const grouped=free&&(menuName!=='Object'||ed.selectedLayers().some(l=>l.folder));
       file.push(null,cmd('Export SVG','svg','Mod Shift E',true,true),cmd('Export PNG','png','',true));
+      if(ed.artboards.documents().length>1)file.push(
+        entry('Export all artboards as SVGs (.zip)',()=>ed.downloadBoards(false),'',!drawing),
+        entry('Export all artboards as PNGs (.zip)',()=>ed.downloadBoards(true),'',!drawing)
+      );
       edit.push(button('Undo','[data-c=undo]','Mod Z'),button('Redo','[data-c=redo]','Mod Shift Z'),null,
         shortcut('Cut',()=>copy(true),'Mod X',free),shortcut('Copy',()=>copy(false),'Mod C',free),
-        shortcut('Paste',()=>ed.paste(clip),'Mod V',!!clip&&!drawing),
-        shortcut('Paste in place',()=>ed.paste(clip,0,0),'Mod Shift V',!!clip&&!drawing),
+        shortcut('Paste',()=>ed.paste(clip.layers),'Mod V',!!clip&&!drawing),
+        shortcut('Paste in place',()=>ed.paste(clip.layers,0,0),'Mod Shift V',!!clip&&!drawing),
+        shortcut('Paste in front',()=>ed.paste(clip.layers,0,0,false,'front'),'Mod F',!!clip&&!drawing),
+        shortcut('Paste in back',()=>ed.paste(clip.layers,0,0,false,'back'),'Mod B',!!clip&&!drawing),
         cmd('Duplicate','duplicate','Mod D'),cmd('Delete','del','Delete'),null,
         cmd('Switch fill and stroke','toggle-paint','X',!ink),cmd('Swap fill and stroke','swap','Shift X',!ink),
         cmd('Default fill and stroke','default-colors','D',true),cmd('No paint','none','/',!ink));
@@ -303,12 +313,13 @@ export function mountMenu({pin,active,editor,run,report}){
       groups.View=[
         shortcut('Zoom in',()=>view.zoom(Math.SQRT2),'Mod +',view.scale<32),
         shortcut('Zoom out',()=>view.zoom(1/Math.SQRT2),'Mod -',view.scale>.125),
-        shortcut('Fit artboard',()=>view.zoom(0),'Mod 0'),
+        shortcut('Fit artboard',()=>ed.artboards.action('single'),'Mod 0'),
+        shortcut('Fit all artboards',()=>ed.artboards.action('all'),'Mod Shift 0'),
         shortcut('Outline',()=>$('.ve-board').classList.toggle('ve-outline'),'Mod Y',true,$('.ve-board').classList.contains('ve-outline')),
         shortcut('Zoom tool',()=>view.magnify(),'Z',true,view.lens),
         shortcut('Hand tool',()=>view.toggle(),'H',true,view.hand),
         null,button('Snap to objects','[data-c=snap]','Mod Shift ;',true,true),
-        shortcut('Artboard size…',pane('edit','width'),'Shift O')
+        shortcut('Artboard tool',()=>ed.artboards.action('tool'),'Shift O',!drawing,ed.artboards.editing())
       ];
       windows.push(null,button('Properties','[data-pane=edit]'),button('Layers','[data-pane=layers]','F7',true,true));
     }else if(id==='board'){
@@ -426,7 +437,14 @@ export function mountMenu({pin,active,editor,run,report}){
   }
   // The app stages a whole second workspace when opening a saved project.
   // Resolve the current panel again when tabs or mounted editors change.
-  const observer=new MutationObserver(()=>{if(busy())close();sync()});
+  const context=mountContext({nav,active,busy,execute,report,keys,mac,
+    prepare(){
+      if(busy()||active()!=='vector')return;
+      close();sync();view?.release();
+      return {panel:panel(),editor:editor(),actions,pin,clip,modal,run};
+    }
+  });
+  const observer=new MutationObserver(()=>{context.close();if(busy())close();sync()});
   observer.observe(tabs,{subtree:true,attributes:true,attributeFilter:['aria-selected']});
   observer.observe(workspace,{childList:true,attributes:true,attributeFilter:['inert']});
   sync();
@@ -465,6 +483,7 @@ export function mountMenu({pin,active,editor,run,report}){
   }
   function keydown(e){
     if(e.defaultPrevented||busy()||e.isComposing||e.keyCode===229)return;
+    if(context.keydown(e))return;
     const {key,target}=e,mod=e.metaKey||e.ctrlKey;
     if(key==='F10'&&!e.shiftKey&&!mod&&!e.altKey){
       e.preventDefault();e.stopPropagation();
@@ -483,6 +502,7 @@ export function mountMenu({pin,active,editor,run,report}){
     }
     if(target.isContentEditable||target.closest?.('input,select,textarea,[contenteditable],[role=textbox],[role=combobox]'))return;
     if(e.ctrlKey&&e.metaKey)return;
+    if(active()==='vector'&&editor()?.artboards?.editing()&&['Backspace','Delete'].includes(key)){e.preventDefault();e.stopPropagation();if(!e.repeat)editor().artboards.action('delete');return}
     if(mod&&e.altKey&&!(active()==='vector'&&['Digit2','Digit3'].includes(e.code)))return;
     const v=active()==='vector';
     if(!exitFocus.hidden&&active()==='photo'&&!mod&&!e.altKey&&key.toLowerCase()==='c')focusMode(false);
@@ -497,12 +517,12 @@ export function mountMenu({pin,active,editor,run,report}){
         if(key==='Escape'){e.preventDefault();e.stopPropagation();return}
       }
     }
-    const k=mod&&e.altKey&&['Digit2','Digit3'].includes(e.code)?e.code.slice(-1):e.code==='BracketLeft'?'[':e.code==='BracketRight'?']':e.code==='Semicolon'?';':key==='='?'+':key.length===1?key.toUpperCase():key;
+    const k=mod&&e.shiftKey&&e.code==='Digit0'?'0':mod&&e.altKey&&['Digit2','Digit3'].includes(e.code)?e.code.slice(-1):e.code==='BracketLeft'?'[':e.code==='BracketRight'?']':e.code==='Semicolon'?';':key==='='?'+':key.length===1?key.toUpperCase():key;
     if(!mod&&!e.altKey&&!['F1','F2','F5','F7','Delete','H','G','K','F','O','Z'].includes(k)&&!(v&&(['+','-','0'].includes(k)||k==='C'&&e.shiftKey)))return;
     const nodeKey=v&&editor().hasAnchor()&&['+','-'].includes(k);
     const chord=[(mod||v&&!nodeKey&&['+','-','0'].includes(k))&&'Mod',e.altKey&&'Alt',e.shiftKey&&k!=='+'&&'Shift',k].filter(Boolean).join(' ');
     const item=Object.values(actions()).flat().find(a=>a?.bind&&a.key===chord);
-    if(!item)return;
+    if(!item||!item.enabled&&['Mod F','Mod B'].includes(chord))return;
     e.preventDefault();e.stopPropagation();
     if(!e.repeat||['+','-','[',']'].includes(k))execute(item);
   }

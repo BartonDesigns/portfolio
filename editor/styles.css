@@ -342,8 +342,8 @@ button:disabled { cursor: default; opacity: .52 }
   .je-brand span,.je-tabs .je-icon,.je-actions #je-open span {display:none}
   .je-actions #je-open {width:34px;padding:0}
 }
-.je-footer #je-reset-workspace { color:inherit; font-weight:540; border:none; background:none; padding:5px 0; white-space:nowrap }
-.je-footer #je-reset-workspace:hover { color:var(--accent); text-decoration:underline }
+.je-footer :is(#je-reset-workspace,#je-previous-draft) { color:inherit; font-weight:540; border:none; background:none; padding:5px 0; white-space:nowrap }
+.je-footer :is(#je-reset-workspace,#je-previous-draft):hover { color:var(--accent); text-decoration:underline }
 [data-project] .je-footer .je-local span { display:inline }
 @media(max-width:610px){
   [data-project] .je-footer { gap:8px;padding-inline:6px }
@@ -373,4 +373,33 @@ body[data-locked] > :not(#je-gate) {display:none!important}
 .je-ve .ve-board.ve-outline [data-index] {
   fill:none; stroke:#263244; stroke-width:1; stroke-dasharray:none; stroke-opacity:1; opacity:1;
   vector-effect:non-scaling-stroke; pointer-events:visiblePainted;
+}
+
+.je-ve .ve-viewpoint, .je-ve .ve-shift {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px;
+}
+.je-ve .ve-viewpoint {
+  padding:5px 14px; flex-shrink:0; border-bottom:1px solid var(--line); background:#fafbfe;
+}
+.je-ve .ve-viewpoint :is(button,select) { padding:3px 10px; min-height:30px; font-weight:550 }
+.je-ve .ve-shift { flex:1 1 322px; max-width:465px; flex-wrap:nowrap }
+.je-ve .ve-shift label { font-weight:600; white-space:nowrap; margin-left:8px }
+.je-ve .ve-shift span { display:inline-block; width:35px; color:var(--accent); font-variant-numeric:tabular-nums }
+.je-ve .ve-shift input { flex:1 1 140px; width:80px; padding:0; min-height:28px; cursor:ew-resize; touch-action:pan-y }
+@media(max-width:680px) {
+  .je-ve .ve-viewpoint { padding:4px 6px; gap:4px }
+  .je-ve .ve-viewpoint :is(button,select) { padding-inline:6px; min-height:32px }
+  .je-ve .ve-shift { gap:3px }
+  .je-ve .ve-shift label { margin:0 }
+}
+
+.je-ve .ve-board.ve-multiple > svg { background:transparent; box-shadow:none }
+.je-ve .ve-board.ve-multiple [data-paper], .je-ve .ve-board.ve-multiple [data-board-target] {
+  filter:drop-shadow(0 3px 7px #14203f12);
+}
+
+.je-ve .ve-board.ve-multiple > svg:focus-visible { outline:none }
+@media (max-width:570px) {
+  [data-project] .je-footer { overflow-x:auto }
+  [data-project] .je-footer #je-status { display:none }
 }

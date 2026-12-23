@@ -66,9 +66,19 @@ Photo supports 8-bit RGBA and individual layer masks. Vector handles a subset
 of SVG. There is no PSD or AI interchange, CMYK proofing, vector clipping mask
 or third-party plug-in support.
 
+### Vector artboards
+
+Use **Shift + O** to move and resize artboards or draw a new board in empty space. Shift constrains the drag. Alt/Option-drag duplicates a board. Clear **Move artwork** to leave the art in place. The plus control adds a blank artboard. The three-dot menu includes duplicate, rename, fit, reorder and delete. Use Ctrl/⌘ 0 for the active board and Ctrl/⌘ Shift 0 for all boards. Right-click a selection to move it between artboards.
+
+Each board owns its folders, layer order and local view. Editable projects support up to 64 artboards and 1,500 layers in total. Existing single-board files retain their original structure until board settings change. Multi-board projects put the stacks in vector.artboards and share embedded fonts. Board, folder and layer IDs keep linked previews stable. SVG and PNG export the active board. File can also export all boards in a ZIP. Where a Viewpoint slider is available, the project keeps each path's offset editable and exports preserve its current position.
+
 ### Menus, fonts and folders
 
 F10 focuses the top menus. Help → Keyboard shortcuts lists the bindings for the active workspace. In Vector use A for editable anchors, V for objects and Q for a lasso. Shift-click toggles a selection. Shift-drag a marquee to extend it. R rotates, S scales, E gives free transform and Shift E removes whole objects. The clipboard for object cut, copy and paste stays in the open project. Browser shortcuts can take priority over the page.
+
+In Vector, right-click artwork or a layer to transform, arrange, align or recolor it. Right-click a selected object to keep the whole selection. Press **A** and right-click an anchor to edit points. Right-click a folder icon for **Solo**, **Duplicate folder** or **Link folder to Idea Board**. After copying artwork, right-click an empty spot on the artboard and choose **Paste here**.
+
+With the artboard focused, press **Shift + F10** to open the context menu for your selection. Navigate with the arrow keys, press **Enter** to choose and **Esc** to go back or close the menu.
 
 Choose Type → Choose font, or search for “font” in Commands. Select text or use T and set a font before placing it. The directory ships with the editor. The optional Google Fonts loader requests a style from fonts.googleapis.com and font binaries from fonts.gstatic.com. It matches Unicode ranges locally and does not put artwork text in requests. Exact-name lookup can reach new regular faces between catalog updates. For the directory snapshot and refresh command see google-fonts.NOTICE.txt. Local TTF, OTF, WOFF and WOFF2 uploads stay on the device. WOFF2 uses the filename to infer name and style. Each font may be up to 32 MiB. Embedded font data, including base64 overhead, has a 96 MiB workspace budget.
 

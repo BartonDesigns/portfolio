@@ -1,6 +1,6 @@
 // MIT • Designer Josh Editor • static SVG subset, optional web fonts
 import {linePanel,lineStyles,bindFeel,shapeLine} from './line.js?v=studio-fluid-1';
-import {validatedFolders,folderFor,visibleArtwork} from './folders.js?v=studio-fonts-1';
+import {validatedFolders,folderFor,visibleArtwork,putInFolder} from './folders.js?v=studio-fonts-1';
 import {defaultRamp,validateRamp} from './ramps.js?v=studio-fonts-1';
 import {rampKey,setRamp,putRamp,readRamps} from './vector-ramps.js?v=studio-fonts-1';
 const NS = 'http://www.w3.org/2000/svg';
@@ -78,6 +78,12 @@ export function validateVector(data){
   const layers=data.layers.map(l=>{
     okay(geometry.has(l?.type),'Unsupported vector layer.');
     const item={type:l.type,attrs:attrs(l.type,l.attrs)};
+    if(l.viewShift!==undefined){
+      const {dx,at,shear=0}=l.viewShift||{};
+      okay(l.type==='path'&&Number.isFinite(dx)&&Math.abs(dx)<=16384&&Number.isFinite(at)&&Math.abs(at)<=100&&
+        Number.isFinite(shear)&&Math.abs(shear)<=10,'Invalid viewpoint settings.');
+      item.viewShift={dx,at,...(shear?{shear}:{})};
+    }
     if(l.boardId!==undefined){
       okay(typeof l.boardId==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(l.boardId)&&!boardIds.has(l.boardId)&&!l.boardId.startsWith('group-'),'Invalid or duplicate vector source ID.');
       boardIds.add(l.boardId);item.boardId=l.boardId;
@@ -325,7 +331,7 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${toolLabel
 <button data-c="snap" title="Snap to artboard and object edges or centers. Hold Alt to bypass." aria-pressed="true">Snap</button><div class="ve-spacer"></div>
 <button data-c="undo" title="Undo (Ctrl or ⌘ Z)">Undo</button>
 <button data-c="redo" title="Redo (Ctrl or ⌘ Shift Z)">Redo</button>
-<button data-c="blank">Blank</button>
+<button data-c="blank" title="Clear the active artboard">Clear</button>
 <button data-c="svg">Export SVG</button>
 <button data-c="png">PNG</button>
 </div>
@@ -803,6 +809,36 @@ function mount(root,api){
     const ids=unique.map(p=>p[0]),last=ids.at(-1);
     setSelection([...ids.filter(i=>i!==last),last],unique);
   }
+  // Both buttons on a Bézier handle target its owning anchor. A closed
+  // contour can repeat the first endpoint, but has just one editable node.
+  function handleAnchor(model,index,k){
+    let active=k===0&&model.segments[index].p.length>2?index-1:index;
+    if(!model.segments[active]?.p.length)active=index;
+    const part=contour(model,active);
+    return part?.first?part.start:active;
+  }
+  function chooseAnchor(owner,active,model,isPoint=true,add=false){
+    const other=points.filter(([i,k])=>i!==owner||k!==active);
+    const already=other.length!==points.length;
+    if(add&&already&&isPoint){
+      choosePoints(other);
+      return false;
+    }
+    const changed=anchor!==active||selected!==owner;
+    choosePoints([...(isPoint&&(add||already)?other:[]),[owner,active]]);
+    if(changed){
+      link=false;
+      const {incoming,outgoing}=adjacentControls(model,anchor);
+      if(incoming&&outgoing&&[incoming,outgoing].every(([i])=>model.segments[i].cmd==='C')){
+        const [x,y]=tail(model.segments[anchor]);
+        const [[a,b],[c,d]]=[incoming,outgoing].map(([i,k])=>{
+          const v=model.segments[i].p;return [v[k]-x,v[k+1]-y];
+        });
+        link=a*c+b*d<0&&Math.abs(a*d-b*c)<1e-4*Math.hypot(a,b)*Math.hypot(c,d);
+      }
+    }
+    return true;
+  }
   function selectionBounds(){
     const boxes=selection.map(i=>bounds(art.children[i]));
     const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
@@ -891,6 +927,9 @@ function mount(root,api){
   const folderPanel=api.mountFolders?.({ui,doc:()=>data,pin:f=>api.pin(groupKey(f)),
     edit:fn=>{okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');edit(fn)},
     selected:selectedIndices,select:ids=>{tool='Select';setSelection(ids)},icon:symbol,pane,status:api.status});
+  const viewpoint=api.mountViewpoint?.({ui,art,doc:()=>data,blocked,matrix:baseMatrix,transform,outline,
+    edit:fn=>{okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');edit(fn)},
+    status:api.status});
   const fonts=api.mountFonts?.(ui,{
     current:()=>layer()?.type==='text'&&!blocked(layer())?layer():tool==='Text'?{attrs:defaults,text:'Text'}:null,
     commit:patch=>{
@@ -901,9 +940,27 @@ function mount(root,api){
     refresh:()=>{if(!disposed)outline()},
     status:api.status
   });
-  const snapshot=()=>JSON.stringify([data,selection,points,tool,link]);
+  const boards=api.mountArtboards?.({
+    ui,svg,crop,art,make:svgNode,doc:()=>data,setDoc:next=>{data=next},validateVector,render,edit,
+    selected:selectedIndices,select:setSelection,bounds,status:api.status,dirty:()=>!!(drag||sorting||draft.length),
+    resetTool:()=>{tool='Select';points=[];anchor=null},
+    drawOther(surface,d,index){
+      d.layers.forEach((l,i)=>{
+        const f=folderFor(d,l);
+        if(l.hidden||f?.hidden)return;
+        const n=svgNode(l.type,l.attrs,l.text);
+        n.dataset.passiveIndex=i;
+        if(l.locked||f?.locked)n.style.pointerEvents='none';
+        for(const k of ['fill','stroke'])putRamp(defs,n,l,k,rampId(k,i)+'-sheet-'+index,svgNode);
+        if(l.type==='text'&&fonts){fonts.style(n,l.attrs);fonts.ensure(l)}
+        surface.append(n);
+      });
+    }
+  });
+  const snapshot=()=>JSON.stringify([data,selection,points,tool,link,boards?.snapshot()]);
   function restore(s){
-    let ids,pairs;[data,ids,pairs,tool,link]=JSON.parse(s);
+    let ids,pairs,sheets;[data,ids,pairs,tool,link,sheets]=JSON.parse(s);
+    boards?.restore(sheets);
     setSelection(ids,pairs);render();
   }
   function remember(before){
@@ -912,7 +969,7 @@ function mount(root,api){
   }
   function edit(fn){
     const old=snapshot();
-    try{fn(); data=validateVector(data);remember(old);render()}
+    try{fn(); data=validateVector(data);boards?.check();remember(old);render()}
     catch(e){restore(old);throw e}
   }
   function pane(name){
@@ -1038,9 +1095,9 @@ function mount(root,api){
     const board=svg.parentElement, css=getComputedStyle(board);
     const padding=parseFloat(css.paddingLeft)+parseFloat(css.paddingRight);
     const vertical=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom);
-    const [, ,w,h]=data.view;
+    const [, ,w,h]=boards?.viewport()||data.view;
     const ratio=Math.max(.0001,Math.min((board.clientWidth-padding)/w,(board.clientHeight-vertical)/h));
-    svg.style.width=w*ratio+'px';svg.style.height=h*ratio+'px';outline();
+    svg.style.width=w*ratio+'px';svg.style.height=h*ratio+'px';outline();boards?.handles();
   }
   function sidebar(){
     const isInk=inking(),l=layer(),a=isInk?pencil:l?.attrs||defaults,text=l?.type==='text';
@@ -1140,12 +1197,13 @@ function mount(root,api){
       list.prepend(row);
     });
     if(!$('.ve-stack').hidden)folderPanel?.paint();
+    boards?.sidebar();
     ui.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     svg.style.cursor=({Select:'default',Text:'text',Rotate:'grab',Transform:'move',Scale:'nwse-resize'})[tool]||'crosshair';
   }
   function render(){
     if(api.boardList)for(const l of data.layers)l.boardId??='v-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
-    svg.setAttribute('viewBox',data.view.join(' '));
+    svg.setAttribute('viewBox',(boards?.viewport()||data.view).join(' '));
     crop.setAttribute('viewBox',data.view.join(' '));
     ['x','y','width','height'].forEach((k,i)=>crop.setAttribute(k,data.view[i]));
     art.replaceChildren();defs.replaceChildren();
@@ -1157,9 +1215,10 @@ function mount(root,api){
       if(blocked(l))n.style.pointerEvents='none';
       art.append(n);
     });
-    sidebar();size();
+    boards?.paint();viewpoint?.refresh();sidebar();size();
   }
   function select(i,name='Select'){
+    boards?.leave();
     if(tool==='Pen'&&name!=='Pen'){
       if(draft.length>1){
         finishPath(false);
@@ -1247,25 +1306,37 @@ function mount(root,api){
   // IDs travel with a shape even through reordering, paste, undo and grouping.
   // A folder has its own stable key and may be pinned while hidden on the canvas.
   const groupKey=f=>'group-'+f.id;
+  function pages(){
+    return boards?.documents()||[{doc:data}];
+  }
   function boardList(){
-    const rows=[],seen=new Set();
-    for(let i=data.layers.length-1;i>=0;i--){
-      const l=data.layers[i],f=folderFor(data,l);
-      if(f&&!seen.has(f.id)){
-        rows.push({id:groupKey(f),name:f.name,kind:'Group',selected:false});seen.add(f.id);
+    const rows=[],seen=new Set(),multi=boards?.explicit();
+    for(const {id,name,doc} of pages()){
+      const prefix=multi?name+' / ':'';
+      if(multi)rows.push({id:boards.sourceKey(id),name,kind:'Artboard',selected:false});
+      for(let i=doc.layers.length-1;i>=0;i--){
+        const l=doc.layers[i],f=folderFor(doc,l);
+        if(f&&!seen.has(f.id)){
+          rows.push({id:groupKey(f),name:prefix+f.name,kind:'Group',selected:false});seen.add(f.id);
+        }
+        rows.push({id:l.boardId,name:prefix+(f?f.name+' / ':'')+(l.name||l.text||l.type+' '+(i+1)),kind:l.type,selected:doc===data&&selection.includes(i)});
       }
-      rows.push({id:l.boardId,name:(f?f.name+' / ':'')+(l.name||l.text||l.type+' '+(i+1)),kind:l.type,selected:selection.includes(i)});
     }
     return rows;
   }
   function boardSource(id){
-    const f=data.folders?.find(f=>groupKey(f)===id);
-    const ids=data.layers.flatMap((l,i)=>(f?l.folder===f.id:l.boardId===id)?[i]:[]);
-    okay(ids.length,'That vector source was removed.');
-    return {ids,f};
+    for(const page of pages()){
+      const d=page.doc,whole=boards?.explicit()&&id===boards.sourceKey(page.id);
+      const f=d.folders?.find(f=>groupKey(f)===id);
+      const ids=d.layers.flatMap((l,i)=>(whole||(f?l.folder===f.id:l.boardId===id))?[i]:[]);
+      if(ids.length||whole)return {ids,f,whole,page};
+    }
+    okay(false,'That vector source was removed.');
   }
   function boardSelect(id){
-    const {ids,f}=boardSource(id);
+    const {ids,f,whole,page}=boardSource(id);
+    if(boards&&page.id!==boards.current())boards.choose(page.id);
+    if(whole){boards.choose(page.id,true);setSelection([]);pane('layers');outline();return}
     const parent=f||folderFor(data,data.layers[ids[0]]);
     if(api.projectPage&&parent?.hidden){
       const old=snapshot();
@@ -1280,8 +1351,9 @@ function mount(root,api){
     if(!selection.length)api.status('The source is hidden or locked. Show or unlock it in Layers to edit.');
   }
   async function boardPreview(id){
-    const {ids,f}=boardSource(id);
-    const layers=ids.map(i=>structuredClone(data.layers[i])).filter(l=>!f||!l.hidden);
+    const {ids,f,whole,page}=boardSource(id);
+    const layers=ids.map(i=>structuredClone(page.doc.layers[i])).filter(l=>
+      whole?!l.hidden&&!folderFor(page.doc,l)?.hidden:!f||!l.hidden);
     okay(layers.length,'This folder has no visible contents.');
     for(const l of layers){delete l.hidden;delete l.folder}
     const css=await fonts?.css(layers);
@@ -1291,20 +1363,23 @@ function mount(root,api){
     document.body.append(probe);
     let view;
     try{
-      const boxes=layers.map(l=>{
-        const n=svgNode(l.type,l.attrs,l.text);
-        if(l.type==='text')fonts?.style(n,l.attrs);
-        probe.append(n);
-        const box=bounds(n),m=baseMatrix(n);
-        const padding=l.attrs.stroke&&l.attrs.stroke!=='none'?
-          (+l.attrs['stroke-width']||1)*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d)):0;
-        return {x:box.x-padding,y:box.y-padding,x2:box.x+box.w+padding,y2:box.y+box.h+padding};
-      });
-      const edge=(key,fn)=>fn(...boxes.map(b=>b[key]));
-      const x=edge('x',Math.min),y=edge('y',Math.min);
-      const w=edge('x2',Math.max)-x,h=edge('y2',Math.max)-y;
-      const pad=Math.max(1,Math.max(w,h)*.025);
-      view=[x-pad,y-pad,w+2*pad,h+2*pad];
+      if(whole)view=page.doc.view;
+      else{
+        const boxes=layers.map(l=>{
+          const n=svgNode(l.type,l.attrs,l.text);
+          if(l.type==='text')fonts?.style(n,l.attrs);
+          probe.append(n);
+          const box=bounds(n),m=baseMatrix(n);
+          const padding=l.attrs.stroke&&l.attrs.stroke!=='none'?
+            (+l.attrs['stroke-width']||1)*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d)):0;
+          return {x:box.x-padding,y:box.y-padding,x2:box.x+box.w+padding,y2:box.y+box.h+padding};
+        });
+        const edge=(key,fn)=>fn(...boxes.map(b=>b[key]));
+        const x=edge('x',Math.min),y=edge('y',Math.min);
+        const w=edge('x2',Math.max)-x,h=edge('y2',Math.max)-y;
+        const pad=Math.max(1,Math.max(w,h)*.025);
+        view=[x-pad,y-pad,w+2*pad,h+2*pad];
+      }
     }finally{probe.remove()}
     const ratio=900/Math.max(view[2],view[3]);
     const canvas=document.createElement('canvas');
@@ -1317,12 +1392,12 @@ function mount(root,api){
       return canvas.toDataURL('image/png');
     }finally{URL.revokeObjectURL(url)}
   }
-  async function download(png){
-    const output=visibleArtwork(validateVector(data));
+  async function exportBoard(source,png){
+    const output=visibleArtwork(validateVector(source));
     const css=await fonts?.css(output.layers);
     if(disposed)return;
     const blob=new Blob([serialize(output,css)],{type:'image/svg+xml'});
-    if(!png)return api.download(blob,'artwork.svg');
+    if(!png)return blob;
     const [,,w,h]=output.view;
     okay(w*h<=16000000&&Math.max(w,h)<=8192,'PNG limit: 16 MP and 8,192 px per side. Export SVG instead.');
     const url=URL.createObjectURL(blob);
@@ -1331,8 +1406,32 @@ function mount(root,api){
       const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const out=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
-      okay(out,'Cannot render PNG at that size.');if(!disposed)return api.download(out,'artwork.png');
+      okay(out,'Cannot render PNG at that size.');return out;
     }finally{URL.revokeObjectURL(url)}
+  }
+  async function download(png){
+    const name=boards?.explicit()?boards.active().name:'artwork';
+    const blob=await exportBoard(data,png);
+    if(!disposed)api.download(blob,name+(png?'.png':'.svg'));
+  }
+  async function downloadBoards(png){
+    okay(!drag&&!sorting&&!draft.length,'Finish the current edit before exporting.');
+    const sheets=structuredClone(pages()),files=[];
+    const extension=png?'png':'svg';
+    let total=0;
+    for(const {name,doc} of sheets){
+      api.status('Exporting artboard '+(files.length+1)+' of '+sheets.length+'…');
+      const blob=await exportBoard(doc,png);
+      if(disposed)return;
+      total+=blob.size;
+      okay(total<=320*1024*1024,'Export fewer artboards or use SVG to stay within the 320 MB ZIP limit.');
+      files.push({name:String(files.length+1).padStart(2,'0')+'-'+name+'.'+extension,blob});
+    }
+    const zip=await api.artboardZip(files);
+    if(!disposed){
+      api.download(zip,'Artboards-'+extension+'.zip');
+      api.status('Exported '+files.length+' artboards.');
+    }
   }
   function previewPen(unit){
     const samples=drag?.kind==='pen'?[...draft,drag.anchor]:draft;
@@ -1413,18 +1512,169 @@ function mount(root,api){
       }
     });
   }
-  function paste(layers,dx=16,dy=16,duplicate=false){
+  // Right-clicks work against the same SVG targets and direct-selection
+  // handles as primary clicks. The pointer coordinates are also used for
+  // Paste here, so a zoomed or panned artboard needs no special offset.
+  function targetContext(target,e){
+    if(drag||sorting||disposed)return;
+    const frame=target.closest?.('.ve-at-frame,.ve-artboard-row');
+    if(boards&&frame&&!draft.length){
+      boards.choose(frame.dataset.artboardId);
+      return {kind:'artboard',title:boards.active().name};
+    }
+    target=boards?.target(target)||target;
+    const row=target.closest('.ve-layer'),folderRow=target.closest('.ve-folder');
+    const canvas=!!target.closest('.ve-board');
+    const where=canvas&&e?point(e):null;
+    if(draft.length)return {kind:'drawing',title:'Pen path'};
+    const describe=i=>{
+      const l=data.layers[i];
+      return (l.name||l.text||l.type[0].toUpperCase()+l.type.slice(1)+' '+(i+1)).slice(0,60);
+    };
+    const folderInfo=f=>{
+      const children=data.layers.flatMap((l,i)=>l.folder===f.id?[i]:[]);
+      return {...f,key:groupKey(f),count:children.length,available:children.filter(i=>!blocked(data.layers[i]))};
+    };
+    if(folderRow){
+      const f=data.folders?.find(item=>item.id===folderRow.dataset.folder);
+      if(!f)return;
+      return {kind:'folder',title:f.name,folder:folderInfo(f)};
+    }
+    let index=row?+row.dataset.row:target.parentNode===art?+target.dataset.index:-1;
+    const keyboard=!e&&!row;
+    if(keyboard)index=selected;
+    const handle=target.dataset.handle;
+    let anchorMenu=keyboard&&direct()&&anchor!=null;
+    if(canvas&&e&&direct()){
+      let owner=+target.dataset.path,j,model;
+      if(handle?.startsWith('pt:')){
+        const [,seg,k]=handle.split(':').map(Number);
+        model=pathModel(data.layers[owner]);
+        j=handleAnchor(model,seg,k);
+      }else{
+        const r=8/svg.getScreenCTM().a;
+        let min=r;
+        visitAnchors({x:where.x-r,y:where.y-r,w:r*2,h:r*2},(i,k,p)=>{
+          const dist=Math.hypot(where.x-p.x,where.y-p.y);
+          if(dist<min){owner=i;j=k;min=dist}
+        });
+      }
+      if(j!=null){
+        chooseAnchor(owner,j,model||pathModel(data.layers[owner]));
+        sidebar();outline();index=owner;anchorMenu=true;
+      }
+    }
+    if(handle&&index<0)index=selected;
+    const item=data.layers[index];
+    if(!item||!row&&blocked(item)){
+      return {kind:'blank',title:'Artboard',where,hasSelection:!!selectedIndices().length,
+        hidden:data.layers.some(hidden),locked:data.layers.some(locked)};
+    }
+    const parent=folderFor(data,item);
+    if(blocked(item))return {kind:'blocked',title:describe(index),index,item:{...item},parent,boardId:item.boardId};
+    // Clicking inside a multiselection keeps its members. Clicking another
+    // object targets that object alone. Do not consume a pen draft or clear
+    // the user's selection when they click the pasteboard.
+    if(!selection.includes(index))selectIndices([index]);
+    else if(!anchorMenu&&points.length)selectIndices(selectedIndices());
+    const selectedIds=selectedIndices(),count=selectedIds.length;
+    const title=anchorMenu?(points.length>1?points.length+' anchors':'Anchor point'):count>1?count+' objects':describe(index);
+    const hitItems=where?document.elementsFromPoint(e.clientX,e.clientY).filter(n=>n.parentNode===art)
+      .map(n=>+n.dataset.index).filter(i=>i!==index&&!blocked(data.layers[i])).map(i=>({index:i,label:describe(i)})):[];
+    return {kind:anchorMenu?'anchor':'object',title,where,index,hitItems,count,
+      path:!!pathModel(item),text:count===1&&item.type==='text',points:points.length,
+      parent:parent&&folderInfo(parent),folders:data.folders||[],
+      grouped:selectedIds.some(i=>data.layers[i].folder)};
+  }
+  function folderAction(id,action){
+    const f=data.folders?.find(item=>item.id===id);
+    okay((f||action==='move'&&!id)&&!drag&&!sorting&&!draft.length,'Choose an available folder first.');
+    if(action==='duplicate'){
+      edit(()=>{
+        const added={...f,id:'folder-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),name:f.name.slice(0,95)+' copy'};
+        const copies=data.layers.filter(l=>l.folder===id).map(l=>{
+          const copy=structuredClone(l);delete copy.boardId;copy.folder=added.id;return copy;
+        });
+        data.folders.splice(data.folders.indexOf(f)+1,0,added);
+        const at=data.layers.findLastIndex(l=>l.folder===id)+1;
+        data.layers.splice(at,0,...copies);
+        tool='Select';setSelection(copies.flatMap((l,i)=>blocked(l)?[]:[at+i]));
+      });
+    }else if(action==='move'){
+      const indices=selectedIndices();
+      okay(indices.length&&!f?.locked,'Unlock the destination folder before moving artwork.');
+      edit(()=>{
+        const ids=putInFolder(data,indices,id);
+        if(f)delete f.collapsed;
+        setSelection(f?.hidden?[]:ids);
+      });
+    }else if(action==='ungroup'){
+      okay(!f.locked,'Unlock the folder first.');
+      edit(()=>{
+        for(const l of data.layers)if(l.folder===id){
+          if(f.hidden)l.hidden=true;
+          delete l.folder;
+        }
+        data.folders=data.folders.filter(other=>other!==f);
+      });
+    }
+  }
+  // Transform each selection as one object, around its common center.
+  // A direct-selection move translates only the selected path coordinates.
+  function numericTransform(kind,a,b){
+    okay(!drag&&!sorting&&!draft.length&&selectedIndices().length,'Select artwork first.');
+    okay(finite(a)&&finite(b),'Use finite transform values.');
+    if(kind==='move'&&points.length){edit(()=>pointMotion()(a,b));return}
+    const box=selectionBounds(),x=box.x+box.w/2,y=box.y+box.h/2;
+    const m=new DOMMatrix();
+    if(kind==='move')m.translateSelf(a,b);
+    else{
+      m.translateSelf(x,y);
+      if(kind==='rotate')m.rotateSelf(a);
+      else if(kind==='scale')m.scaleSelf(a/100,b/100);
+      else if(kind==='reflect-y')m.scaleSelf(1,-1);
+      m.translateSelf(-x,-y);
+    }
+    edit(()=>transformSelection(m));
+  }
+  function alignItems(edge){
+    const ids=selectedIndices();
+    if(ids.length<2)return command('align-'+edge);
+    const b=selectionBounds();
+    const boxes=ids.map(i=>({...bounds(art.children[i]),i}));
+    const horizontal=edge==='space-x';
+    if(horizontal||edge==='space-y'){
+      const pos=o=>horizontal?o.x+o.w/2:o.y+o.h/2;
+      boxes.sort((a,b)=>pos(a)-pos(b));
+      const start=pos(boxes[0]),step=(pos(boxes.at(-1))-start)/(boxes.length-1);
+      boxes.forEach((o,i)=>o.shift=start+i*step-pos(o));
+    }
+    edit(()=>{
+      for(const o of boxes){
+        const [dx,dy]={left:[b.x-o.x,0],center:[b.x-o.x+(b.w-o.w)/2,0],right:[b.x+b.w-o.x-o.w,0],
+          top:[0,b.y-o.y],middle:[0,b.y-o.y+(b.h-o.h)/2],bottom:[0,b.y+b.h-o.y-o.h],
+          'space-x':[o.shift,0],'space-y':[0,o.shift]}[edge];
+        transformSelection(new DOMMatrix().translate(dx,dy),[[o.i,baseMatrix(art.children[o.i])]]);
+      }
+    });
+  }
+  function paste(layers,dx=16,dy=16,duplicate=false,placement='top'){
     okay(!drag&&!sorting&&!draft.length&&layers?.length,'Choose artwork to paste.');
+    const selectedIds=selectedIndices(),relative=placement!=='top'&&selectedIds.length;
+    const ref=placement==='back'?selectedIds[0]:selectedIds.at(-1);
+    const destination=relative&&data.layers[ref]?.folder;
     const copies=structuredClone(layers);
     for(const l of copies){
       delete l.boardId;
       if(!duplicate)delete l.folder;
+      if(destination)l.folder=destination;
     }
     const checked=validateVector({...data,layers:copies}).layers;
     const offset=new DOMMatrix().translate(dx,dy);
     for(const l of checked)transform(l.attrs,offset.multiply(baseMatrix(svgNode(l.type,l.attrs))));
     edit(()=>{
-      const at=duplicate?selectedIndices().at(-1)+1:data.layers.length;
+      const at=duplicate?selectedIds.at(-1)+1:relative?ref+(placement==='front'?1:0):
+        placement==='back'?0:data.layers.length;
       data.layers.splice(at,0,...checked);
       tool='Select';setSelection(checked.map((l,i)=>at+i));
     });
@@ -1703,6 +1953,7 @@ function mount(root,api){
   }
   svg.onpointerdown=guard(e=>{
     if(drag||sorting||e.button!==0)return;
+    const target=boards?.target(e.target)||e.target;
     e.preventDefault();svg.focus({preventScroll:true});
     if(tool==='Pen'){
       if(e.isPrimary===false)return;
@@ -1724,7 +1975,7 @@ function mount(root,api){
       svg.setPointerCapture(e.pointerId);return;
     }
     const start=point(e),old=snapshot(),{x,y}=start;
-    const hit=e.target.dataset.index==null?-1:+e.target.dataset.index;
+    const hit=target.dataset.index==null?-1:+target.dataset.index;
     if(tool==='Gradient'){
       if(hit>=0&&!selection.includes(hit)){clickLayer(hit);tool='Gradient'}
       if(!selectedIndices().length)return;
@@ -1753,7 +2004,7 @@ function mount(root,api){
       svg.setPointerCapture(e.pointerId);return;
     }
     if(tool==='Select'||tool==='Nodes'||tool==='Transform'){
-      let handle=e.target.dataset.handle,owner=+(e.target.dataset.path??selected);
+      let handle=target.dataset.handle,owner=+(target.dataset.path??selected);
       if(tool==='Nodes'){
         const r=(coarse?13:8)/svg.getScreenCTM().a;
         let min=r+.001;
@@ -1788,26 +2039,8 @@ function mount(root,api){
         const base=baseMatrix(art.children[owner]);
         const inverse=base.inverse();okay(Number.isFinite(inverse.a),'Cannot edit points on a flattened transform.');
         const coords=model.segments[idx].p,isPoint=j===coords.length-2;
-        let active=isPoint?idx:j===0?idx-1:idx;
-        if(!model.segments[active]?.p.length)active=idx;
-        const contourInfo=contour(model,active);
-        if(contourInfo?.first)active=contourInfo.start;
-        const other=points.filter(([i,k])=>i!==owner||k!==active),already=other.length!==points.length;
-        if(e.shiftKey&&already&&isPoint){
-          choosePoints(other);sidebar();outline();return;
-        }
-        const changed=anchor!==active||selected!==owner;
-        choosePoints([...(isPoint&&(e.shiftKey||already)?other:[]),[owner,active]]);
-        if(changed){
-          link=false;
-          const {incoming,outgoing}=adjacentControls(model,anchor);
-          if(incoming&&outgoing&&[incoming,outgoing].every(([i])=>model.segments[i].cmd==='C')){
-            const [x,y]=tail(model.segments[anchor]);
-            const [[a,b],[c,d]]=[incoming,outgoing].map(([i,k])=>{
-              const v=model.segments[i].p;return [v[k]-x,v[k+1]-y];
-            });
-            link=a*c+b*d<0&&Math.abs(a*d-b*c)<1e-4*Math.hypot(a,b)*Math.hypot(c,d);
-          }
+        if(!chooseAnchor(owner,handleAnchor(model,idx,j),model,isPoint,e.shiftKey)){
+          sidebar();outline();return;
         }
         drag={start,old,id:e.pointerId,kind,base,model,inverse,idx,j,origin:[coords[j],coords[j+1]],
           motion:isPoint?pointMotion():null};
@@ -1855,8 +2088,10 @@ function mount(root,api){
     preview.setAttribute('d',d);
     if(finish){
       const next=appendDrawing(data,{layers:[{type:'path',attrs:{...pencil,d}}]});
+      okay(!boards||boards.layers().length<1500,'Use up to 1,500 vector layers across artboards.');
       remember(snapshot());
       data=next;drag=null;
+      if(api.boardList)data.layers.at(-1).boardId??='v-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
       preview.removeAttribute('pointer-events');preview.dataset.index=data.layers.length-1;
       sidebar();
     }
@@ -1978,6 +2213,7 @@ function mount(root,api){
   ui.onkeydown=guard(e=>{
     if(e.defaultPrevented||e.isComposing||e.target.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     const key=e.key.toUpperCase(),mod=e.ctrlKey||e.metaKey;
+    if(key==='ESCAPE'&&boards?.editing()){if(!boards.cancel())boards.leave();return}
     if(key==='ESCAPE'){endSort(false);cancel();resetPath();select(-1);return}
     if(drag||sorting)return;
     if(mod&&key==='Z'){e.preventDefault();command(e.shiftKey?'redo':'undo');return}
@@ -2017,6 +2253,7 @@ function mount(root,api){
   }
   const observer=new ResizeObserver(size);observer.observe(svg.parentElement);render();
   return {
+    artboards:boards,downloadBoards,targetContext,folderAction,numericTransform,alignItems,selectionBounds,
     boardList,boardPreview,boardSelect,hasAnchor:()=>direct()&&anchor!=null,
     chooseFont(){prepareType();fonts.open()},
     async importFiles(files){
@@ -2036,20 +2273,22 @@ function mount(root,api){
     },
     async save(){
       okay(!drag&&!sorting&&!draft.length,'Finish the vector edit before saving.');
-      const project=validateVector(data),embedded=await fonts?.save(project.layers);
+      const project=boards?.save()||validateVector(data),embedded=await fonts?.save(boards?.layers()||project.layers);
       if(embedded?.length)project.fonts=embedded;
       return project;
     },
-    suspend(){endSort(false);cancel()},
+    suspend(){endSort(false);cancel();boards?.cancel()},
     async load(project){
-      const next=validateVector(project);
-      await fonts?.restore(project.fonts,next.layers);
-      endSort(false);cancel();resetPath();data=next;setSelection([]);tool='Select';history.length=redo.length=0;render();
-      if(data.folders?.length)pane('layers');
+      const prepared=boards?.prepare(project),next=prepared?.doc||validateVector(project);
+      const all=prepared?prepared.state.rows.flatMap(r=>(r.doc||next).layers):next.layers;
+      await fonts?.restore(project.fonts,all);
+      endSort(false);cancel();resetPath();data=next;boards?.restore(prepared?.state);
+      setSelection([]);tool='Select';history.length=redo.length=0;render();
+      if(data.folders?.length||boards?.explicit())pane('layers');
     },
     group:folderPanel?.group,ungroup:folderPanel?.ungroup,createFolder:folderPanel?.createFolder,
-    apply,draw,selectedIndices,selectedLayers,selectIndices,command,paste,recolor,refreshView:outline,
-    destroy(){document.removeEventListener?.('keydown',pageKey);cancel();disposed=true;fonts?.destroy();observer.disconnect();ui.remove()}
+    apply,draw,selectedIndices,selectedLayers,selectIndices,command,paste,recolor,refreshView(){outline();boards?.handles()},
+    destroy(){document.removeEventListener?.('keydown',pageKey);cancel();boards?.destroy();disposed=true;fonts?.destroy();observer.disconnect();ui.remove()}
   };
 }
 export const vector={id:'vector',label:'Vector',formats:'SVG artwork up to 3 MB or TTF, OTF, WOFF and WOFF2 fonts',mount};
