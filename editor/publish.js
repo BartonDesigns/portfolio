@@ -2,7 +2,7 @@
 import {readArtboards} from './artboards.js?v=studio-context-1';
 import {visibleArtwork} from './folders.js?v=studio-fonts-1';
 import {fontCSS,fontId} from './font-store.js?v=studio-fonts-1';
-import {serializeVector,validateVector} from './vector.js?v=studio-history-1';
+import {serializeVector,validateVector} from './vector.js?v=studio-touch-1';
 
 const review='https://designerjosh.com/parallax/';
 const endpoint='https://parallax-review-barton.justchilldudeitsgood.chatgpt.site/live';

@@ -5,12 +5,13 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f1efe9">
   <meta name="color-scheme" content="light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; font-src data:; connect-src 'self' https://parallax-review-barton.justchilldudeitsgood.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Parallax · Identity review</title>
-  <link rel="stylesheet" href="/parallax/review.css?v=review-1">
+  <link rel="stylesheet" href="/parallax/review.css?v=review-2">
   <script type="module" src="/parallax/availability.js?v=1"></script>
-  <script type="module" src="/parallax/review.js?v=review-1"></script>
+  <script type="module" src="/parallax/review.js?v=review-2"></script>
 </head>
 <body data-locked>
   <form id="je-gate" aria-labelledby="title">
@@ -28,17 +29,26 @@
         <strong>Parallax</strong>
         <span class="eyebrow">Identity review</span>
       </section>
-      <div class="tools" role="group" aria-label="View controls">
-        <button id="smaller" title="Zoom out (−)" aria-label="Zoom out">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-        </button>
-        <output aria-label="Zoom relative to fit" id="scale">100%</output>
-        <button id="larger" title="Zoom in (+)" aria-label="Zoom in">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
-        </button>
-        <button id="fit" title="Fit entire board (0)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
-          Fit
+      <div class="controls" role="group" aria-label="View controls">
+        <div class="tools">
+          <button id="smaller" title="Zoom out (−)" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <output aria-label="Zoom relative to fit" id="scale">100%</output>
+          <button id="larger" title="Zoom in (+)" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+          </button>
+          <button id="fit" title="Fit entire board (0)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+            Fit
+          </button>
+        </div>
+        <button id="full" type="button" title="Full screen (F)" aria-label="Enter full screen" aria-keyshortcuts="F" aria-controls="stage">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path id="expand" d="M10 14 4 20m0-6v6h6M14 10l6-6m-6 0h6v6"/>
+            <path id="contract" d="M5 5l14 14M19 5 5 19"/>
+          </svg>
+          <span>Full screen</span>
         </button>
       </div>
       <div class="session">
@@ -53,9 +63,19 @@
       </div>
     </header>
     <div id="stage" tabindex="0" role="region" aria-label="Logo concepts" aria-describedby="help">
+      <div id="sheet" hidden></div>
       <p id="message">Opening concepts…</p>
-      <span id="help" class="sr-only">Zoom with plus, minus, the wheel or a pinch. Drag or use the arrow keys to pan. Press zero to fit the whole board.</span>
+      <span id="help" class="sr-only">Tap a logo or press Enter to inspect it. Swipe or use the arrows to change concepts. Pinch, double tap, use the wheel or press plus or minus to zoom. Drag or use the arrows to pan. Press zero to fit. Press F for full screen and Escape to exit. Tap outside the grid to hide or show controls.</span>
     </div>
+    <nav id="concepts" hidden aria-label="Individual concepts">
+      <button id="previous" aria-label="Previous logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="overview" title="Show all 14 logos" aria-label="Show all 14 logos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+        <span id="count" aria-live="polite"></span>
+      </button>
+      <button id="next" aria-label="Next logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </nav>
+    <button id="browse" hidden>View one at a time <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </main>
   <script type="application/octet-stream" id="je-starter"></script>
 </body>

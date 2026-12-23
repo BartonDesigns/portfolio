@@ -169,6 +169,8 @@ const css=`
 .jv .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.jv .push{margin-left:auto}
 .jv .screen{overflow:hidden;position:relative;background:#141619;display:grid;place-items:center;border-radius:12px;min-width:0;height:clamp(200px,calc(100dvh - 486px),660px)}
 .jv .jv-frame{position:relative;overflow:hidden;background:#000;isolation:isolate;max-width:100%;max-height:100%}
+.jv .screen [data-preview-fit]{position:absolute;right:10px;bottom:10px;background:#141619e6;border-color:#ffffff70;color:#fff;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.jv .screen [data-preview-fit]:hover{background:#273da9}
 .jv video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 .jv-board-frame{position:fixed;inset:0 auto auto 0;width:2px;height:2px;opacity:0;pointer-events:none}
 .jv .welcome{background:#f0f2f7;color:#414657;text-align:center;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px}
@@ -215,7 +217,9 @@ const css=`
 function mount(root,api){
   root.innerHTML=`<style>${css}</style><section class="jv" aria-label="Video editor">
   <input hidden type=file multiple accept="video/*,.mkv,.m4v">
-  <div class="screen"><div class="jv-frame"></div><div class="welcome"><strong>Start a sequence</strong><span class="note">MP4, WebM, MOV and other videos your browser can decode</span><button class="jvmain" data-add>Add videos</button></div></div>
+  <div class="screen"><div class="jv-frame"></div><div class="welcome"><strong>Start a sequence</strong><span class="note">MP4, WebM, MOV and other videos your browser can decode</span><button class="jvmain" data-add>Add videos</button></div>
+    <button type="button" data-preview-fit title="Fit video preview" hidden>Fit</button>
+  </div>
   <div class="bar" data-record hidden><progress max="1" value="0"></progress><span class="readout"></span><button data-cancel>Cancel export</button></div>
   <div class="editor" hidden>
     <div class="bar transport"><button data-play class="jvmain" title="Play / pause (Space)">Play</button><button data-start>Restart</button><button data-prev aria-label="Step back one timeline frame" title="Previous frame (←)">❮</button><button data-next aria-label="Step forward one timeline frame" title="Next frame (→)">❯</button><input type=range class="seek" aria-label="Sequence playhead" step=".001" min="0" value="0"><output class="readout"></output></div>
@@ -270,11 +274,37 @@ function mount(root,api){
   }
   const at=()=>duration(clips.slice(0,index))+(pos-current().in)/current().speed
   const visibleKeys=()=>current().motion?.filter(k=>k.time>=current().in&&k.time<=current().out)||[]
+  // Zoom the preview frame only. The video inside still uses the same
+  // clip motion as the exported frames and Idea Board thumbnails.
+  const previewFit=field('preview-fit')
+  let viewScale=1,viewX=0,viewY=0,resetPinch
+  function positionPreview(){
+    previewFit.hidden=viewScale===1
+    if(previewFit.hidden){viewX=viewY=0;box.style.transform='';return}
+    const x=Math.max(0,(box.clientWidth*viewScale-stage.clientWidth)/2)
+    const y=Math.max(0,(box.clientHeight*viewScale-stage.clientHeight)/2)
+    viewX=clamp(viewX,-x,x);viewY=clamp(viewY,-y,y)
+    box.style.transform='translate('+viewX+'px,'+viewY+'px) scale('+viewScale+')'
+    previewFit.textContent='Fit · '+Math.round(viewScale*100)+'%'
+  }
+  function resetPreview(){
+    resetPinch?.()
+    viewScale=1;positionPreview()
+  }
+  previewFit.onclick=resetPreview
+  function pinchPreview(factor,x,y,dx,dy){
+    if(!clips.length||dead)return
+    const rect=box.getBoundingClientRect(),next=clamp(viewScale*factor,1,12)
+    const shift=1-next/viewScale
+    viewX+=(x-rect.left-rect.width/2)*shift+dx
+    viewY+=(y-rect.top-rect.height/2)*shift+dy
+    viewScale=next;positionPreview()
+  }
   function fit(){
     if(!clips.length||dead||!stage.clientWidth||!stage.clientHeight)return
     const v=sources[clips[0].src].node,k=Math.min(stage.clientWidth/v.videoWidth,stage.clientHeight/v.videoHeight)
     box.style.width=k*v.videoWidth+'px';box.style.height=k*v.videoHeight+'px'
-    handles();ticks()
+    positionPreview();handles();ticks()
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(fit):null
   observer?.observe(stage)
@@ -375,7 +405,16 @@ function mount(root,api){
     $('.welcome').hidden=!empty;$('.editor').hidden=empty;field('recover').hidden=!empty||!undo.length
     field('record').hidden=!render
     for(const el of root.querySelectorAll('.jv .editor button,.jv .editor input,.jv select,.jv [data-add],.jv [data-recover] button'))el.disabled=busy
-    if(empty){for(const s of sources)s.node.hidden=true;return}
+    if(empty){
+      for(const s of sources)s.node.hidden=true
+      stage.style.touchAction=''
+      resetPreview()
+      return
+    }
+    if(api.mountPinch){
+      resetPinch??=api.mountPinch(stage,()=>{},pinchPreview)
+      stage.style.touchAction='none'
+    }
     const c=current(),s=source()
     $('.segments').replaceChildren(...clips.map((item,i)=>{
       const wrap=document.createElement('div'),b=document.createElement('button'),name=sources[item.src].name
@@ -734,6 +773,7 @@ function mount(root,api){
         for(const c of next)c.id??=newClipId(issued)
         sources.forEach(release);stage.querySelectorAll('video').forEach(v=>v.remove())
         sources=[];clips=next;undo=[];redo=[];i=0
+        resetPreview()
       }else{
         remember()
         pending.forEach((s,j)=>clips.push({id:newClipId(issued),src:sources.length+j,in:0,out:s.duration,speed:1,volume:1}))
@@ -770,7 +810,7 @@ function mount(root,api){
     },
     suspend(){
       check(!busy&&!drag,'Finish trimming, importing or cancel video export before switching modes.')
-      stop()
+      resetPinch?.();stop()
     },
     apply(changes){
       check(!dead&&!busy&&!drag&&current(),'Open a clip and finish any current operation first.')

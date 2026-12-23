@@ -2388,6 +2388,24 @@ function mount(root,api){
     sync();
   }
   canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=endDrag;
+  // Keep a two-finger gesture out of the document, even when the first
+  // contact began moving a layer, previewing a brush stroke or sizing a crop.
+  const resetPinch=api.mountPinch?.(view,()=>{
+    if(pen)stopInk();
+    if(drag&&crop){crop=drag.start;drag=null;showBox()}
+    if(drag)endDrag({type:'pointercancel',pointerId:drag.id});
+  },(factor,x,y,dx,dy)=>{
+    if(crop||dead)return;
+    const rect=view.getBoundingClientRect();
+    const px=x-rect.left-rect.width/2,py=y-rect.top-rect.height/2;
+    const previous=zoom,wasPanning=pan;
+    zoom=clamp(zoom*factor,1,8);
+    panX=px+dx-(px-panX)*zoom/previous;
+    panY=py+dy-(py-panY)*zoom/previous;
+    if(zoom<1.001)resetView();
+    else if(page!==3&&!autoSelect)pan=true;
+    if(wasPanning!==pan)sync();else draw();
+  });
   function keys(e){
     if(e.isComposing||e.ctrlKey&&e.altKey||e.target.closest?.('dialog[open]')||document.querySelector('dialog[open]'))return;
     if(dead||root.hidden||root.inert||root.closest('[inert]')||e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
@@ -2534,7 +2552,7 @@ function mount(root,api){
   showTab(0);sync();
   return {
     boardList,boardPreview,boardSelect,
-    importFiles,apply,paint,appendMask,layerOp,newCanvas,shortcutsReady(){return !pen&&!drag&&!crop&&!dead},suspend(){if(pen)stopInk()},
+    importFiles,apply,paint,appendMask,layerOp,newCanvas,shortcutsReady(){return !pen&&!drag&&!crop&&!dead},suspend(){resetPinch?.();if(pen)stopInk()},
     async save(){return serialize(doc)},
     async load(data){
       const ticket=++serial;

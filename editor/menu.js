@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {mountContext} from './context-menu.js?v=studio-context-1';
 import {photoAction} from './photo-keys.js?v=studio-fluid-1';
+import {mountPinch} from './board.js?v=studio-touch-1';
 
 const mac=/Mac|iPhone|iPad/.test(navigator.platform);
 const keys=s=>s.replaceAll('Mod',mac?'⌘':'Ctrl').replaceAll('Shift',mac?'⇧':'Shift')
@@ -45,10 +46,10 @@ function shortcuts(groups,mode){
   const dialog=modal('Keyboard shortcuts'),body=element('section');
   const extra={
     vector:[['Add to or remove from selection','Shift + click'],['Nudge','Arrow keys'],['Nudge 10 units','Shift + arrows'],
-      ['Pan while held','Space'],['Zoom out in Zoom tool',mac?'Option + click':'Alt + click'],['Exit focus, Hand or Zoom','Esc'],['Zoom at pointer',keys('Mod')+' + wheel'],['Finish path','Enter'],['Cancel drawing','Esc']],
-    photo:[['Brush size','[  /  ]'],['Brush hardness','Shift + [  /  ]'],['Brush opacity','1–9, 0'],['Flow','Shift + 1–9, 0'],
+      ['Pan while held','Space'],['Zoom out in Zoom tool',mac?'Option + click':'Alt + click'],['Exit focus, Hand or Zoom','Esc'],['Zoom at pointer',keys('Mod')+' + wheel'],['Zoom and pan','Two fingers'],['Finish path','Enter'],['Cancel drawing','Esc']],
+    photo:[['Zoom and pan','Two fingers'],['Brush size','[  /  ]'],['Brush hardness','Shift + [  /  ]'],['Brush opacity','1–9, 0'],['Flow','Shift + 1–9, 0'],
       ['Swap mask ink','X'],['Sample brush color','Alt + click'],['Apply crop','Enter'],['Cancel crop or stroke','Esc']],
-    board:[['Nudge selected card','Arrow keys'],['Remove card','Delete'],['Drag board','Drag background']],
+    board:[['Nudge selected card','Arrow keys'],['Remove card','Delete'],['Drag board','Drag background'],['Zoom and pan','Two fingers']],
     video:[['Step 10 frames','Shift + ← / →'],['Sequence start or end','Home / End']]
   };
   if(mode==='vector')extra.vector.push(['Open context menu','Shift + F10']);
@@ -82,16 +83,21 @@ function vectorView(panel,editor,showTool){
     svg.style.transformOrigin='center';
     svg.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
   }
-  function zoom(factor,point){
+  function zoom(factor,point,dx=0,dy=0){
     const next=factor?clamp(scale*factor,.125,32):1;
     if(!factor)x=y=0;
     else if(point){
       const b=svg.getBoundingClientRect();
-      x+=(point.clientX-b.left-b.width/2)*(1-next/scale);
-      y+=(point.clientY-b.top-b.height/2)*(1-next/scale);
+      x+=(point.clientX-b.left-b.width/2)*(1-next/scale)+dx;
+      y+=(point.clientY-b.top-b.height/2)*(1-next/scale)+dy;
     }else{x*=next/scale;y*=next/scale}
     scale=next;update();editor.refreshView?.();
   }
+  const resetPinch=mountPinch(board,()=>{
+    drag=null;
+    editor.suspend();
+    update();
+  },(factor,clientX,clientY,dx,dy)=>zoom(factor,{clientX,clientY},dx,dy));
   panel.addEventListener('studio-fit',()=>{hand=lens=false;zoom(0)});
   board.addEventListener('wheel',e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
@@ -100,6 +106,10 @@ function vectorView(panel,editor,showTool){
   board.addEventListener('pointerdown',e=>{
     if(lens&&!temporary&&e.button===0){
       e.preventDefault();e.stopImmediatePropagation();
+      if(e.pointerType==='touch'){
+        board.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,tap:true};return;
+      }
       zoom(e.altKey?1/Math.SQRT2:Math.SQRT2,e);return;
     }
     if(!(hand||temporary||e.button===1)||e.button===2)return;
@@ -110,18 +120,22 @@ function vectorView(panel,editor,showTool){
   },true);
   board.addEventListener('pointermove',e=>{
     if(lens&&!temporary)board.dataset.zoomTool=e.altKey?'out':'in';
-    if(drag?.id!==e.pointerId)return;
+    if(drag?.id!==e.pointerId||drag.tap)return;
     x=e.clientX-drag.x;y=e.clientY-drag.y;update();
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(name,e=>{
-    if(e.pointerId===drag?.id){drag=null;update()}
+    if(e.pointerId===drag?.id){
+      const magnify=drag.tap&&name==='pointerup';
+      drag=null;
+      if(magnify)zoom(Math.SQRT2,e);else update();
+    }
   });
   panel.addEventListener('click',e=>{if((hand||lens)&&e.target.closest('[data-tool]')){hand=lens=false;update()}},true);
   return {
     board,zoom,get scale(){return scale},get hand(){return hand},get lens(){return lens},
     toggle(){lens=false;hand=!hand;update();svg.focus({preventScroll:true})},
     magnify(){hand=false;lens=!lens;update();svg.focus({preventScroll:true})},
-    release(){if(hand||temporary||lens){hand=temporary=lens=false;update()}},
+    release(){resetPinch();if(hand||temporary||lens||drag){drag=null;hand=temporary=lens=false;update()}},
     hold(on){if(temporary!==on){temporary=on;update()}}
   };
 }
@@ -135,7 +149,7 @@ function colorEffect(fn){
   };
 }
 
-export function mountMenu({pin,active,editor,run,report}){
+export function mountMenu({pin,previewCurrent,active,editor,run,report}){
   const nav=element('nav'),strip=element('div',null,'menubar'),popup=element('div',null,'menu');
   nav.className='je-menu';nav.setAttribute('aria-label','Studio menus');
   strip.setAttribute('aria-label','Application');
@@ -360,6 +374,7 @@ export function mountMenu({pin,active,editor,run,report}){
       windows.push(null,entry('Motion and opacity',()=>{motion.open=!motion.open;if(motion.open)motion.scrollIntoView({block:'nearest'})},'',ready,motion.open));
     }
     groups.View.push(null,shortcut('Focus mode',()=>focusMode(exitFocus.hidden),'F',!p||ed.shortcutsReady(),!exitFocus.hidden));
+    if(previewCurrent&&id!=='video')groups.View.push(entry('Full-screen preview',previewCurrent,'',!p||ed.shortcutsReady()));
     groups.Window=windows;
     groups.Help=help;
     // Reveal the inspector when a menu action opens or focuses a field in it.

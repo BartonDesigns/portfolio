@@ -109,6 +109,63 @@ function bounds(items){
   const x=Math.min(...items.map(c=>c.x)),y=Math.min(...items.map(c=>c.y));
   return {x,y,w:Math.max(...items.map(c=>c.x+c.w))-x,h:Math.max(...items.map(c=>c.y+c.h))-y};
 }
+// Share gesture handling across the editor workspaces.
+// A second finger cancels the first finger's uncommitted edit. Keep both
+// touches (including the last finger to lift) out of all editing handlers.
+export function mountPinch(surface,begin,move){
+  const contacts=new Map(),parent=surface.parentElement;
+  let pinching=false,skipClick=false;
+  surface.style.touchAction='none';
+  const reset=()=>{contacts.clear();pinching=skipClick=false};
+  const stop=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
+  function center(){
+    const [a,b]=contacts.values();
+    if(!b)return {x:a.x,y:a.y,span:1};
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(6,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  function handle(e){
+    const id=e.pointerId;
+    if(e.type==='pointerdown'){
+      if(!surface.contains(e.target))return;
+      skipClick=false;
+      if(e.pointerType!=='touch')return;
+      if(e.isPrimary)reset();
+      contacts.set(id,{x:e.clientX,y:e.clientY});
+      if(contacts.size<2)return;
+      stop(e);
+      if(!pinching){
+        pinching=true;
+        begin();
+      }
+      for(const pointer of contacts.keys()){
+        try{surface.setPointerCapture(pointer)}catch{/* The contact may already have lifted. */}
+      }
+    }else if(contacts.has(id)){
+      if(e.type==='pointermove'){
+        const prev=pinching&&center();
+        contacts.set(id,{x:e.clientX,y:e.clientY});
+        if(!pinching)return;
+        stop(e);
+        const next=center();
+        move(next.span/prev.span,prev.x,prev.y,next.x-prev.x,next.y-prev.y);
+      }else{
+        // Moving capture from an SVG handle to its stable parent also
+        // dispatches lostpointercapture on that handle.
+        if(e.type==='lostpointercapture'&&(e.target!==surface||surface.hasPointerCapture(id)))return;
+        contacts.delete(id);
+        if(pinching){
+          stop(e);skipClick=true;
+          if(!contacts.size)pinching=false;
+        }
+      }
+    }
+  }
+  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+    parent.addEventListener(type,handle,{capture:true,passive:false});
+  }
+  surface.addEventListener('click',e=>{if(skipClick&&(e.detail||e.pointerType==='touch'))stop(e)},true);
+  return reset;
+}
 function mount(root,api){
   const ui=document.createElement('div');ui.className='je-ib';ui.innerHTML=markup;root.replaceChildren(ui);
   const $=s=>ui.querySelector(s),ctl=id=>$('[data-board="'+id+'"]');
@@ -159,10 +216,10 @@ function mount(root,api){
     const k=clamp(Math.min((stage.clientWidth-margin)/w,(stage.clientHeight-margin)/h),.001,1);
     camera={x:(stage.clientWidth-w*k)/2-x*k,y:(stage.clientHeight-h*k)/2-y*k,k};viewport();
   }
-  function zoom(factor,x=stage.clientWidth/2,y=stage.clientHeight/2){
+  function zoom(factor,x=stage.clientWidth/2,y=stage.clientHeight/2,dx=0,dy=0){
     if(!cards.length)return;
     const k=clamp(camera.k*factor,Math.min(camera.k,.05),3),s=k/camera.k;
-    camera={x:x+(camera.x-x)*s,y:y+(camera.y-y)*s,k};viewport();
+    camera={x:x+(camera.x-x)*s+dx,y:y+(camera.y-y)*s+dy,k};viewport();
   }
   function controls(){
     const c=active(),visible=!!c,links=cards.filter(i=>i.linked).length;
@@ -490,6 +547,14 @@ function mount(root,api){
     drag=null;stage.classList.remove('ib-drag');
     if(refreshAfterDrag){refreshAfterDrag=false;refresh()}
   }
+  const resetPinch=mountPinch(stage,()=>{
+    const before=camera;
+    cancel();
+    camera=before;viewport();
+  },(scale,x,y,dx,dy)=>{
+    const box=stage.getBoundingClientRect();
+    zoom(scale,x-box.left,y-box.top,dx,dy);
+  });
   stage.addEventListener('pointerdown',e=>{
     if(e.button!==0||drag||working||!cards.length)return;
     const target=e.target.closest('[data-board]');
@@ -631,7 +696,7 @@ function mount(root,api){
     }finally{canvas.width=canvas.height=0}
   }
   function suspend(){
-    epoch++;refreshId++;refreshing=null;refreshAfterDrag=false;cancel();
+    epoch++;refreshId++;refreshing=null;refreshAfterDrag=false;resetPinch();cancel();
     if(picker.open)picker.close();if(editor.open)editor.close();
   }
   render();

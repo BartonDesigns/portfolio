@@ -4,10 +4,10 @@
 import {readArtboards} from './artboards.js?v=studio-context-1';
 import {visibleArtwork} from './folders.js?v=studio-fonts-1';
 import {fontCSS,fontId} from './font-store.js?v=studio-fonts-1';
-import {serializeVector,validateVector} from './vector.js?v=studio-history-1';
-import {deserializePhoto,compositePhoto,releasePhoto} from './photo.js?v=studio-history-1';
-import {board} from './board.js?v=studio-fonts-1';
-import {video} from './video.js?v=studio-fonts-1';
+import {serializeVector,validateVector} from './vector.js?v=studio-touch-1';
+import {deserializePhoto,compositePhoto,releasePhoto} from './photo.js?v=studio-touch-1';
+import {board} from './board.js?v=studio-touch-1';
+import {video} from './video.js?v=studio-touch-1';
 
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
 const canvasURL=async canvas=>{

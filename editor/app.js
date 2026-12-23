@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-history-1';
+import { photo } from './photo.js?v=studio-touch-1';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
-import { vector } from './vector.js?v=studio-history-1';
+import { vector } from './vector.js?v=studio-touch-1';
 import { artboardZip } from './artboard-zip.js?v=studio-context-1';
 import { mountArtboards } from './artboards.js?v=studio-context-1';
 import { mountViewpoint } from './viewpoint.js?v=studio-context-1';
@@ -9,9 +9,9 @@ import { mountFonts } from './font-picker.js?v=studio-fonts-1';
 import { mountFolders } from './folders.js?v=studio-fonts-1';
 import { mountRamp } from './ramps.js?v=studio-fonts-1';
 import { palettes, mountPalettes } from './palettes.js?v=studio-fonts-1';
-import { mountMenu } from './menu.js?v=studio-history-1';
-import { video } from './video.js?v=studio-history-1';
-import { board } from './board.js?v=studio-history-1';
+import { mountMenu } from './menu.js?v=studio-touch-1';
+import { video } from './video.js?v=studio-touch-1';
+import { board, mountPinch } from './board.js?v=studio-touch-1';
 import { mountCommands } from './commands.js?v=studio-fonts-1';
 
 const VERSION = 1;
@@ -99,7 +99,7 @@ function stage() {
       const entry = { root, mod };
       panels.set(mod.id, entry);
       entry.editor = mod.mount(root, {
-        mountFonts, mountFolders, mountPalettes, mountViewpoint, mountArtboards, artboardZip, projectPage,
+        mountPinch, mountFonts, mountFolders, mountPalettes, mountViewpoint, mountArtboards, artboardZip, projectPage,
         mountDirectionPicker: collection?.mountDirectionPicker,
         changed() { if (panels === live) changed(); },
         pin: id => ui(() => pin(true, [id])),
@@ -610,7 +610,7 @@ async function openWorkspace() {
     historyButton.onclick = () => ui(() => run('Opening version history…', async () => {
       await changed.flush();
       const current = await snapshot();
-      const { projectHistory } = await import('./history.js?v=studio-history-1');
+      const { projectHistory } = await import('./history.js?v=studio-touch-1');
       await projectHistory({store, current, sources, starter, restore:replaceProject, validate:parseProject,
         convert:(data, now) => collection.openCollection(starter(), data, now), download});
       status('Version history closed.');
@@ -618,7 +618,7 @@ async function openWorkspace() {
     dialog.querySelector('p').textContent = 'Your current edits will be saved in Version history before all four tabs are replaced.';
     if (!warning && collection) {
       try {
-        const { setupPublishing } = await import('./publish.js?v=studio-history-1');
+        const { setupPublishing } = await import('./publish.js?v=studio-touch-1');
         publisher = setupPublishing({vault, initial:opened, snapshot, overviewProject:collection.overviewProject,
           writerKey, hasDraft, report});
         writerKey = null;
@@ -663,6 +663,18 @@ try {
   report(error);
 }
 
+function previewCurrent() {
+  return ui(() => run('Preparing full-screen preview…', async () => {
+    await changed.flush?.();
+    const [{ showPreview }, { previewProject }] = await Promise.all([
+      import('./history-panel.js?v=studio-touch-1'), import('./history-preview.js?v=studio-touch-1')
+    ]);
+    const data = await live.get(active).editor.save();
+    await showPreview(active, await previewProject({modes:{[active]:data}}, active));
+    status('Preview closed.');
+  }));
+}
+
 // Use the same buttons and validation paths as pointer users, not parallel editing logic.
 mountCommands({
   root: byId('je-command-dialog'), trigger: byId('je-commands'),
@@ -670,11 +682,13 @@ mountCommands({
   canOpen: () => live.size === modes.length && !busy && !dialog.open && (active !== 'photo' || photoReady()),
   extraCommands: () => [
     ...(active === 'photo' ? photoCommands : []), fontCommand,
+    ...(active !== 'video' ? [['full-preview','Full-screen preview','fit touch pinch zoom','']] : []),
     ...(versions ? [['versions','Version history','autosave restore preview backup','']] : []),
     ...(active !== 'board' ? [['pin','Link selection to Idea Board','source','Ctrl/⌘ Shift B'],
       ['freeze','Copy snapshot to Idea Board','unlinked','']] : [])
   ],
   extraAction(id) {
+    if (id === 'full-preview') return previewCurrent;
     if (id === 'versions' && versions) return () => byId('je-versions').click();
     if (id === 'pin' || id === 'freeze') return () => ui(() => pin(id==='pin'));
     if (id === 'fonts') return () => ui(() => {
@@ -702,4 +716,4 @@ mountCommands({
   projectControl(id) { return byId('je-' + id); },
 });
 
-if (live.size) mountMenu({pin, active: () => active, editor: () => live.get(active)?.editor, run: ui, report});
+if (live.size) mountMenu({pin, previewCurrent, active: () => active, editor: () => live.get(active)?.editor, run: ui, report});

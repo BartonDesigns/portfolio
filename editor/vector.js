@@ -1886,7 +1886,7 @@ function mount(root,api){
   };
   function cancel(){
     if(!drag)return;
-    if(drag.kind==='pen'){drag=null;outline();return}
+    if(drag.kind==='pen'||drag.kind==='tap'){drag=null;outline();return}
     if(drag.kind==='ink'){drag.preview.remove();drag=null;return}
     const old=drag.old;drag=null;restore(old);
   }
@@ -1981,6 +1981,13 @@ function mount(root,api){
       readout.textContent=marked.size+' marked · Release to erase';
     }
   }
+  // A first touch may start a pinch. Delay tools that would immediately
+  // commit an edit until that finger lifts without a second contact.
+  function tap(e,commit){
+    if(e.pointerType!=='touch')return commit();
+    drag={kind:'tap',id:e.pointerId,commit};
+    svg.setPointerCapture(e.pointerId);
+  }
   svg.onpointerdown=guard(e=>{
     if(drag||sorting||e.button!==0)return;
     const target=boards?.target(e.target)||e.target;
@@ -1989,7 +1996,7 @@ function mount(root,api){
       if(e.isPrimary===false)return;
       const p=point(e);
       if(draft.length>2&&Math.hypot(p.x-draft[0].x,p.y-draft[0].y)*svg.getScreenCTM().a<=(coarse?16:9)){
-        finishPath(true);return;
+        return tap(e,()=>finishPath(true));
       }
       okay(data.layers.length<1500&&draft.length<798,'Path limit reached. Finish the path to continue.');
       drag={kind:'pen',id:e.pointerId,anchor:{...p,dx:0,dy:0}};
@@ -2015,7 +2022,7 @@ function mount(root,api){
       drag={kind:'gradient',id:e.pointerId,old:snapshot(),ramp,box,inverse,from:point(e,inverse)};
       svg.setPointerCapture(e.pointerId);return;
     }
-    if(tool==='Eyedropper'){sampleColor(hit,e.shiftKey);return}
+    if(tool==='Eyedropper')return tap(e,()=>sampleColor(hit,e.shiftKey));
     if(tool==='Lasso'){
       const preview=svgNode('polygon',{fill:'#3853d91a',stroke:'#3853d9','fill-rule':'evenodd',
         'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 3','pointer-events':'none'});
@@ -2079,14 +2086,14 @@ function mount(root,api){
         targets:snapping&&kind==='move'?guides():null};
     }else{
       const a={...defaults};
-      if(tool==='Text'){
+      if(tool==='Text')return tap(e,()=>{
         if(a.fill==='none')a.fill=palette[0];
         edit(()=>{
           setSelection([data.layers.push({type:'text',attrs:{...a,x,y},text:'Text'})-1]);
           tool='Select';
         });
-        pane('edit');field('text').focus();field('text').select();return;
-      }
+        pane('edit');field('text').focus();field('text').select();
+      });
       for(const key of ['font-size','font-family','font-weight','font-style','letter-spacing'])delete a[key];
       if(tool==='Line'){
         a.fill='none';a['stroke-width']=+a['stroke-width']||5;
@@ -2127,7 +2134,7 @@ function mount(root,api){
     }
   }
   svg.onpointermove=guard(e=>{
-    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag||drag.id!==e.pointerId||drag.kind==='tap')return;
     if(drag.kind==='gradient'){
       const {ramp,box,inverse,from}=drag,to=point(e,inverse);
       const norm=p=>[(p.x-box.x)/Math.max(1,box.width),(p.y-box.y)/Math.max(1,box.height)];
@@ -2209,6 +2216,9 @@ function mount(root,api){
   });
   svg.onpointerup=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    if(drag.kind==='tap'){
+      const {commit}=drag;drag=null;commit();return;
+    }
     if(drag.kind==='gradient'){
       const value=drag.next||drag.ramp;drag=null;
       $('.ve-gradient').open=true;commitRamp(value);return;

@@ -62,7 +62,6 @@
   display:block; object-fit:contain; width:100%; height:100%; padding:20px;
   filter:drop-shadow(0 2px 6px #14213f13);
 }
-#je-history .jh-frame.jh-zoomed img { width:200%; height:200% }
 #je-history .jh-frame p {
   margin:0; padding:12px; display:grid; place-items:center; height:100%; color:var(--jh-subtle);
 }
@@ -115,4 +114,44 @@
   #je-history .jh-body { min-height:185px }
   #je-history .jh-toolbar { padding-block:3px }
   #je-history .jh-detail { min-height:24px; padding:3px }
+}
+
+/* Keep the selected version and its preview alive at full viewport size. */
+#je-history .jh-frame.jh-interactive {
+  cursor:zoom-in; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#je-history .jh-frame img { pointer-events:none }
+#je-history.jh-expanded {
+  width:100vw; height:100vh; height:100dvh; padding:0; border:0; border-radius:0;
+  overflow:hidden; overscroll-behavior:contain;
+}
+#je-history.jh-expanded :is(header,footer,nav,.jh-toolbar,.jh-detail,.jh-error) { display:none }
+#je-history.jh-expanded .jh-body { display:block; min-height:0 }
+#je-history.jh-expanded section { height:100%; grid-template-rows:auto minmax(0,1fr) }
+#je-history.jh-expanded .jh-frame {
+  position:relative; overflow:hidden; border:0; cursor:default;
+}
+#je-history.jh-expanded .jh-frame img {
+  position:absolute; left:50%; top:50%; padding:0; filter:none; max-width:none; max-height:none;
+}
+#je-history.jh-expanded .jh-frame.jh-zoomed { cursor:grab }
+#je-history.jh-expanded .jh-frame.jh-zoomed:active { cursor:grabbing }
+#je-history .jh-viewer {
+  display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line);
+  padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left));
+}
+#je-history #jh-viewer-title { flex:1; min-width:0 }
+#je-history #jh-viewer-title :is(b,small) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#je-history .jh-zoom-tools { display:flex; align-items:center; gap:2px }
+#je-history .jh-zoom-tools output { width:56px; text-align:center; font-size:13px; font-variant-numeric:tabular-nums }
+#je-history .jh-viewer button { padding:0; width:44px; height:44px; border:0 }
+#je-history .jh-viewer [data-history-action=fit] { background:#edf1ff; color:#243da9; margin-inline:4px }
+#je-history .jh-viewer [data-history-action=fit]:hover { background:#dce5ff }
+#je-history .jh-viewer [data-history-action=exit] svg { width:22px; height:22px }
+@media(max-width:535px) {
+  #je-history .jh-zoom-tools {
+    position:absolute; left:50%; transform:translateX(-50%); z-index:1;
+    bottom:calc(10px + env(safe-area-inset-bottom)); padding:3px;
+    border:1px solid #ced4e0; border-radius:12px; background:white; box-shadow:0 4px 16px #1724531c;
+  }
 }
