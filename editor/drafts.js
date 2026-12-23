@@ -32,8 +32,8 @@ export async function draftStore(key, vault) {
       };
     });
   }
-  // The new collection uses its own key. Keep earlier drafts intact and
-  // decrypt an older copy only on an explicit download.
+  // Read-only access lets a new collection incorporate or download an
+  // earlier draft without changing that source's revision or ciphertext.
   return {
     project: draft ? await vault.read(draft.sealed) : null, write,
     has: id => new Promise((resolve,reject) => {
@@ -48,7 +48,16 @@ export async function draftStore(key, vault) {
 export function trackDraft({store, snapshot, ready, indicator, report}) {
   let timer, dirty = false, saving = false, failed = false, prior;
   const label = message => { indicator.textContent = message; indicator.title = message; };
-  const defer = () => { clearTimeout(timer); timer = setTimeout(flush, 700); };
+  // A steady stream of edits should not postpone the first save indefinitely.
+  // Commit pointer and keyboard edits promptly, coalescing events from a click.
+  let due = 0;
+  const defer = (delay = 350) => {
+    const next = performance.now() + delay;
+    if (timer && next >= due) return;
+    due = next;
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = null; flush(); }, delay);
+  };
   async function flush() {
     if (!dirty || failed || saving) return;
     if (!ready()) { defer(); return; }
@@ -71,9 +80,9 @@ export function trackDraft({store, snapshot, ready, indicator, report}) {
       if (dirty && !failed) defer();
     }
   }
-  function change() {
+  function change(event) {
     if (failed) return;
-    dirty = true; label('Saving locally…'); defer();
+    dirty = true; label('Saving locally…'); defer(event?.type === 'input' ? 350 : 80);
   }
   for (const event of ['input','change','click','pointerup','keyup','drop'])
     document.addEventListener(event, change, true);
@@ -81,7 +90,7 @@ export function trackDraft({store, snapshot, ready, indicator, report}) {
   window.addEventListener('pagehide', flush);
   label(store.project ? 'Draft restored' : 'Local autosave');
   change.flush = async () => {
-    clearTimeout(timer);
+    clearTimeout(timer); timer = null;
     while (saving) await new Promise(resolve => setTimeout(resolve, 25));
     await flush();
     if (failed || dirty || indicator.textContent === 'Finish edit to save')

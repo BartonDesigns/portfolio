@@ -66,6 +66,10 @@ Photo supports 8-bit RGBA and individual layer masks. Vector handles a subset
 of SVG. There is no PSD or AI interchange, CMYK proofing, vector clipping mask
 or third-party plug-in support.
 
+### Recovering a collection
+
+On a protected collection page, unlock in the same browser profile and on the same site where you edited. When a collection combines previous releases, it reads their local drafts and saves the combined project separately. The recovery notice distinguishes a restored local draft from the included designs. The footer offers downloads for each earlier draft found on this device. Use Save to take a copy of the combined project before changing devices or clearing browser data.
+
 ### Vector artboards
 
 Use **Shift + O** to move and resize artboards or draw a new board in empty space. Shift constrains the drag. Alt/Option-drag duplicates a board. Clear **Move artwork** to leave the art in place. The plus control adds a blank artboard. The three-dot menu includes duplicate, rename, fit, reorder and delete. Use Ctrl/⌘ 0 for the active board and Ctrl/⌘ Shift 0 for all boards. Right-click a selection to move it between artboards.

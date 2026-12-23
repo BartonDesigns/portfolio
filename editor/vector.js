@@ -957,6 +957,25 @@ function mount(root,api){
       });
     }
   });
+  function showDirection(id){
+    okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');
+    const source=boards.documents().find(b=>b.doc.folders?.some(f=>f.id===id));
+    okay(source,'This folder is no longer available.');
+    if(source.id!==boards.current()||boards.editing())boards.choose(source.id,true);
+    const focus=()=>data.folders.find(f=>f.id===id);
+    if(data.folders.some(f=>!!f.hidden!==(f.id!==id))){
+      edit(()=>{
+        for(const f of data.folders)f.hidden=f.id!==id;
+        delete focus().collapsed;
+        tool='Select';setSelection([]);
+      });
+    }else delete focus().collapsed;
+    pane('layers');
+    $('.ve-folder[data-folder="'+id+'"]')?.scrollIntoView({block:'nearest'});
+  }
+  const renderDirection=api.mountDirectionPicker?.({ui,doc:()=>data,open:id=>{
+    try{showDirection(id)}catch(e){api.status(e.message);renderDirection()}
+  }});
   const snapshot=()=>JSON.stringify([data,selection,points,tool,link,boards?.snapshot()]);
   function restore(s){
     let ids,pairs,sheets;[data,ids,pairs,tool,link,sheets]=JSON.parse(s);
@@ -1197,7 +1216,7 @@ function mount(root,api){
       list.prepend(row);
     });
     if(!$('.ve-stack').hidden)folderPanel?.paint();
-    boards?.sidebar();
+    boards?.sidebar();renderDirection?.();
     ui.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     svg.style.cursor=({Select:'default',Text:'text',Rotate:'grab',Transform:'move',Scale:'nwse-resize'})[tool]||'crosshair';
   }
@@ -2253,7 +2272,7 @@ function mount(root,api){
   }
   const observer=new ResizeObserver(size);observer.observe(svg.parentElement);render();
   return {
-    artboards:boards,downloadBoards,targetContext,folderAction,numericTransform,alignItems,selectionBounds,
+    artboards:boards,showDirection,downloadBoards,targetContext,folderAction,numericTransform,alignItems,selectionBounds,
     boardList,boardPreview,boardSelect,hasAnchor:()=>direct()&&anchor!=null,
     chooseFont(){prepareType();fonts.open()},
     async importFiles(files){
