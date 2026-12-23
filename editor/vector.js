@@ -169,7 +169,7 @@ function svgNode(tag,a={},text){
   if(text!==undefined)n.textContent=text;
   return n;
 }
-function serialize(data,css,pixels){
+export function vectorElement(data,css,pixels,scope=''){
   const {view,layers}=visibleArtwork(validateVector(data));
   const art=svgNode('svg',{viewBox:view.join(' '),width:pixels?.[0]??view[2],height:pixels?.[1]??view[3]});
   if(css)art.append(svgNode('style',{id:'josh-fonts'},css));
@@ -177,10 +177,13 @@ function serialize(data,css,pixels){
   if(layers.some(l=>l.gradient||l.strokeGradient))art.append(defs);
   layers.forEach((l,i)=>{
     const n=svgNode(l.type,l.attrs,l.text);
-    for(const k of ['fill','stroke'])putRamp(defs,n,l,k,'jsr-'+k[0]+'-'+i,svgNode);
+    for(const k of ['fill','stroke'])putRamp(defs,n,l,k,scope+'jsr-'+k[0]+'-'+i,svgNode);
     art.append(n);
   });
-  return new XMLSerializer().serializeToString(art);
+  return art;
+}
+function serialize(data,css,pixels){
+  return new XMLSerializer().serializeToString(vectorElement(data,css,pixels));
 }
 function sample(){
   const [ink,blue,teal,red,gold,cream]=palette;
@@ -202,6 +205,7 @@ const tools=[
   ['Select','V','M5 3 20 13 13 14 10 21Z'],
   ['Nodes','A','M4 16Q5 4 19 9 M2 14H6V18H2Z M17 7H21V11H17Z M4 14L5 4H15 M13 2H17V6H13Z'],
   ['Pen','P','M2 22 7 7 16 4 20 8 17 17 2 22ZM2 22 10 14 M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM16 4 19 1 23 5 20 8'],
+  ['AddAnchor','Shift+A','M2 22 6 10 14 7 17 10 14 18 2 22ZM2 22 9 15M9 12a2 2 0 1 1 0 4 2 2 0 0 1 0-4M19 1V7M16 4H22'],
   ['Rect','M','M4 5H20V19H4Z'],
   ['Ellipse','L','M21 12A9 8 0 1 1 3 12A9 8 0 1 1 21 12Z'],
   ['Line','\\','M4 20 20 4'],
@@ -216,8 +220,9 @@ const tools=[
   ['Transform','E','M5 6V18 M7 20H17 M19 18V6 M17 4H7 M3 2H7V6H3Z M17 2H21V6H17Z M3 18H7V22H3Z M17 18H21V22H17Z M9 9L16 13L13 14L12 17Z'],
   ['Eraser','Shift+E','M3 14L14 3Q15 2 16 3L21 8Q22 9 21 10L11 20H8L3 15Z M8 9L15 16 M10 20H21']
 ];
-const toolLabel={Nodes:'Direct Selection',Brush:'Paintbrush',Transform:'Free Transform',Eraser:'Object Eraser'};
+const toolLabel={Nodes:'Direct Selection',AddAnchor:'Add Anchor Point',Brush:'Paintbrush',Transform:'Free Transform',Eraser:'Object Eraser'};
 const toolHints={
+  AddAnchor:'Double-click or double-tap a path edge to insert a point. Drag the new anchor to adjust it.',
   Gradient:'Drag across a shape to set the gradient. Choose Fill or Stroke below.',
   Lasso:'Draw around anchors. Shift adds points. Nudge with arrows or press A to drag them.',
   Eyedropper:'Click a shape to sample its fill. Shift samples its stroke. X switches the destination.',
@@ -226,7 +231,8 @@ const toolHints={
   Transform:'Drag to move, resize or rotate. Ctrl or ⌘ drag an edge to skew. Alt scales from center.',
   Eraser:'Drag across whole objects to mark them red. Release to delete. Esc cancels.'
 };
-const keepsSelection=name=>['Gradient','Nodes','Select','Lasso','Eyedropper','Rotate','Scale','Transform'].includes(name);
+const pointTool=name=>['Nodes','AddAnchor','Lasso'].includes(name);
+const keepsSelection=name=>pointTool(name)||['Gradient','Select','Eyedropper','Rotate','Scale','Transform'].includes(name);
 const markup=`<style>
 .je-ve{height:100%;min-height:440px;color:var(--ink,#212631);background:white;display:flex;flex-direction:column;font:14px/1.35 system-ui,sans-serif;--bd:var(--line,#dfe2e8);--ac:var(--accent,#3853d9)}
 .je-ve *{box-sizing:border-box}
@@ -327,7 +333,7 @@ ${lineStyles}
 .je-ve .ve-pencil-feel{min-width:0}
 </style>
 <div class="ve-bar" role="toolbar" aria-label="Vector tools">
-${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${toolLabel[name]||name}" title="${toolLabel[name]||name} (${key})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${name==='Nodes'?'Direct':name}</span></button>`).join('')}
+${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${toolLabel[name]||name}" title="${toolLabel[name]||name} (${key})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${name==='Nodes'?'Direct':name==='AddAnchor'?'Add point':name}</span></button>`).join('')}
 <button data-c="snap" title="Snap to artboard and object edges or centers. Hold Alt to bypass." aria-pressed="true">Snap</button><div class="ve-spacer"></div>
 <button data-c="undo" title="Undo (Ctrl or ⌘ Z)">Undo</button>
 <button data-c="redo" title="Redo (Ctrl or ⌘ Shift Z)">Redo</button>
@@ -351,7 +357,7 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${toolLabel
 <div class="ve-nodes" hidden>
 <div class="ve-row"><label>X <input data-field="pointX" aria-label="Anchor X on artboard" type="number" step="any"></label><label>Y <input data-field="pointY" aria-label="Anchor Y on artboard" type="number" step="any"></label></div>
 <div class="ve-row"><button data-c="smooth" title="Convert to a smooth point">Smooth</button><button data-c="corner" title="Remove curve handles at this point">Corner</button><button data-c="link" aria-pressed="false" title="Align handles when dragging. Hold Alt or Option to move independently.">Link</button></div>
-<div class="ve-row"><button data-c="split" title="Bisect the segment after this anchor">Add anchor</button><button data-c="remove-node">Delete anchor</button></div>
+<div class="ve-row"><button data-c="split" title="Bisect the segment after this anchor (+)">Add midpoint</button><button data-c="remove-node">Delete anchor</button></div>
 </div>
 <input data-field="text" aria-label="Text content" maxlength="4096">
 <div class="ve-type" hidden>
@@ -639,32 +645,96 @@ function canChange(model,i){
   if(!c)return null;
   const count=c.end-c.start+1-Number(c.duplicate);
   const ok=count>1,room=model.segments.length<800;
-  return {...c,count,split:ok&&room,remove:count>(c.closed?3:2),
+  return {...c,count,split:room&&(ok||c.duplicate&&model.segments[c.end].p.length>2),remove:count>(c.closed?3:2),
     smooth:ok&&(!c.closed||c.duplicate||!c.first&&i!==c.end||room)};
 }
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-// de Casteljau subdivision retains the original curve, including quadratics.
-function splitSegment(model,i){
+// The same subdivision supplies the hit test and the two final Béziers.
+function divideCurve(points,t){
+  const left=[points[0]],right=[points.at(-1)];
+  while(points.length>1){
+    points=points.slice(1).map((p,i)=>lerp(points[i],p,t));
+    left.push(points[0]);right.push(points.at(-1));
+  }
+  return [left,right.reverse()];
+}
+function curvePoints(a,segment){
+  const result=[a];
+  for(let k=0;k<segment.p.length;k+=2)result.push(segment.p.slice(k,k+2));
+  return result;
+}
+function splitSegment(model,i,t=.5){
   const c=canChange(model,i),s=model.segments;
   okay(c?.split,'Choose a segment on a path with fewer than 800 points.');
+  okay(t>0&&t<1,'Choose a point between two anchors.');
   let j=c.next;
   if(j==null&&c.closed){
-    const p=lerp(tail(s[c.end]),tail(s[c.start]),.5);
+    const p=lerp(tail(s[c.end]),tail(s[c.start]),t);
     s.splice(c.end+1,0,{cmd:'L',p});return c.end+1;
   }
   if(j==null)j=i; // open endpoint, use its incoming segment
-  const seg=s[j],a=tail(s[j-1]),b=tail(seg);
-  let first,second;
-  if(seg.cmd==='C'){
-    const u=seg.p.slice(0,2),v=seg.p.slice(2,4),q=lerp(a,u,.5),r=lerp(u,v,.5),t=lerp(v,b,.5);
-    const l=lerp(q,r,.5),h=lerp(r,t,.5);
-    first=[...q,...l,...lerp(l,h,.5)];second=[...h,...t,...b];
-  }else if(seg.cmd==='Q'){
-    const q=lerp(a,seg.p,.5),r=lerp(b,seg.p,.5);
-    first=[...q,...lerp(q,r,.5)];second=[...r,...b];
-  }else{first=lerp(a,b,.5);second=b}
-  s.splice(j,1,{cmd:seg.cmd,p:first},{cmd:seg.cmd,p:second});
+  const segment=s[j],points=curvePoints(tail(s[j-1]),segment);
+  const halves=divideCurve(points,t).map(part=>({cmd:segment.cmd,p:part.slice(1).flat()}));
+  s.splice(j,1,...halves);
   return j;
+}
+
+// Measure in screen pixels so skewed, reflected and scaled layers use the
+// same hit area. Keep t, then subdivide the original local geometry at t.
+function nearestSegment(model,matrix,x,y,tolerance){
+  const screen=([u,v])=>[matrix.a*u+matrix.c*v+matrix.e-x,matrix.b*u+matrix.d*v+matrix.f-y];
+  let best=null,limit=tolerance;
+  function search(points,i,lo=0,hi=1,depth=0){
+    const a=points[0],b=points.at(-1);
+    // A Bézier never leaves its control hull. Most segments are discarded
+    // immediately. Test flatness against equal parameter steps to handle
+    // collinear control points with a nonuniform speed or a reversal.
+    if(points.every(p=>p[0]>limit)||points.every(p=>p[0]<-limit)||
+       points.every(p=>p[1]>limit)||points.every(p=>p[1]<-limit))return;
+    for(let k=1;depth<18&&k<points.length-1;k++){
+      const [u,v]=lerp(a,b,k/(points.length-1));
+      if(Math.hypot(points[k][0]-u,points[k][1]-v)>.005){
+        const [left,right]=divideCurve(points,.5),mid=(lo+hi)/2;
+        search(left,i,lo,mid,depth+1);search(right,i,mid,hi,depth+1);return;
+      }
+    }
+    const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;
+    if(!length)return;
+    let t=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/length));
+    let u=a[0]+dx*t,v=a[1]+dy*t;
+    if(points.length>2){
+      // Refine on the actual curve, not its chord.
+      for(let k=0;k<4;k++){
+        const [left,right]=divideCurve(points,t);
+        [u,v]=left.at(-1);
+        if(k===3)break;
+        const ax=(right[1][0]-left.at(-2)[0])*(points.length-1);
+        const ay=(right[1][1]-left.at(-2)[1])*(points.length-1);
+        const norm=ax*ax+ay*ay;
+        if(!norm)break;
+        const next=Math.max(0,Math.min(1,t-(u*ax+v*ay)/norm));
+        if(next===t)break;
+        t=next;
+      }
+    }
+    const distance=Math.hypot(u,v);
+    if(distance<=limit){
+      limit=distance;
+      best={i,t:lo+t*(hi-lo),distance};
+    }
+  }
+  let start=null;
+  for(const [j,segment] of model.segments.entries()){
+    const prev=model.segments[j-1];
+    if(segment.cmd==='M'){start=tail(segment);continue}
+    if(!start||!prev?.p.length)continue;
+    if(segment.cmd==='Z'){
+      search([screen(tail(prev)),screen(start)],j-1);
+      start=null;
+    }else search(curvePoints(tail(prev),segment).map(screen),j-1);
+  }
+  if(model.closed&&start)search([screen(tail(model.segments.at(-1))),screen(start)],model.segments.length-1);
+  return best;
 }
 function dropAnchor(model,i){
   const c=canChange(model,i),s=model.segments;
@@ -785,7 +855,7 @@ function mount(root,api){
   }
   const lineFeel=bindFeel(ui,lineSample);
   const draft=[],forward=[];
-  const direct=()=>tool==='Nodes'||tool==='Lasso';
+  const direct=()=>pointTool(tool);
   const freehand=()=>tool==='Pencil'||tool==='Brush';
   const inking=()=>freehand()||tool==='Pen';
   const widths={Pencil:5,Brush:14};
@@ -1114,18 +1184,42 @@ function mount(root,api){
     if(b.w>0&&(b.h===0||b.h>2*space)){handle(b.x,my,'w','ew-resize');handle(right,my,'e','ew-resize')}
     if(b.h>0&&(b.w===0||b.w>2*space)){handle(mx,b.y,'n','ns-resize');handle(mx,bottom,'s','ns-resize')}
     let ry=b.y-(coarse?24:20)*unit;
-    const room=svg.getBoundingClientRect().top-svg.parentElement.getBoundingClientRect().top;
-    if(ry<data.view[1]-(room-8)*unit)ry=bottom+20*unit;
+    const screen=svg.getScreenCTM();
+    if(ry*screen.d+screen.f<svg.parentElement.getBoundingClientRect().top+8)ry=bottom+20*unit;
     line(mx,ry<my?b.y:bottom,mx,ry);handle(mx,ry,'rotate','grab',true);
   }
   const boxAttrs=({x,y,w,h})=>({x,y,width:w,height:h});
+  // The live SVG is a window on the drawing. Reframing changes its viewBox,
+  // never the document, its nested crops, or a scaled image of the canvas.
+  const camera={scale:1,x:0,y:0,cx:0,cy:0,fit:0};
   function size(){
-    const board=svg.parentElement, css=getComputedStyle(board);
-    const padding=parseFloat(css.paddingLeft)+parseFloat(css.paddingRight);
-    const vertical=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom);
-    const [, ,w,h]=boards?.viewport()||data.view;
-    const ratio=Math.max(.0001,Math.min((board.clientWidth-padding)/w,(board.clientHeight-vertical)/h));
-    svg.style.width=w*ratio+'px';svg.style.height=h*ratio+'px';outline();boards?.handles();
+    const board=svg.parentElement,W=board.clientWidth,H=board.clientHeight;
+    if(!W||!H)return;
+    const css=getComputedStyle(board);
+    const l=parseFloat(css.paddingLeft),r=parseFloat(css.paddingRight);
+    const t=parseFloat(css.paddingTop),b=parseFloat(css.paddingBottom);
+    const [vx,vy,w,h]=boards?.viewport()||data.view;
+    const fit=Math.max(.0001,Math.min((W-l-r)/w,(H-t-b)/h));
+    // Preserve the artboard point under the center on a window resize or
+    // browser zoom. The editor's toolbar can have asymmetric padding.
+    if(camera.fit&&camera.fit!==fit){
+      camera.x*=fit/camera.fit;camera.y*=fit/camera.fit;
+    }
+    camera.fit=fit;camera.cx=(W+l-r)/2;camera.cy=(H+t-b)/2;
+    const units=fit*camera.scale;
+    function axis(total,center,length,pan){
+      const guard=Math.min(44,total/2,length);
+      const pos=Math.min(total-guard,Math.max(guard-length,center-length/2+pan));
+      const start=Math.max(0,pos),end=Math.min(total,pos+length);
+      return {start,size:end-start,offset:(start-pos)/units,pan:pos+length/2-center};
+    }
+    const x=axis(W,camera.cx,w*units,camera.x),y=axis(H,camera.cy,h*units,camera.y);
+    camera.x=x.pan;camera.y=y.pan;
+    Object.assign(svg.style,{position:'absolute',left:x.start+'px',top:y.start+'px',
+      width:x.size+'px',height:y.size+'px'});
+    const view=[vx+x.offset,vy+y.offset,x.size/units,y.size/units];
+    svg.setAttribute('viewBox',view.join(' '));
+    outline();boards?.handles();
   }
   function sidebar(){
     const isInk=inking(),l=layer(),a=isInk?pencil:l?.attrs||defaults,text=l?.type==='text';
@@ -1246,6 +1340,7 @@ function mount(root,api){
     boards?.paint();viewpoint?.refresh();sidebar();size();
   }
   function select(i,name='Select'){
+    anchorTap=null;
     boards?.leave();
     if(tool==='Pen'&&name!=='Pen'){
       if(draft.length>1){
@@ -1256,7 +1351,7 @@ function mount(root,api){
     if(freehand())widths[tool]=pencil['stroke-width'];
     if(name==='Brush'||name==='Pencil')pencil['stroke-width']=widths[name];
     const keep=i>=0&&i===selected&&keepsSelection(name);
-    setSelection(i<0?[]:keep?selection:[i],keep&&direct()&&(name==='Nodes'||name==='Lasso')?points:[]);
+    setSelection(i<0?[]:keep?selection:[i],keep&&direct()&&pointTool(name)?points:[]);
     tool=name;
     if(name==='Gradient'){
       if(layer()&&(layer().type==='line'||layer().attrs.fill==='none'&&!layer().gradient))paint='stroke';
@@ -1733,7 +1828,7 @@ function mount(root,api){
       if(!cmd(mode).disabled)nodeAction(mode);
       return;
     }
-    if(c==='deselect'){resetPath();select(-1,tool==='Nodes'?'Nodes':'Select');return}
+    if(c==='deselect'){resetPath();select(-1,direct()?tool:'Select');return}
     if(c==='select-all'||c==='same-fill'){
       if(draft.length)return;
       const color=l=>l.attrs.fill==='none'?'none':hex(l.attrs.fill||'#000000');
@@ -1810,7 +1905,7 @@ function mount(root,api){
     });
   }
   function clickLayer(i,add=false){
-    const name=['Nodes','Rotate','Scale','Transform'].includes(tool)?tool:'Select';
+    const name=['Nodes','AddAnchor','Rotate','Scale','Transform'].includes(tool)?tool:'Select';
     if(add&&blocked(data.layers[i]))return;
     const next=add?selectedIndices():[];
     if(!next.includes(i))next.push(i);else next.splice(next.indexOf(i),1);
@@ -1981,6 +2076,65 @@ function mount(root,api){
       readout.textContent=marked.size+' marked · Release to erase';
     }
   }
+  let anchorTap=null,lastTouchInsert=-Infinity;
+  function insertAt(e,touch=false){
+    if(tool!=='AddAnchor'||drag||sorting||boards?.editing()||board.matches('[data-hand],[data-zoom-tool]'))return;
+    const x=e.clientX,y=e.clientY,r=touch?12:7;
+    const p=point(e),[vx,vy,w,h]=data.view;
+    if(p.x<vx||p.y<vy||p.x>vx+w||p.y>vy+h)return;
+    let best=null;
+    for(let i=data.layers.length-1;i>=0;i--){
+      const l=data.layers[i],n=art.children[i];
+      if(blocked(l)||+l.attrs.opacity===0||l.type==='text')continue;
+      const rect=n.getBoundingClientRect();
+      const stroke=n===e.target&&l.attrs.stroke&&l.attrs.stroke!=='none';
+      if(!stroke&&(x<rect.left-r||x>rect.right+r||y<rect.top-r||y>rect.bottom+r))continue;
+      const model=pathModel(l),matrix=n.getScreenCTM();
+      if(!model||!matrix||!Number.isFinite(matrix.inverse().a))continue;
+      // Wide strokes can be hit well away from their center line.
+      const onStroke=stroke&&n.isPointInStroke?.(new DOMPoint(x,y).matrixTransform(matrix.inverse()));
+      const hit=nearestSegment(model,matrix,x,y,onStroke?Infinity:r);
+      if(hit&&(!best||hit.distance<best.distance))best={...hit,owner:i,model};
+      if(best?.distance===0)break;
+    }
+    if(!best){api.status('Double-click an editable path edge to add a point.');return}
+    const {i,t,owner,model}=best;
+    // MouseEvent coordinates may be quantized by up to one CSS pixel.
+    // Reselect the existing point instead of creating a near-duplicate.
+    const next=model.segments[i+1],end=next?.p.length?i+1:contour(model,i).start;
+    const matrix=art.children[owner].getScreenCTM();
+    const distance=j=>{
+      const pt=new DOMPoint(...tail(model.segments[j])).matrixTransform(matrix);
+      return Math.hypot(pt.x-x,pt.y-y);
+    };
+    const startGap=distance(i),endGap=distance(end);
+    if(t===0||t===1||Math.min(startGap,endGap)<1.5){
+      const j=startGap<=endGap?i:end,part=contour(model,j);
+      chooseAnchor(owner,part.first?part.start:j,model);sidebar();outline();
+      api.status('An anchor already exists here.');return;
+    }
+    edit(()=>{
+      const j=splitSegment(model,i,t);
+      writeModel(data.layers[owner],model);
+      setSelection([owner]);
+      chooseAnchor(owner,j,model);
+    });
+    api.status('Anchor added. Drag it to adjust the path.');
+  }
+  svg.ondblclick=guard(e=>{
+    if(tool!=='AddAnchor'||e.button!==0||e.target.closest?.('[data-handle]')||performance.now()-lastTouchInsert<500)return;
+    e.preventDefault();
+    insertAt(e);
+  });
+  function touchAnchor(start,end){
+    const time=performance.now();
+    const distance=p=>Math.hypot(start.clientX-p.clientX,start.clientY-p.clientY);
+    if(distance(end)>10||end.timeStamp-start.timeStamp>500){anchorTap=null;return}
+    if(anchorTap&&time-anchorTap.time<400&&distance(anchorTap)<20){
+      anchorTap=null;lastTouchInsert=time;
+      insertAt(start,true);
+    }else anchorTap={time,clientX:start.clientX,clientY:start.clientY};
+  }
   // A first touch may start a pinch. Delay tools that would immediately
   // commit an edit until that finger lifts without a second contact.
   function tap(e,commit){
@@ -1991,6 +2145,15 @@ function mount(root,api){
   svg.onpointerdown=guard(e=>{
     if(drag||sorting||e.button!==0)return;
     const target=boards?.target(e.target)||e.target;
+    if(tool==='AddAnchor'&&!target.dataset.handle){
+      // Leave mouse double-click timing to the OS. Touch must wait for
+      // release, so an intervening pinch cannot commit an anchor.
+      svg.focus({preventScroll:true});
+      if(e.pointerType==='touch'){
+        e.preventDefault();tap(e,end=>touchAnchor(e,end));
+      }
+      return;
+    }
     e.preventDefault();svg.focus({preventScroll:true});
     if(tool==='Pen'){
       if(e.isPrimary===false)return;
@@ -2040,7 +2203,7 @@ function mount(root,api){
       drag={kind:tool.toLowerCase(),start,old,id:e.pointerId,base:bases(),b,cx,cy};
       svg.setPointerCapture(e.pointerId);return;
     }
-    if(tool==='Select'||tool==='Nodes'||tool==='Transform'){
+    if(tool==='Select'||tool==='Nodes'||tool==='AddAnchor'||tool==='Transform'){
       let handle=target.dataset.handle,owner=+(target.dataset.path??selected);
       if(tool==='Nodes'){
         const r=(coarse?13:8)/svg.getScreenCTM().a;
@@ -2217,7 +2380,7 @@ function mount(root,api){
   svg.onpointerup=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
     if(drag.kind==='tap'){
-      const {commit}=drag;drag=null;commit();return;
+      const {commit}=drag;drag=null;commit(e);return;
     }
     if(drag.kind==='gradient'){
       const value=drag.next||drag.ramp;drag=null;
@@ -2246,7 +2409,7 @@ function mount(root,api){
       else drag=null;
       return;
     }
-    data=validateVector(data);remember(drag.old);if(!['Rotate','Scale','Transform'].includes(tool))tool=drag.kind==='anchor'?'Nodes':'Select';drag=null;render();
+    data=validateVector(data);remember(drag.old);if(!['Rotate','Scale','Transform','AddAnchor'].includes(tool))tool=drag.kind==='anchor'?'Nodes':'Select';drag=null;render();
     if($('.ve-stack').hidden)$('.ve-side').scrollTop=0;
   });
   svg.onpointercancel=svg.onlostpointercapture=e=>{if(drag?.id===e.pointerId&&(e.type==='pointercancel'||e.target===svg))cancel()};
@@ -2268,7 +2431,7 @@ function mount(root,api){
     const action={X:e.shiftKey?'swap':'toggle-paint',D:'default-colors','/':'none',Y:'same-fill'}[key];
     if(action){e.preventDefault();command(action);return}
     if(tool==='Pen'&&draft.length&&['DELETE','BACKSPACE'].includes(key)){e.preventDefault();command('undo');return}
-    const name=tools.find(t=>t[1]===(e.shiftKey&&key==='E'?'Shift+E':key))?.[0];
+    const name=tools.find(t=>t[1]===(e.shiftKey&&['E','A'].includes(key)?'Shift+'+key:key))?.[0];
     if(name){e.preventDefault();select(keepsSelection(name)?selected:-1,name);pane('edit');return}
     if(blocked(layer()))return;
     const onPoint=direct()&&anchor!=null&&!blocked(layer());
@@ -2317,7 +2480,7 @@ function mount(root,api){
       if(embedded?.length)project.fonts=embedded;
       return project;
     },
-    suspend(){endSort(false);cancel();boards?.cancel()},
+    suspend(){anchorTap=null;endSort(false);cancel();boards?.cancel()},
     async load(project){
       const prepared=boards?.prepare(project),next=prepared?.doc||validateVector(project);
       const all=prepared?prepared.state.rows.flatMap(r=>(r.doc||next).layers):next.layers;
@@ -2327,7 +2490,7 @@ function mount(root,api){
       if(data.folders?.length||boards?.explicit())pane('layers');
     },
     group:folderPanel?.group,ungroup:folderPanel?.ungroup,createFolder:folderPanel?.createFolder,
-    apply,draw,selectedIndices,selectedLayers,selectIndices,command,paste,recolor,refreshView(){outline();boards?.handles()},
+    apply,draw,selectedIndices,selectedLayers,selectIndices,command,paste,recolor,camera,refreshView:size,
     destroy(){document.removeEventListener?.('keydown',pageKey);cancel();boards?.destroy();disposed=true;fonts?.destroy();observer.disconnect();ui.remove()}
   };
 }

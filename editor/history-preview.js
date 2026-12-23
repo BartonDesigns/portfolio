@@ -4,9 +4,9 @@
 import {readArtboards} from './artboards.js?v=studio-context-1';
 import {visibleArtwork} from './folders.js?v=studio-fonts-1';
 import {fontCSS,fontId} from './font-store.js?v=studio-fonts-1';
-import {serializeVector,validateVector} from './vector.js?v=studio-touch-1';
+import {vectorElement,serializeVector,validateVector} from './vector.js?v=studio-edges-1';
 import {deserializePhoto,compositePhoto,releasePhoto} from './photo.js?v=studio-touch-1';
-import {board} from './board.js?v=studio-touch-1';
+import {board} from './board.js?v=studio-edges-1';
 import {video} from './video.js?v=studio-touch-1';
 
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -16,13 +16,16 @@ const canvasURL=async canvas=>{
   return URL.createObjectURL(blob);
 };
 
-function svgURL(doc,fonts,size){
+function typefaces(layers,fonts){
   // Only the native SVG serializer and validated, data-only font rules
   // produce markup. No styles from this version enter document.fonts.
-  const ids=new Set(doc.layers.filter(l=>l.type==='text').map(l=>fontId(l.attrs)).filter(Boolean));
+  const ids=new Set(layers.filter(l=>l.type==='text').map(l=>fontId(l.attrs)).filter(Boolean));
   const parts=fonts.filter(f=>ids.has(f.id));
   if(new Set(parts.map(p=>p.id)).size!==ids.size)throw Error('A saved font is missing.');
-  const source=serializeVector(doc,fontCSS(parts),size);
+  return fontCSS(parts);
+}
+function svgURL(doc,fonts){
+  const source=serializeVector(doc,typefaces(doc.layers,fonts));
   return URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
 }
 
@@ -39,31 +42,33 @@ async function vectorPreview(data){
     return {url:svgURL(visible,fonts),detail:label+' · '+w+' × '+h+suffix};
   }
 
-  // Compositing each sheet separately preserves cropping and keeps local
-  // gradient IDs from colliding when an older version used Fit all.
+  // Nest vector artboards instead of baking Fit All into a fixed-size PNG.
+  // Use one font set and separate gradient IDs for each local layer stack.
   const sheets=rows.map(r=>({...r,doc:visibleArtwork(r.doc||doc)}));
   const left=Math.min(...rows.map(r=>r.x)),top=Math.min(...rows.map(r=>r.y));
   const width=Math.max(...sheets.map(r=>r.x+r.doc.view[2]))-left;
   const height=Math.max(...sheets.map(r=>r.y+r.doc.view[3]))-top;
-  const k=2048/Math.max(width,height);
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.ceil(width*k);canvas.height=Math.ceil(height*k);
-  try{
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#f3f4f7';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='white';
-    for(const sheet of sheets){
-      const {x,y,doc}=sheet,[,,w,h]=doc.view;
-      const size=[Math.ceil(w*k),Math.ceil(h*k)];
-      const img=new Image(),url=svgURL(doc,fonts,size);
-      try{
-        img.src=url;await img.decode();
-        ctx.fillRect((x-left)*k,(y-top)*k,w*k,h*k);
-        ctx.drawImage(img,(x-left)*k,(y-top)*k,w*k,h*k);
-      }finally{URL.revokeObjectURL(url)}
-    }
-    return {url:await canvasURL(canvas),detail:count(rows.length,'artboard')};
-  }finally{canvas.width=canvas.height=0}
+  const tag=(name,attrs={})=>{
+    const element=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(const [k,v] of Object.entries(attrs))element.setAttribute(k,v);
+    return element;
+  };
+  const svg=tag('svg',{viewBox:[left,top,width,height].join(' '),width,height});
+  const css=typefaces(sheets.flatMap(s=>s.doc.layers),fonts);
+  if(css){
+    const style=tag('style');style.textContent=css;svg.append(style);
+  }
+  svg.append(tag('rect',{x:left,y:top,width,height,fill:'#f3f4f7'}));
+  for(const [i,{x,y,doc}] of sheets.entries()){
+    const [,,w,h]=doc.view;
+    const surface=vectorElement(doc,null,null,'board-'+i+'-');
+    surface.setAttribute('x',x);surface.setAttribute('y',y);
+    surface.setAttribute('overflow','hidden');
+    svg.append(tag('rect',{x,y,width:w,height:h,fill:'white'}),surface);
+  }
+  const source=new XMLSerializer().serializeToString(svg);
+  const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
+  return {url,detail:count(rows.length,'artboard')};
 }
 
 async function photoPreview(data){

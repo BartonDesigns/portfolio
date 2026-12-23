@@ -49,7 +49,7 @@ function previewViewer(dialog,standalone){
     x=clamp(x,Math.max(0,(width-w)/2));
     y=clamp(y,Math.max(0,(height-h)/2));
     image.style.width=width+'px';image.style.height=height+'px';
-    image.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)';
+    image.style.left=(w-width)/2+x+'px';image.style.top=(h-height)/2+y+'px';
     output.value=Math.round(scale*100)+'%';
     minus.disabled=scale<=1;plus.disabled=scale>=limit;
     frame.classList.toggle('jh-zoomed',scale>1);

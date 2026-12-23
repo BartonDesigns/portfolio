@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-import {mountContext} from './context-menu.js?v=studio-context-1';
+import {mountContext} from './context-menu.js?v=studio-edges-1';
 import {photoAction} from './photo-keys.js?v=studio-fluid-1';
-import {mountPinch} from './board.js?v=studio-touch-1';
+import {mountPinch} from './board.js?v=studio-edges-1';
 
 const mac=/Mac|iPhone|iPad/.test(navigator.platform);
 const keys=s=>s.replaceAll('Mod',mac?'⌘':'Ctrl').replaceAll('Shift',mac?'⇧':'Shift')
@@ -67,31 +67,26 @@ function shortcuts(groups,mode){
 }
 
 // Keep the viewport entirely separate from the saved artboard and exports.
-// SVG screen matrices include the transform, so drawing stays in document coordinates.
+// Zoom about the cursor or the gesture midpoint in board-local CSS pixels.
 function vectorView(panel,editor,showTool){
   const board=panel.querySelector('.ve-board'),svg=board.querySelector('svg');
-  let scale=1,x=0,y=0,hand=false,lens=false,temporary=false,drag=null;
+  const camera=editor.camera;
+  let hand=false,lens=false,temporary=false,drag=null;
   function update(){
     board.toggleAttribute('data-hand',hand||temporary||!!drag);
     board.toggleAttribute('data-panning',!!drag);
     if(lens&&!temporary)board.dataset.zoomTool='in';else delete board.dataset.zoomTool;
     showTool(hand?'Hand':lens?'Zoom':'');
-    if(!board.clientWidth||!board.clientHeight)return;
-    const maxX=(board.clientWidth+svg.clientWidth*scale)/2-44;
-    const maxY=(board.clientHeight+svg.clientHeight*scale)/2-44;
-    x=clamp(x,-maxX,maxX);y=clamp(y,-maxY,maxY);
-    svg.style.transformOrigin='center';
-    svg.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
   }
   function zoom(factor,point,dx=0,dy=0){
+    const {scale,x,y,cx,cy}=camera;
     const next=factor?clamp(scale*factor,.125,32):1;
-    if(!factor)x=y=0;
-    else if(point){
-      const b=svg.getBoundingClientRect();
-      x+=(point.clientX-b.left-b.width/2)*(1-next/scale)+dx;
-      y+=(point.clientY-b.top-b.height/2)*(1-next/scale)+dy;
-    }else{x*=next/scale;y*=next/scale}
-    scale=next;update();editor.refreshView?.();
+    const bounds=board.getBoundingClientRect();
+    const px=point?point.clientX-bounds.left-cx:0,py=point?point.clientY-bounds.top-cy:0;
+    camera.x=factor?px+(x-px)*next/scale+dx:0;
+    camera.y=factor?py+(y-py)*next/scale+dy:0;
+    camera.scale=next;
+    update();editor.refreshView();
   }
   const resetPinch=mountPinch(board,()=>{
     drag=null;
@@ -101,8 +96,22 @@ function vectorView(panel,editor,showTool){
   panel.addEventListener('studio-fit',()=>{hand=lens=false;zoom(0)});
   board.addEventListener('wheel',e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
-    e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY,-200,200)*.003),e);
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?board.clientHeight:1);
+    e.preventDefault();if(!drag)zoom(Math.exp(-clamp(pixels,-200,200)*.003),e);
   },{passive:false});
+  // Safari can send trackpad pinches as GestureEvents instead of wheels.
+  // Touchscreen pinches are already handled by the pointer events above.
+  let lastGesture=1;
+  for(const type of ['gesturestart','gesturechange','gestureend']){
+    board.addEventListener(type,e=>{
+      e.preventDefault();
+      if(type==='gesturestart')lastGesture=1;
+      if(type==='gesturechange'&&e.scale>0){
+        if(!resetPinch.active()&&!drag)zoom(e.scale/lastGesture,Number.isFinite(e.clientX)?e:null);
+        lastGesture=e.scale;
+      }
+    },{passive:false});
+  }
   board.addEventListener('pointerdown',e=>{
     if(lens&&!temporary&&e.button===0){
       e.preventDefault();e.stopImmediatePropagation();
@@ -116,12 +125,12 @@ function vectorView(panel,editor,showTool){
     e.stopPropagation();e.preventDefault();
     if(drag)return;
     board.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX-x,y:e.clientY-y};update();
+    drag={id:e.pointerId,x:e.clientX-camera.x,y:e.clientY-camera.y};update();
   },true);
   board.addEventListener('pointermove',e=>{
     if(lens&&!temporary)board.dataset.zoomTool=e.altKey?'out':'in';
     if(drag?.id!==e.pointerId||drag.tap)return;
-    x=e.clientX-drag.x;y=e.clientY-drag.y;update();
+    camera.x=e.clientX-drag.x;camera.y=e.clientY-drag.y;editor.refreshView();
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(name,e=>{
     if(e.pointerId===drag?.id){
@@ -132,7 +141,7 @@ function vectorView(panel,editor,showTool){
   });
   panel.addEventListener('click',e=>{if((hand||lens)&&e.target.closest('[data-tool]')){hand=lens=false;update()}},true);
   return {
-    board,zoom,get scale(){return scale},get hand(){return hand},get lens(){return lens},
+    board,zoom,get scale(){return camera.scale},get hand(){return hand},get lens(){return lens},
     toggle(){lens=false;hand=!hand;update();svg.focus({preventScroll:true})},
     magnify(){hand=false;lens=!lens;update();svg.focus({preventScroll:true})},
     release(){resetPinch();if(hand||temporary||lens||drag){drag=null;hand=temporary=lens=false;update()}},
@@ -316,7 +325,7 @@ export function mountMenu({pin,previewCurrent,active,editor,run,report}){
         entry('Tracking…',pane('edit','letter-spacing'),'',!$('.ve-type').hidden)
       ];
       groups.Select=[
-        tool('Selection','Select','V'),tool('Direct selection','Nodes','A'),...($('[data-tool=Lasso]')?[tool('Lasso','Lasso','Q')]:[]),null,
+        tool('Selection','Select','V'),tool('Direct selection','Nodes','A'),tool('Add Anchor Point','AddAnchor','Shift A'),...($('[data-tool=Lasso]')?[tool('Lasso','Lasso','Q')]:[]),null,
         cmd('All','select-all','Mod A',!!art.length),cmd('Deselect','deselect','Mod Shift A'),
         cmd('Same fill color','same-fill','Y'),
         entry('All text objects',()=>ed.selectIndices(art.flatMap((n,i)=>n.localName==='text'?[i]:[])),'',

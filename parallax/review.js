@@ -79,13 +79,10 @@ function viewer(){
   const cells=Array.from({length:14},(_,i)=>i<12?
     [80+550*(i%3),146+255*Math.floor(i/3),540,248]:
     [80+(i-12)*820,1166,815,282]);
-  let current=-1,swipe=null;
-  const grid=()=>image?.naturalWidth===1800&&image.naturalHeight===1490;
+  let current=-1,swipe=null,source,view,incoming;
+  const grid=()=>view?.[2]===1800&&view[3]===1490;
   function crop(){
     if(!grid())current=-1;
-    const [left,top,width,height]=cells[current]||[0,0,image.naturalWidth,image.naturalHeight];
-    Object.assign(image.style,{width:image.naturalWidth*100/width+'%',height:image.naturalHeight*100/height+'%',
-      left:-left*100/width+'%',top:-top*100/height+'%'});
     root.toggleAttribute('data-detail',current!==-1);
     el('concepts').hidden=current===-1;
     el('count').textContent=current===-1?'':(current+1)+' / 14';
@@ -103,17 +100,45 @@ function viewer(){
   el('browse').onclick=()=>choose(0);
   function at(point){
     if(!grid()||current!==-1||scale!==1||root.hasAttribute('data-quiet'))return -1;
-    const px=(point.x/baseWidth+.5)*image.naturalWidth,py=(point.y/baseHeight+.5)*image.naturalHeight;
+    const px=(point.x/baseWidth+.5)*view[2],py=(point.y/baseHeight+.5)*view[3];
     return cells.findIndex(([a,b,w,h])=>px>=a&&px<=a+w&&py>=b&&py<=b+h);
   }
-  let image,scale=1,x=0,y=0,baseWidth=0,baseHeight=0,rendered=1;
+  let image,scale=1,x=0,y=0,baseWidth=0,baseHeight=0;
   const pointers=new Map();
   let tapStart,priorTap,tapTimer,doubleAt=-Infinity;
+  // Once the drawing exceeds two screens, keep a movable window of three
+  // half-screen strips. Most pan events only reposition the existing window.
+  function windowAxis(offset,length,available){
+    if(length<=available*2)return [0,1];
+    const strips=Math.floor(2*length/available);
+    const first=clamp(Math.floor(-offset*strips/length),0,strips-3);
+    return [first/strips,3/strips];
+  }
+  // A fragment change can take WebKit a frame to decode. Keep the previous
+  // image intact until the newest requested window is ready to replace it.
+  function drawWindow(src,rect){
+    if(src===image.src){
+      incoming=null;
+      Object.assign(sheet.style,rect);
+      return;
+    }
+    if(scale===1)Object.assign(sheet.style,rect);
+    if(incoming?.src===src)return;
+    const next=incoming=new Image();
+    next.draggable=false;
+    next.src=src;
+    next.decode().then(()=>{
+      if(incoming!==next)return;
+      next.alt=image.alt;
+      image.replaceWith(next);image=next;
+      paint();
+    },()=>{if(incoming===next)incoming=null});
+  }
   function paint(){
     if(!image)return;
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return;
-    const [,,width,height]=cells[current]||[0,0,image.naturalWidth,image.naturalHeight];
+    const [left,top,width,height]=cells[current]||[0,0,view[2],view[3]];
     const fit=Math.min(w/width,h/height);
     const nextWidth=width*fit,nextHeight=height*fit;
     // Preserve the point being inspected when the phone rotates.
@@ -123,13 +148,17 @@ function viewer(){
     baseWidth=nextWidth;baseHeight=nextHeight;
     const mx=Math.max(0,(baseWidth*scale-w)/2),my=Math.max(0,(baseHeight*scale-h)/2);
     x=clamp(x,-mx,mx);y=clamp(y,-my,my);
-    // Transform during the gesture, then redraw the SVG at its new size
-    // once the fingers lift to keep type and small details crisp.
-    if(!pointers.size||!sheet.style.width){
-      rendered=scale;
-      sheet.style.width=baseWidth*scale+'px';sheet.style.height=baseHeight*scale+'px';
-    }
-    sheet.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+(scale/rendered)+')';
+    // Ask the SVG renderer for just this region, keeping the artwork in
+    // image mode. Explicit CSS dimensions let the browser paint at device
+    // resolution throughout a pinch, without upscaling a composited layer.
+    const sw=baseWidth*scale,sh=baseHeight*scale;
+    const sx=(w-sw)/2+x,sy=(h-sh)/2+y;
+    const [u,du]=windowAxis(sx,sw,w),[v,dv]=windowAxis(sy,sh,h);
+    const region=[view[0]+left+u*width,view[1]+top+v*height,du*width,dv*height];
+    const src=current===-1&&du===1&&dv===1?source:source+'#svgView(viewBox('+region.join(',')+'))';
+    drawWindow(src,{
+      left:sx+sw*u+'px',top:sy+sh*v+'px',width:sw*du+'px',height:sh*dv+'px'
+    });
     stage.toggleAttribute('data-zoomed',scale>1);
     const browse=grid()&&scale===1&&current===-1;
     stage.toggleAttribute('data-browse',browse);
@@ -253,18 +282,24 @@ function viewer(){
   const observer=new ResizeObserver(paint);observer.observe(stage);
   function clear(){
     if(!image)return;
-    image.remove();URL.revokeObjectURL(image.src);image=null;
+    image.remove();URL.revokeObjectURL(source);image=incoming=null;
   }
   return {
     clear(){cancelTap();observer.disconnect();clear()},
-    async show(url,valid){
+    async show(url,valid,box){
       // Decrypt and decode fully before replacing the last good image.
       const next=new Image();next.alt='Parallax logo concepts';next.draggable=false;
       let shown=false;
       try{
-        next.src=url;await next.decode();
+        // A live edit to the same board should arrive at the current crop.
+        const sameView=image&&box?.length===4&&box.every((v,i)=>v===view[i]);
+        next.src=sameView?url+image.src.slice(source.length):url;
+        await next.decode();
         if(!valid()||!next.naturalWidth||!next.naturalHeight)throw Error();
-        clear();image=next;sheet.append(image);sheet.hidden=false;crop();el('message').hidden=true;
+        clear();image=next;source=url;
+        view=box?.length===4&&box.every(Number.isFinite)&&box[2]>0&&box[3]>0?
+          box:[0,0,image.naturalWidth,image.naturalHeight];
+        sheet.append(image);sheet.hidden=false;crop();el('message').hidden=true;
         paint();shown=true;
       }finally{if(!shown)URL.revokeObjectURL(url)}
     }
@@ -292,7 +327,7 @@ async function review(vault){
   // A returning reviewer should never see an old board flash on each visit.
   async function original(valid){
     if(hasImage||!valid())return;
-    const {previewProject}=await import('../editor/history-preview.js?v=studio-touch-1');
+    const {previewProject}=await import('../editor/history-preview.js?v=studio-edges-1');
     if(!valid())return;
     const {url}=await previewProject(vault.starter(),'vector');
     if(!url)return;
@@ -319,7 +354,8 @@ async function review(vault){
         const when=new Date(data.updatedAt);
         if(!valid()||typeof data.svg!=='string'||!Number.isFinite(data.updatedAt)||!Number.isFinite(+when))throw Error();
         const url=URL.createObjectURL(new Blob([data.svg],{type:'image/svg+xml'}));
-        await view.show(url,valid);
+        const box=/^<svg\b[^>]*\bviewBox="([^"]+)"/.exec(data.svg)?.[1].trim().split(/[\s,]+/).map(Number);
+        await view.show(url,valid,box);
         hasImage=true;revision=next;
         updated=when.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
         sync.title='Updated '+when.toLocaleString()+'. Check for updates';

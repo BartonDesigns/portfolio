@@ -136,7 +136,7 @@ function entries(config,context){
   if(context.grouped)destinations.unshift(item('Top level',()=>ed.folderAction('','move')),null);
   return [
     ...(context.text?[find('Edit text…'),find('Choose font…'),null]:[]),
-    ...(context.path&&context.count===1?[find('Direct selection'),null]:[]),
+    ...(context.path&&context.count===1?[find('Direct selection'),find('Add Anchor Point'),null]:[]),
     find('Cut'),find('Copy'),find('Paste'),pasteOptions,find('Duplicate'),find('Delete'),null,
     branch('Transform',[transform('move'),transform('scale'),transform('rotate'),null,
       find('Reflect horizontally'),item('Reflect vertically',()=>ed.numericTransform('reflect-y',0,0)),find('Free transform')]),

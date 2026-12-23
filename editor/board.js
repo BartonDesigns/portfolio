@@ -164,6 +164,7 @@ export function mountPinch(surface,begin,move){
     parent.addEventListener(type,handle,{capture:true,passive:false});
   }
   surface.addEventListener('click',e=>{if(skipClick&&(e.detail||e.pointerType==='touch'))stop(e)},true);
+  reset.active=()=>contacts.size>0;
   return reset;
 }
 function mount(root,api){

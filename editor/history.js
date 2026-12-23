@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-import {showHistory} from './history-panel.js?v=studio-touch-1';
-import {previewProject} from './history-preview.js?v=studio-touch-1';
+import {showHistory} from './history-panel.js?v=studio-edges-1';
+import {previewProject} from './history-preview.js?v=studio-edges-1';
 
 export async function projectHistory({store,current,sources,starter,restore,download,validate,convert}){
   const urls=new Set();

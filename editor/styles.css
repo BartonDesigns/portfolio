@@ -402,8 +402,11 @@ body[data-locked] > :not(#je-gate) {display:none!important}
 }
 
 .je-ve .ve-board.ve-multiple > svg { background:transparent; box-shadow:none }
-.je-ve .ve-board.ve-multiple [data-paper], .je-ve .ve-board.ve-multiple [data-board-target] {
-  filter:drop-shadow(0 3px 7px #14203f12);
+/* Keep neighboring artboards in SVG paint as well. A drop-shadow filter on
+   an entire nested SVG can force a low-resolution offscreen surface. */
+.je-ve .ve-board > svg {
+  shape-rendering:geometricPrecision;
+  text-rendering:geometricPrecision;
 }
 
 .je-ve .ve-board.ve-multiple > svg:focus-visible { outline:none }
