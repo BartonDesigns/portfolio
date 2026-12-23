@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Josh Studio</title>
+  <script>
+    const editor = new URL('./editor/', location.href);
+    editor.search = location.search;
+    editor.hash = location.hash;
+    location.replace(editor);
+  </script>
+</head>
+<body><a href="./editor/">Open Josh Studio</a></body>
+</html>

@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: MIT */
+.je-menu {
+  flex:none; z-index:1000; min-width:0; color:#f7f8fc; background:#182234;
+  font:500 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+.je-menu [role=menubar] {
+  display:flex; gap:1px; align-items:stretch; padding:2px 12px; overflow-x:auto;
+  scrollbar-width:none; overscroll-behavior-x:contain;
+}
+.je-menu [role=menubar]::-webkit-scrollbar { display:none }
+.je-menu button {
+  border:0; color:inherit; background:none; white-space:nowrap; border-radius:4px;
+  text-align:left; padding:0; min-height:28px; flex:none; font:inherit
+}
+.je-menu [role=menubar] button { padding:0 10px }
+.je-menu button:focus-visible { outline:2px solid #9cb7ff; outline-offset:-2px }
+.je-menu [role=menubar] button:hover { background:#ffffff1b }
+.je-menu [role=menubar] [aria-expanded=true] { background:#ffffff2e }
+.je-menu [role=menu] {
+  position:fixed; z-index:1; width:max-content; min-width:min(238px,calc(100vw - 12px));
+  max-width:calc(100vw - 12px); overflow:auto; overscroll-behavior:contain;
+  padding:5px; border-radius:8px; border:1px solid #cbd1de; background:white; color:#1f293b;
+  box-shadow:0 14px 32px #10182826,0 3px 8px #10182812;
+}
+.je-menu [role=menu] button {
+  display:flex; gap:12px; align-items:center; width:100%; padding:5px 12px 5px 25px;
+  min-height:30px; position:relative; font-weight:450; white-space:normal
+}
+.je-menu [role=menu] button[aria-checked=true]::before {
+  content:''; position:absolute; left:9px; top:calc(50% - 6px); width:5px; height:10px;
+  border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:rotate(42deg)
+}
+.je-menu [role=menu] button:disabled { opacity:.45; cursor:default }
+.je-menu [role=menu] button:focus-visible,
+.je-menu [role=menu] button:not(:disabled):hover { color:white; background:#3654cf; outline:none }
+.je-menu [role=separator] { height:1px; background:#e1e5ec; margin:5px 6px }
+.je-menu kbd,.je-menu-dialog kbd {
+  margin-left:auto; white-space:nowrap; color:inherit; opacity:.8;
+  font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif
+}
+.je-menu-dialog {
+  padding:0; border:1px solid var(--line); color:var(--ink); background:var(--je-paper);
+  border-radius:14px; width:min(560px,calc(100% - 24px)); max-height:calc(100dvh - 24px)
+}
+.je-menu-dialog::backdrop { background:#121c335c }
+.je-menu-dialog header {
+  position:sticky; top:0; background:white; padding:12px 18px; display:flex;
+  align-items:center; gap:10px; border-bottom:1px solid var(--line); z-index:1
+}
+.je-menu-dialog h2 { margin:0; font-size:17px; letter-spacing:-.3px }
+.je-menu-dialog header button { font-size:22px; width:38px; min-height:38px; background:none; border:0; margin-left:auto }
+.je-menu-dialog h3 { font-size:14px; margin:18px 20px 6px; color:var(--accent) }
+.je-menu-dialog p { color:var(--muted); margin:12px 20px; font-size:13px }
+.je-menu-dialog section { padding:0 0 16px }
+.je-menu-dialog section div { margin:0 20px; display:flex; align-items:center; padding:7px 0; border-bottom:1px solid #eceef3; gap:8px }
+.je-menu-dialog form { display:flex; gap:12px; margin:20px; flex-wrap:wrap; align-items:flex-end }
+.je-menu-dialog form label { flex:1; min-width:90px }
+.je-menu-dialog input { display:block; margin-top:4px; width:100%; padding:6px 9px; border:1px solid #aab3c2; border-radius:7px; font-size:16px; min-height:40px }
+.je-menu-dialog form button { color:white; background:var(--accent); border:0; padding:8px 16px; border-radius:7px; min-height:40px }
+.ve-board[data-hand] { touch-action:none }
+.ve-board[data-hand],.ve-board[data-hand] * { cursor:grab!important }
+.ve-board[data-panning],.ve-board[data-panning] * { cursor:grabbing!important }
+@media(max-width:740px), (pointer:coarse){
+  .je-menu [role=menubar] { padding:1px 5px; gap:0 }
+  .je-menu [role=menubar] button { min-height:38px; padding-inline:10px }
+  .je-menu [role=menu] button { min-height:42px; font-size:14px }
+}
+@media(max-height:500px){
+  .je-menu [role=menubar] button { min-height:30px }
+}
+
+/* The menu and shortcut reference remain available in focus mode. */
+.je-focus :is(.je-bar,.je-footer,.je-ve .ve-side,.je-ve .ve-bar,.jp .jp-bar,.jp .jp-foot,.jp aside){display:none!important}
+.je-focus :is(.je-ve .ve-main,.jp){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.je-focus .je-ve { min-height:0 }
+.ve-board[data-zoom-tool],.ve-board[data-zoom-tool] * { cursor:zoom-in!important;touch-action:none }
+.ve-board[data-zoom-tool=out],.ve-board[data-zoom-tool=out] * { cursor:zoom-out!important }
+.je-menu {display:flex; align-items:center}
+.je-menu [role=menubar] {flex:1; min-width:0}
+.je-menu .je-mode-exit {border-radius:5px; font-size:12px; padding:3px 10px; margin-inline-end:6px; color:white; background:#394863; min-height:24px}
+.je-menu .je-mode-exit:hover {background:#53637f}
+@media (max-width:740px) {
+  .je-menu .je-mode-exit {min-height:32px}
+  .je-menu [role=menubar] {background:linear-gradient(90deg,#182234,transparent) local,linear-gradient(270deg,#182234,transparent) right local,linear-gradient(90deg,#0f1425,transparent),linear-gradient(270deg,#0f1425,transparent) right;background-size:14px 100%,14px 100%,7px 100%,7px 100%;background-repeat:no-repeat}
+}

@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: MIT */
+.je-palettes { min-width:0; width:100%; display:grid; gap:6px }
+.jp .je-palettes { margin:5px 0 11px }
+.je-palettes .pal-tools { display:grid; grid-template-columns:minmax(0,1fr) 34px 34px; gap:4px }
+.je-palettes .pal-tools button { display:flex; align-items:center; justify-content:center; padding:0; font-size:13px }
+.je-palettes .pal-tools .pal-open { justify-content:flex-start; padding:0 9px; gap:8px; font-weight:550 }
+.je-palettes .pal-open span { overflow:hidden; text-overflow:ellipsis }
+.je-palettes .pal-open svg { width:16px; height:16px; flex:none; fill:currentColor; stroke:none }
+.je-palettes .pal-tools [data-step]::after {
+  content:""; width:8px; height:8px; border:solid currentColor; border-width:1.5px 1.5px 0 0;
+  transform:translateX(-2px) rotate(45deg)
+}
+.je-palettes .pal-tools [data-step="-1"]::after { transform:translateX(2px) rotate(-135deg) }
+.je-palettes .pal-strip { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:3px }
+.je-palettes .pal-strip button {
+  position:relative; width:100%; min-width:0; padding:0; min-height:32px; border:1px solid #19223920; border-radius:6px
+}
+.je-palettes .pal-strip button[aria-pressed=true]::before {
+  content:""; display:block; width:11px; height:11px; margin:auto; border-radius:50%; border:2px solid #fff;
+  background:#131722; box-shadow:0 0 0 1px #12162870
+}
+.je-palettes .pal-strip button:is(:hover,:focus-visible) { outline:2px solid var(--accent); outline-offset:1px }
+.je-palettes .pal-gallery {
+  color:inherit; background:var(--je-paper); width:min(620px,calc(100vw - 24px)); max-height:calc(100dvh - 28px);
+  border:1px solid var(--line); border-radius:16px; padding:14px; box-shadow:0 18px 60px #16213b38
+}
+.je-palettes .pal-gallery::backdrop { background:#151e3566 }
+.je-palettes .pal-gallery[open] { display:flex; flex-direction:column; overflow:hidden }
+.je-palettes .pal-gallery header { display:flex; gap:8px; align-items:center; margin:0 4px 6px; color:var(--muted) }
+.je-palettes .pal-gallery h2 { color:var(--ink); font-size:18px; letter-spacing:-.4px; margin:0 }
+.je-palettes .pal-gallery header button { margin-left:auto; font-size:23px; width:38px; height:38px; padding:0; border:0 }
+.je-palettes .pal-groups {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content; gap:5px; overflow-y:auto;
+  overscroll-behavior:contain; min-height:0; padding:5px; scroll-padding:5px
+}
+.je-palettes .pal-groups h3 {
+  grid-column:1/-1; margin:10px 6px 0; color:var(--muted); font-size:12px; font-weight:600
+}
+.je-palettes .pal-groups h3:first-child { margin-top:0 }
+.je-palettes .pal-groups button {
+  min-width:0; min-height:66px; font-size:13px; font-weight:500; text-align:left; border-color:transparent;
+  padding:6px; overflow:hidden; text-overflow:ellipsis
+}
+.je-palettes .pal-groups button[aria-current=true] { border-color:var(--accent); color:var(--accent); background:#edf1ff }
+.je-palettes .pal-groups button span {
+  display:flex; height:32px; overflow:hidden; border-radius:5px; margin-bottom:4px; outline:1px solid #151e351c; outline-offset:-1px
+}
+.je-palettes .pal-groups button i { flex:1 }
+@media(max-width:550px) {
+  .je-palettes .pal-groups { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .je-palettes .pal-gallery { padding:9px }
+}
+@media(pointer:coarse) {
+  .je-palettes .pal-tools { grid-template-columns:minmax(0,1fr) 42px 42px }
+  .je-palettes .pal-tools button, .je-palettes .pal-strip button, .je-palettes .pal-gallery header button { min-height:42px }
+}

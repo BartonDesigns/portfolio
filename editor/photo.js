@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {linePanel,lineStyles,bindFeel,shapeLine} from './line.js?v=studio-fluid-1';
+import {defaultRamp,validateRamp,canvasRamp} from './ramps.js?v=studio-fonts-1';
 const controls = {
   exposure: ['Exposure', 3, .05], contrast: ['Contrast', 100],
   highlights: ['Highlights', 100], shadows: ['Shadows', 100],
@@ -454,6 +455,25 @@ function finishPen(points,size,taper){
 // Folders are pass-through ranges in the existing bottom-to-top stack. They
 // never allocate canvases or flatten assets. Child visibility stays independent.
 const shown=l=>l.visible&&l.group?.visible!==false;
+// Native group numbers identify adjacent members and can be reused. Board
+// references instead follow individual layers and folders across revisions.
+function photoBoardId(){
+  return 'p-'+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
+}
+function identifyPhoto(doc){
+  const folders=new Map();
+  const layers=doc.layers.map(layer=>{
+    const group=layer.group;
+    if(layer.boardId&&(!group||group.boardId))return layer;
+    const next={...layer,boardId:layer.boardId??photoBoardId()};
+    if(group&&!group.boardId){
+      if(!folders.has(group.id))folders.set(group.id,photoBoardId());
+      next.group={...group,boardId:folders.get(group.id)};
+    }
+    return next;
+  });
+  return {...doc,layers};
+}
 function groupRange(layers,index){
   const id=layers[index].group?.id;
   let lo=index,hi=index;
@@ -463,18 +483,52 @@ function groupRange(layers,index){
   }
   return [lo,hi];
 }
+function photoBoardSource(doc,id){
+  const {layers}=doc;
+  const index=typeof id==='string'?layers.findIndex(l=>l.boardId===id||l.group?.boardId===id):-1;
+  if(index<0)throw Error('This Photo layer or group no longer exists.');
+  const group=layers[index].group?.boardId===id;
+  const [lo,hi]=group?groupRange(layers,index):[index,index];
+  return {lo,hi,group};
+}
+function photoBoardLayers(doc,id){
+  const {lo,hi,group}=photoBoardSource(doc,id),{layers}=doc;
+  // Show a hidden source without changing visibility on the actual canvas.
+  // Keep intentionally hidden siblings out of a visible folder's composite.
+  const members=layers.slice(lo,hi+1);
+  const reveal=!group||!members.some(l=>l.visible);
+  const preview=l=>({...l,visible:true,...(l.group?{group:{...l.group,visible:true}}:{})});
+  const result=members.map(l=>reveal||l.visible?preview(l):l);
+  if(!group&&layers[lo].clip){
+    // A clipped layer's appearance depends on its base's coverage.
+    let base=lo;
+    while(base>0&&layers[base].clip)base--;
+    result.unshift(preview(layers[base]));
+  }else if(result.some(l=>l.visible&&!l.asset)&&!result.some(l=>l.visible&&l.asset&&!l.asset.blank)){
+    // A standalone adjustment has no pixels. Render it over its backdrop.
+    result.unshift(...layers.slice(0,lo));
+  }
+  return result;
+}
 function validateGroups(layers){
-  const ids=new Set();
+  const ids=new Set(),sources=new Set();
+  function source(id){
+    if(id===undefined)return;
+    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(id)||sources.has(id))throw Error('Invalid or duplicate Photo source ID.');
+    sources.add(id);
+  }
   let prev;
-  for(const {group:g} of layers){
+  for(const {group:g,boardId} of layers){
+    source(boardId);
     if(g!==undefined){
-      if(!only(g,['id','label','visible','collapsed'])||!Number.isInteger(g.id)||!within(g.id,1,maxLayers)||
+      if(!only(g,['id','label','visible','collapsed','boardId'])||!Number.isInteger(g.id)||!within(g.id,1,maxLayers)||
         typeof g.label!=='string'||!g.label.trim()||g.label.length>80||typeof g.visible!=='boolean'||
         typeof g.collapsed!=='boolean')throw Error('Invalid layer group.');
       if(g.id!==prev?.id){
         if(ids.has(g.id))throw Error('Group members must be adjacent.');
+        source(g.boardId);
         ids.add(g.id);
-      }else if(g.label!==prev.label||g.visible!==prev.visible||g.collapsed!==prev.collapsed)throw Error('Inconsistent layer group.');
+      }else if(g.label!==prev.label||g.visible!==prev.visible||g.collapsed!==prev.collapsed||g.boardId!==prev.boardId)throw Error('Inconsistent layer group.');
     }
     prev=g;
   }
@@ -785,6 +839,7 @@ function checkLayer(o,asset,W,H){
     !within(o.strength,0,100)||!asset&&(o.blend!=='source-over'||o.angle!==0||o.scale!==100||o.x!==0||o.y!==0))throw Error('Invalid photo layer.');
   const out=instance(asset,o.label);
   for(const key of Object.keys(out))if(key!=='asset')out[key]=o[key];
+  if(o.boardId!==undefined)out.boardId=o.boardId;
   if(o.mask!==undefined)out.mask=maskSpec(o.mask,W,H);
   for(const prop of ['clip','alphaLock'])if(o[prop]!==undefined){
     if(typeof o[prop]!=='boolean'||prop==='alphaLock'&&o[prop]&&!asset?.strokes)throw Error('Invalid layer flag.');
@@ -810,7 +865,7 @@ function checkStack(layers){
     }
   }
   for(const a of new Set(layers.map(l=>l.asset)))if(a){
-    if(!a.blank)pixels+=a.image.width*a.image.height;
+    if(!a.blank&&!a.ramp)pixels+=a.image.width*a.image.height;
     if(a.budget){work+=a.budget.work;points+=a.budget.points}
     bytes+=(a.original?.length||0)+(a.underpaint?.url.length||0);
   }
@@ -854,6 +909,15 @@ function processLayer(c,l,width,height,mask=null,offset=0,rows=height){
     c.putImageData(pixels,0,row);
   }
 }
+// A fill stores only the ramp. Draw in document coordinates at the target
+// resolution, including the translated strips used for masks and filters.
+function gradientSource(ramp,width,height){
+  return {image:{width,height},ramp:validateRamp(ramp)};
+}
+function fillGradient(c,width,height,ramp){
+  c.fillStyle=canvasRamp(c,width,height,ramp);
+  c.fillRect(0,0,width,height);
+}
 function transform(c,W,H,s,width,height,l){
   const [x,y,w,h]=s.crop;
   c.translate(width/2,height/2);
@@ -861,6 +925,12 @@ function transform(c,W,H,s,width,height,l){
   c.scale((s.flip?-1:1)*(s.turn%2?height:width)/w,(s.turn%2?width:height)/h);
   c.translate(W/2+l.x-x-w/2,H/2+l.y-y-h/2);
   c.rotate(l.angle*Math.PI/180);
+  if(l.asset.ramp){
+    c.scale(l.scale/100,l.scale/100);
+    c.translate(-W/2,-H/2);
+    fillGradient(c,W,H,l.asset.ramp);
+    return;
+  }
   const img=surface(l.asset), fit=Math.min(W/img.width,H/img.height)*l.scale/100;
   c.scale(fit,fit);
   c.imageSmoothingQuality='high';
@@ -987,14 +1057,19 @@ function serialize(doc){
   const first=layers.find(l=>l.asset===base),state={...s,crop:s.crop.slice()};
   for(const key of toneKeys)state[key]=first[key];
   return {version:1,name,original:base.blank?{...base.original}:base.original,state,layers:stack,index,
-    sources:assets.slice(1).map(a=>a.strokes?{kind:'paint-v1',...(a.hidden?{hidden:a.hidden.slice()}:{}),...(a.underpaint?{png:a.underpaint.url}:{}),strokes:copyStrokes(a)}:a.original)};
+    sources:assets.slice(1).map(a=>{
+      if(a.ramp)return {kind:'gradient-v1',ramp:validateRamp(a.ramp)};
+      return a.strokes?{kind:'paint-v1',...(a.hidden?{hidden:a.hidden.slice()}:{}),...(a.underpaint?{png:a.underpaint.url}:{}),strokes:copyStrokes(a)}:a.original;
+    })};
 }
 async function deserialize(data,current){
   if(data?.version!==1||typeof data.name!=='string'||!data.state)throw Error('Invalid photo project.');
   const raw=data.layers,urls=data.sources;
   if(raw!==undefined){
     if(!Array.isArray(raw)||raw.length<1||raw.length>maxLayers||!Array.isArray(urls)||urls.length>=raw.length||
-      !urls.every(url=>typeof url==='string'||only(url,['kind','strokes','hidden','png'])&&url.kind==='paint-v1'&&Array.isArray(url.strokes)&&(url.png===undefined||typeof url.png==='string'))||!Number.isInteger(data.index)||!within(data.index,0,raw.length-1)||
+      !urls.every(url=>typeof url==='string'||only(url,['kind','ramp'])&&url.kind==='gradient-v1'||
+        only(url,['kind','strokes','hidden','png'])&&url.kind==='paint-v1'&&Array.isArray(url.strokes)&&(url.png===undefined||typeof url.png==='string'))||
+      !Number.isInteger(data.index)||!within(data.index,0,raw.length-1)||
       !raw.every(o=>isObject(o)&&(o.source===null||Number.isInteger(o.source)&&within(o.source,0,urls.length)))||
       Array.from({length:urls.length+1},(_,i)=>i).some(i=>!raw.some(o=>o.source===i))||
       urls.reduce((n,u)=>n+(typeof u==='string'?u.length:(u.png?.length||0)),data.original?.length||0)>maxLength)throw Error('Invalid photo layer stack.');
@@ -1007,6 +1082,9 @@ async function deserialize(data,current){
   const assets=[base];
   let pixels=base.blank?0:W*H;
   for(const original of urls){
+    if(original.kind==='gradient-v1'){
+      assets.push(gradientSource(original.ramp,W,H));continue;
+    }
     if(typeof original!=='string'){
       if((pixels+=W*H)>maxPixels)throw Error('Paint stack exceeds 36 MP.');
       let asset=withHidden(paintSource(original.strokes,W,H),original.hidden);
@@ -1145,7 +1223,8 @@ const photoCss = `
 .jp .jp-tabs{position:sticky;z-index:2;top:0;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:10px 0;background:var(--paper);border-bottom:1px solid var(--line);margin-bottom:12px}
 .jp .jp-tabs button{border:0;flex:auto}
 .jp .jp-tabs button[aria-pressed=true]{font-weight:650}
-.jp .jp-controls{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:5px;margin-bottom:12px;min-width:0}
+.jp .jp-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px;min-width:0}
+.jp .jp-ramp{min-width:0;margin:4px 0 14px;scroll-margin-top:64px}
 .jp .jp-rows{max-height:clamp(125px,27dvh,315px);overflow-y:auto;margin:4px 0 8px;scrollbar-width:thin}
 .jp .jp-row{display:flex;align-items:center;gap:2px;padding:3px;border-radius:7px;border:1px solid transparent}
 .jp .jp-row[data-selected]{background:color-mix(in srgb,var(--blue) 9%,var(--paper));border-color:color-mix(in srgb,var(--blue) 30%,var(--paper))}
@@ -1272,6 +1351,7 @@ const brushPage=`<div class="jp-page jp-brush-page" hidden>
   ${linePanel}
   <div class="jp-well"><small>Hollow forge &nbsp; / &nbsp; <span class="jp-brush-readout"></span></small><canvas width="512" height="104" aria-label="Live brush sample"></canvas></div>
   <div class="jp-swatch">${Object.entries({'Coal':'#191922','Lichen':'#82895a','Verdigris':'#4c7873','Rust':'#a4492e','Ember':'#ff8b39','Bronze':'#d9ad73','Bone':'#f2e9d8','Snow':'#ffffff'}).map(([k,v])=>'<button title="'+k+'" aria-label="'+k+'" data-pigment="'+v+'" style="background:'+v+'"></button>').join('')}</div>
+  <div class="jp-palettes"></div>
   <div class="jp-line jp-brush-mode">Brush blend<select aria-label="Brush blend mode" class="jp-mode">${brushModes.map(m=>'<option value="'+m+'">'+m[0].toUpperCase()+m.slice(1).replaceAll('-',' ')+'</option>').join('')}</select></div>
   <div class="jp-grid jp-tip-grid">
     ${brushSlider('size','Diameter',1,512,64)}${brushSlider('opacity','Brush opacity',0,100,100)}
@@ -1305,7 +1385,7 @@ const template='<style>'+css+photoCss+brushCss+lineStyles+'</style><div class="j
   '<div class="jp-crop-fields">'+['Left','Top','Width','Height'].map((s,i)=>'<label>'+s+'<input type="number" data-c="'+i+'"></label>').join('')+'</div>'+
   '<button data-b="cancel">Cancel</button> <button data-b="commit" class="jp-primary">Apply crop</button></div>'+
   '<div class="jp-adjust"><div class="jp-tabs">'+['Layers','Adjust','Export','Brushes'].map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')+'</div>'+
-  '<div class="jp-page"><div class="jp-layer-list"><div class="jp-controls"><button data-b="addPaint">+ Paint</button><button data-b="layer">+ Image</button><input class="jp-layerpick" hidden type="file" accept="'+types+'"><button data-b="adjust">+ Adjustment</button></div>'+
+  '<div class="jp-page"><div class="jp-layer-list"><div class="jp-controls"><button data-b="addPaint">+ Paint</button><button data-b="layer">+ Image</button><input class="jp-layerpick" hidden type="file" accept="'+types+'"><button data-b="gradient" title="Add an editable gradient fill">+ Gradient</button><button data-b="adjust">+ Adjustment</button></div>'+
   '<div class="jp-rows" aria-label="Layers, top first"></div><div class="jp-stacks">'+action('up','Move layer up')+action('down','Move layer down')+'<button data-b="duplicate">Duplicate</button>'+action('delete','Delete layer')+'</div>'+
   `<div class="jp-actions">
     <button data-b="mask" title="Add a white mask, or hold Alt to start with black">Add mask</button>
@@ -1324,6 +1404,7 @@ const template='<style>'+css+photoCss+brushCss+lineStyles+'</style><div class="j
 <div class="jp-line jp-folders"><select class="jp-range" aria-label="Group selected layer through another adjacent layer" title="Select a range of adjacent layers"></select><button data-b="group" title="Group selected range (Ctrl/⌘ G)">Group</button><button data-b="ungroup" title="Dissolve this folder (Shift Ctrl/⌘ G)">Ungroup</button></div>
 </div>`+
   '<section class="jp-layer-settings"><input class="jp-rename" aria-label="Layer name" maxlength="240" type="text">'+
+  '<div class="jp-ramp" hidden></div>'+
   '<div class="jp-line">Blend<select class="jp-blend" aria-label="Blend mode">'+mixes.map((m,i)=>'<option value="'+m+'">'+(i?m[0].toUpperCase()+m.slice(1).replace("-"," "):'Normal')+'</option>').join('')+'</select></div>'+
   adjust('opacity','Opacity',0,100)+'<div class="jp-geom"><div class="jp-grid">'+['x','y','scale','angle'].map((k,i)=>'<label>'+['X','Y','Size %','Angle °'][i]+'<input type="number" data-pos="'+k+'"></label>').join('')+'</div><small class="jp-sublabel">Move drags the selected layer. Auto-select picks the top visible layer under your pointer.</small><button data-b="center">Reset position & size</button></div>'+
   `<div class="jp-pixel-tools">
@@ -1346,7 +1427,7 @@ const template='<style>'+css+photoCss+brushCss+lineStyles+'</style><div class="j
 // since its last bake. The PNG never includes visibility, blend or opacity
 // unless multiple layers are deliberately merged. Undo shares the snapshot.
 function rasterHistorySource(asset){
-  return asset?.underpaint ?? (asset&&!asset.strokes&&!asset.blank?asset:null);
+  return asset?.underpaint ?? (asset&&!asset.strokes&&!asset.blank&&!asset.ramp?asset:null);
 }
 async function restoreRaster(asset,url,W,H){
   const prefix='data:image/png;base64,';
@@ -1370,7 +1451,8 @@ function pixelAsset(doc,layers,raw=false){
       const ctx=c.getContext('2d',{willReadFrequently:true});
       if(!ctx)throw Error('Canvas unavailable. Try a smaller image.');
       const source=layers[0].asset;
-      if(!source.blank&&source.image.width===W&&source.image.height===H){
+      if(source.ramp)fillGradient(ctx,W,H,source.ramp);
+      else if(!source.blank&&source.image.width===W&&source.image.height===H){
         // Avoid re-filtering translucent edges while checkpointing.
         ctx.imageSmoothingEnabled=false;
         ctx.drawImage(surface(source),0,0);
@@ -1436,6 +1518,7 @@ function mergeDown(doc){
   if(!canMergeDown(doc))throw Error('Choose two visible layers in the same folder with compatible blending, or merge visible instead.');
   const i=doc.index,bottom=doc.layers[i-1];
   const layer=instance(null,bottom.asset.blank?doc.layers[i].label:bottom.label);
+  layer.boardId=bottom.asset.blank?doc.layers[i].boardId:bottom.boardId;
   if(bottom.group)layer.group={...bottom.group};
   return replaceWithPixels(doc,i-1,2,layer,()=>pixelAsset(doc,[bottom,doc.layers[i]]));
 }
@@ -1457,7 +1540,8 @@ function mount(root,api){
   const view=q('.jp-view'),frame=q('.jp-frame'),canvas=q('canvas'),box=q('.jp-box'),aside=q('aside'),rows=q('.jp-rows');
   const pick=q('[type=file]'),fmt=q('.jp-format'),quality=q('.jp-quality input'),size=q('.jp-size');
   const blend=q('.jp-blend'),filter=q('.jp-filter'),rename=q('.jp-rename'),add=q('.jp-layerpick');
-  let doc=fresh({image:sample(),original:null},'Sierra · Sample');
+  let doc=identifyPhoto(fresh({image:sample(),original:null},'Sierra · Sample'));
+  let selectedFolder=null;
   let undo=[],redo=[],drag=null,crop=null,before=false,last=null,raf=0,serial=0,dead=false;
   let zoom=1,panX=0,panY=0,pan=false,autoSelect=false,page=0,previousWidth=0,reordering=-1;
   const dim=()=>doc.s.turn%2?[doc.s.crop[3],doc.s.crop[2]]:doc.s.crop.slice(2);
@@ -1498,6 +1582,27 @@ function mount(root,api){
     showTip();api.status('Sampled '+color+' from the visible canvas.');
   }
   let maskMode=false,showMask=false,whiteMask=false;
+  const rampHost=q('.jp-ramp'),paletteHost=q('.jp-palettes');
+  let rampPreview=null,displayedRamp=null,displayedPigment='';
+  const rampPanel=api.mountRamp?.(rampHost,{
+    preview(value){
+      if(dead||crop||drag||pen||!active().asset?.ramp)return;
+      rampPreview=value?withLayer(doc,{asset:gradientSource(value,W(),H())}):null;
+      before=false;btn('compare').setAttribute('aria-pressed','false');draw();
+    },
+    change(value){
+      if(dead||crop||drag||pen||!active().asset?.ramp)return;
+      rampPreview=null;
+      try{apply({gradient:value})}
+      catch(e){displayedRamp=null;sync();api.status(e.message)}
+    }
+  });
+  const pigmentPanel=api.mountPalettes?.(paletteHost,{choose(color){
+    if(dead||isMask())return;
+    pigment.value=color;
+    if(preset.value==='erase'){preset.value=lastTip;changeTip()}
+    showTip();
+  }});
   const density=q('.jp-density'),feather=q('.jp-feather'),mode=q('.jp-mode');
   const isMask=()=>!!(maskMode&&active().mask?.enabled);
   const canMask=l=>!l.asset?.blank&&shown(l)&&l.opacity>0;
@@ -1531,7 +1636,8 @@ function mount(root,api){
     btn('maskWhite').setAttribute('aria-pressed',String(whiteMask));
     btn('maskBlack').setAttribute('aria-pressed',String(!whiteMask));
     if(sampling&&(masking||!brushOn()))setSampling(false);
-    btn('sample').hidden=q('.jp-swatch').hidden=pigment.hidden=masking;
+    btn('sample').hidden=pigment.hidden=paletteHost.hidden=masking;
+    q('.jp-swatch').hidden=masking||!!pigmentPanel;
     q('.jp-brush-mode').hidden=masking||erase;
     slider('mix').disabled=erase||masking;
     q('.jp-blend-hint').textContent=masking?'Black hides and white reveals. Press X to switch. Erase restores the starting mask.':erase?'Erase pixels from this layer only.':'Flow builds as you pass over paint. Opacity limits one gesture. Wet mix picks up color from this layer.';
@@ -1541,6 +1647,11 @@ function mount(root,api){
     const l=active(),m=l.mask;
     let next;
     switch(task){
+      case 'gradient':{
+        const n=doc.layers.filter(row=>row.asset?.ramp).length+1;
+        next=addLayer(doc,instance(gradientSource(defaultRamp(),W(),H()),'Gradient '+n));
+        break;
+      }
       case 'rasterize':next=rasterizeLayer(doc);break;
       case 'mergeDown':next=mergeDown(doc);break;
       case 'stamp':next=stampVisible(doc);break;
@@ -1677,6 +1788,7 @@ function mount(root,api){
     rasterStroke(ctx,c.width,c.height,{...tip,size,seed:71,points:sample});
   }
   function showTip(){
+    if(displayedPigment!==pigment.value) pigmentPanel?.set(displayedPigment=pigment.value);
     slider('hardness').disabled=!edgeOverride.checked&&preset.value!=='round';
     for(const i of all('[data-brush]'))i.previousElementSibling.textContent=i.value+(i.dataset.brush==='size'?' px':'%');
     q('.jp-brush-readout').textContent=value('size')+' px';
@@ -1896,9 +2008,9 @@ function mount(root,api){
       if(dead||pen||!view.clientWidth||!view.clientHeight)return;
       const [w,h]=crop?[W(),H()]:dim();
       const k=position();
-      const f=Math.min(1,k*(window.devicePixelRatio||1),(drag||last?1152:2048)/Math.max(w,h));
+      const f=Math.min(1,k*(window.devicePixelRatio||1),(drag||last||rampPreview?1152:2048)/Math.max(w,h));
       try{
-        const renderDoc=crop?{...doc,s:initial(w,h)}:doc;
+        const renderDoc=crop?{...doc,s:initial(w,h)}:rampPreview||doc;
         previewDoc(renderDoc,Math.max(1,Math.round(w*f)),Math.max(1,Math.round(h*f)));
         if(crop)showBox();
       }catch(err){api.status(err.message)}
@@ -2011,8 +2123,12 @@ function mount(root,api){
       
       if(l.asset){
         const thumb=document.createElement('canvas');thumb.width=76;thumb.height=58;
-        const im=surface(l.asset),k=Math.min(76/im.width,58/im.height),w=im.width*k,h=im.height*k;
-        if(!l.asset.blank)thumb.getContext('2d').drawImage(im,(76-w)/2,(58-h)/2,w,h);select.append(thumb);
+        const im=l.asset.image,k=Math.min(76/im.width,58/im.height),w=im.width*k,h=im.height*k;
+        const t=thumb.getContext('2d');
+        if(l.asset.ramp){
+          t.translate((76-w)/2,(58-h)/2);fillGradient(t,w,h,l.asset.ramp);
+        }else if(!l.asset.blank)t.drawImage(surface(l.asset),(76-w)/2,(58-h)/2,w,h);
+        select.append(thumb);
       }else{
         const ic=document.createElement('i');ic.innerHTML=icon('adjust');select.append(ic);
       }
@@ -2041,6 +2157,11 @@ function mount(root,api){
   }
   function sync(){
     const [w,h]=dim(),l=active();
+    rampPreview=null;
+    const ramp=l.asset?.ramp;
+    rampHost.hidden=!ramp;
+    if(ramp&&ramp!==displayedRamp)rampPanel?.set(ramp);
+    displayedRamp=ramp;
     btn('undo').disabled=!undo.length||!!crop;btn('redo').disabled=!redo.length||!!crop;
     btn('compare').setAttribute('aria-pressed',String(before));
     for(const k of ['turn','flip','compare','crop','pan','move','autoSelect','tools','exportTab','zoom'])btn(k).disabled=!!crop;
@@ -2070,7 +2191,7 @@ function mount(root,api){
     btn('up').disabled=doc.index===doc.layers.length-1;btn('down').disabled=doc.index===0;
     btn('delete').disabled=l.asset===doc.base&&doc.layers.filter(o=>o.asset===doc.base).length===1;
     btn('delete').title=btn('delete').disabled?'Original retained for Before. Hide it instead.':'Delete layer';
-    for(const id of ['duplicate','adjust','layer','addPaint','newPaint'])btn(id).disabled=doc.layers.length>=maxLayers;
+    for(const id of ['duplicate','adjust','layer','addPaint','newPaint','gradient'])btn(id).disabled=doc.layers.length>=maxLayers;
     syncTargets();brushState();syncFolders();layerList();
     if(w!==previousWidth){size.value=w;previousWidth=w}updateSize();draw();
   }
@@ -2091,7 +2212,8 @@ function mount(root,api){
     redo=[];
   }
   function commit(next,prev=doc){
-    next=repairClips(next);checkStack(next.layers);
+    next=identifyPhoto(repairClips(next));checkStack(next.layers);
+    selectedFolder=null;
     if(next.index!==doc.index||next.layers.length!==doc.layers.length||doc.base!==next.base)maskMode=showMask=false;
     if(pen)stopInk();releasePaint(prev,next);remember(prev);doc=next;before=false;drag=last=crop=null;sync();showActive();
   }
@@ -2106,13 +2228,18 @@ function mount(root,api){
     const layer={},global={};
     for(const [k,v] of Object.entries(args)){
       if(['crop','turn','flip'].includes(k))global[k]=v;
+      else if(k==='gradient'){
+        if(!doc.layers[index].asset?.ramp)throw Error('Select a gradient fill layer first.');
+        layer.asset=gradientSource(v,W(),H());
+      }
       else if([...toneKeys,'opacity','blend','visible','angle','scale','x','y','strength','filter'].includes(k))layer[k]=v;
       else throw Error('Unknown photo adjustment.');
     }
+    if('index' in patch)selectedFolder=null;
     if(index!==doc.index)maskMode=showMask=false;
     if(!Object.keys(args).length){doc={...doc,index};before=false;sync();showActive();return}
     const l=doc.layers[index];
-    const next=withLayer(doc,checkLayer({...l,...layer},l.asset,W(),H()),index);
+    const next=withLayer(doc,checkLayer({...l,...layer},layer.asset||l.asset,W(),H()),index);
     next.s=validate({...doc.s,...global},W(),H());
     if('crop' in global||'turn' in global)resetView();
     commit(next);
@@ -2126,13 +2253,19 @@ function mount(root,api){
   }
   btn('up').onclick=()=>reorder(doc.index,doc.index+1);
   btn('down').onclick=()=>reorder(doc.index,doc.index-1);
-  btn('duplicate').onclick=()=>insert({...active(),label:active().label.slice(0,235)+' copy'});
+  btn('duplicate').onclick=()=>insert({...active(),boardId:photoBoardId(),label:active().label.slice(0,235)+' copy'});
   btn('delete').onclick=()=>{
     if(btn('delete').disabled)return;
     const layers=doc.layers.slice();layers.splice(doc.index,1);
     commit({...doc,layers,index:Math.min(doc.index,layers.length-1)});
   };
   btn('adjust').onclick=()=>{insert(instance(null,'Adjustment '+(doc.layers.filter(l=>!l.asset).length+1)));showTab(1)};
+  btn('gradient').onclick=()=>{
+    try{
+      layerOp('gradient');showTab(0);
+      rampHost.scrollIntoView({block:'start',inline:'nearest'});
+    }catch(e){api.status(e.message)}
+  };
   rename.onchange=()=>{const label=rename.value.trim().slice(0,240);if(label&&label!==active().label)commit(withLayer(doc,{label}));else rename.value=active().label};
   blend.onchange=()=>apply({blend:blend.value});
   filter.onchange=()=>apply({filter:filter.value});
@@ -2156,6 +2289,7 @@ function mount(root,api){
   }
   function history(from,to){
     if(!from.length||crop)return;
+    selectedFolder=null;
     if(doc.index!==from.at(-1).index||doc.base!==from.at(-1).base)maskMode=showMask=false;
     if(pen)stopInk();releasePaint(doc,from.at(-1));to.push(doc);doc=from.pop();previousWidth=0;before=false;drag=last=null;sync();showActive();
   }
@@ -2194,6 +2328,7 @@ function mount(root,api){
   // tested without allocating a flattened copy of the entire document.
   let sampleContext;
   function readAlpha(asset,x,y){
+    if(asset.ramp)return 1; // Gradient stops are opaque. layerAt handles masks and opacity.
     if(!sampleContext){
       const probe=document.createElement('canvas');probe.width=probe.height=1;
       sampleContext=probe.getContext('2d',{willReadFrequently:true});
@@ -2342,7 +2477,7 @@ function mount(root,api){
   };
 
   function install(next){
-    if(pen)stopInk();releasePaint(doc,next);previousWidth=0;doc=next;before=false;drag=last=crop=null;undo=[];redo=[];resetView();showTab(0);sync();showActive();
+    if(pen)stopInk();releasePaint(doc,next);previousWidth=0;doc=identifyPhoto(next);selectedFolder=null;before=false;drag=last=crop=null;undo=[];redo=[];resetView();showTab(0);sync();showActive();
   }
   async function importFiles(files){
     if(files.length!==1)throw Error('Open a single photo. Use + Image for additional layers.');
@@ -2367,8 +2502,38 @@ function mount(root,api){
       showTab(0);showActive();api.status('Image added. Drag it on the canvas or adjust its size.');
     }catch(e){api.status(e.message)}finally{add.value=''}
   };
+  function boardList(){
+    const items=[];
+    const selected=active().group?.boardId===selectedFolder?selectedFolder:active().boardId;
+    const add=(item,kind)=>items.push({id:item.boardId,name:item.label,kind,selected:item.boardId===selected});
+    for(let i=doc.layers.length-1;i>=0;i--){
+      const l=doc.layers[i];
+      if(l.group&&l.group.id!==doc.layers[i+1]?.group?.id)add(l.group,'group');
+      add(l,'layer');
+    }
+    return items;
+  }
+  async function boardPreview(id){
+    const layers=photoBoardLayers(doc,id);
+    const [w,h]=dim(),k=Math.min(1,900/Math.max(w,h));
+    const out=document.createElement('canvas');
+    try{
+      composite({...doc,layers},out,Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
+      return out.toDataURL('image/webp',.92);
+    }finally{out.width=out.height=0}
+  }
+  function boardSelect(id){
+    if(dead||crop||drag||pen)throw Error('Finish the current edit first.');
+    const {hi,group}=photoBoardSource(doc,id),item=doc.layers[hi];
+    if(item.group?.collapsed)doc=changeGroup(doc,item.group.id,{collapsed:false});
+    doc={...doc,index:hi};selectedFolder=group?id:null;
+    maskMode=showMask=before=false;
+    showTab(0);showActive();
+    rows.querySelector(group?'[data-current]':'[data-selected]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   showTab(0);sync();
   return {
+    boardList,boardPreview,boardSelect,
     importFiles,apply,paint,appendMask,layerOp,newCanvas,shortcutsReady(){return !pen&&!drag&&!crop&&!dead},suspend(){if(pen)stopInk()},
     async save(){return serialize(doc)},
     async load(data){

@@ -6,9 +6,10 @@ const commands = [
   ['undo', 'Undo edit', 'history back', 'Ctrl/⌘ Z'],
   ['redo', 'Redo edit', 'history forward', 'Ctrl/⌘ Shift Z'],
   ['export', 'Export media', 'render image svg video download', ''],
-  ['pencil', 'Pencil tool', 'draw sketch ink freehand', 'P'],
+  ['pencil', 'Pencil tool', 'draw sketch ink freehand', 'N'],
   ['photo', 'Switch to Photo', 'mode image raster', ''],
   ['vector', 'Switch to Vector', 'mode illustration svg', ''],
+  ['board', 'Switch to Idea Board', 'mode canvas reference', ''],
   ['video', 'Switch to Video', 'mode timeline film', ''],
 ];
 
@@ -26,7 +27,7 @@ export function mountCommands({root, trigger, mode, canOpen, editControl, modeCo
   const empty = root.querySelector('[data-empty]');
   let previous = null, closingToAction = false;
   const getTarget = id => ['open','save','import'].includes(id) ? projectControl(id)
-    : ['photo','vector','video'].includes(id) ? modeControl(id) : editControl(id);
+    : ['photo','vector','video','board'].includes(id) ? modeControl(id) : editControl(id);
   const available = target => target && !target.disabled && !target.closest('[hidden]');
 
   function run(id) {
@@ -35,7 +36,7 @@ export function mountCommands({root, trigger, mode, canOpen, editControl, modeCo
     if ((!action && !available(target)) || !canOpen()) return;
     closingToAction = true;
     root.close();
-    if (['photo','vector','video'].includes(id)) target.focus();
+    if (['photo','vector','video','board'].includes(id)) target.focus();
     else if (previous?.isConnected) previous.focus();
     if (action) action();
     else target.click();

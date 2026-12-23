@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: MIT */
+.je-ramp{
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; width:100%; min-width:0;
+  font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --ramp-accent:var(--accent,#3853d9); --ramp-line:var(--line,#dfe2e8)
+}
+.je-ramp .jr-mode,.je-ramp .jr-actions{display:flex;align-items:center;gap:5px}
+.je-ramp .jr-mode button,.je-ramp .jr-actions button{
+  font-size:12px;font-weight:530;padding:4px;min-width:0;min-height:31px
+}
+.je-ramp .jr-mode button{flex:1}
+.je-ramp .jr-mode button[aria-pressed=true]{color:var(--ramp-accent);border-color:#b6c7ff;background:#edf2ff}
+.je-ramp .jr-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.je-ramp .jr-presets button{
+  padding:0; min-width:0; width:100%; min-height:25px; border:0; border-radius:6px;
+  box-shadow:inset 0 0 0 1px #11182717; background-size:cover
+}
+.je-ramp .jr-presets button:hover{outline:2px solid var(--ramp-accent);outline-offset:1px}
+.je-ramp>select{min-width:0;width:100%;font-size:13px;min-height:32px;padding:4px 8px}
+.je-ramp .jr-origin,.je-ramp .jr-track{position:relative;touch-action:none;user-select:none}
+.je-ramp .jr-origin{cursor:crosshair;height:62px;margin:1px 0}
+.je-ramp .jr-origin canvas{display:block;width:100%;height:100%;border-radius:7px;pointer-events:none;outline:1px solid #0002;outline-offset:-1px}
+.je-ramp .jr-origin i{
+  display:block;position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #16233a99,inset 0 0 0 1px #16233a99
+}
+.je-ramp .jr-track{
+  height:20px;cursor:copy;border-radius:4px;margin:1px 11px 16px;
+  box-shadow:inset 0 0 0 1px #0002;direction:ltr
+}
+.je-ramp .jr-track button[role=slider],.je-ramp .jr-track button[role=slider]:is(:hover,:focus,:active){
+  border:0;position:absolute;top:6px;background:transparent;box-shadow:none;transform:translateX(-50%);
+  min-width:0;width:22px;min-height:32px;padding:0;touch-action:none;cursor:ew-resize
+}
+.je-ramp .jr-track button::before{
+  content:'';position:absolute;left:7px;top:9px;border:4px solid transparent;
+  border-top:0;border-bottom:5px solid #788194
+}
+.je-ramp .jr-track button::after{
+  content:'';position:absolute;top:14px;left:4px;width:14px;height:14px;box-sizing:border-box;
+  background:var(--stop);border-radius:3px;border:2px solid white;box-shadow:0 0 0 1px #788194
+}
+.je-ramp .jr-track button[tabindex="0"]{z-index:1}
+.je-ramp .jr-track button[tabindex="0"]::before{border-bottom-color:var(--ramp-accent)}
+.je-ramp .jr-track button[tabindex="0"]::after{box-shadow:0 0 0 2px var(--ramp-accent)}
+.je-ramp .jr-actions select{flex:1;min-width:0;max-width:140px;margin-right:auto;color:#525d70;font-size:12px;min-height:31px;padding:3px 5px;font-variant-numeric:tabular-nums}
+.je-ramp .jr-actions button{font-size:18px;line-height:1;width:34px}
+.je-ramp .jr-stop{display:grid;grid-template-columns:38px minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:center}
+.je-ramp .jr-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.je-ramp .jr-settings label,.je-ramp .jr-stop label,.ve-line .je-ramp :is(.jr-settings,.jr-stop) label{
+  display:flex;align-items:center;gap:4px;flex-wrap:nowrap;justify-content:flex-start;
+  font-size:12px;min-width:0
+}
+.je-ramp .jr-settings label:has(input:disabled){opacity:.45}
+.je-ramp .jr-stop input:is([type=text],[type=number]),.je-ramp .jr-settings input[type=number]{
+  width:100%;min-width:0;font-size:13px;font-variant-numeric:tabular-nums;padding:5px 4px;
+  cursor:text;min-height:32px;color:inherit;border:1px solid var(--ramp-line);border-radius:6px
+}
+.je-ramp .jr-stop input[type=color]{min-width:0;width:100%;height:34px;padding:2px}
+.je-ramp .jr-stop input[type=text]{font-family:ui-monospace,monospace;text-align:center}
+.je-ramp .jr-settings input[type=number],.je-ramp .jr-stop input[type=number]{text-align:center;appearance:textfield}
+.je-ramp input[type=number]::-webkit-inner-spin-button,.je-ramp input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media(max-width:740px),(pointer:coarse){
+  .je-ramp .jr-presets button{min-height:34px}
+  .je-ramp .jr-mode button,.je-ramp .jr-actions button,.je-ramp .jr-actions select,.je-ramp>select{min-height:39px}
+  .je-ramp .jr-stop input:is([type=text],[type=number]),.je-ramp .jr-settings input[type=number],.je-ramp>select{font-size:16px;min-height:39px}
+}

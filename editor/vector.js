@@ -1,11 +1,14 @@
-// MIT • Designer Josh Editor • static SVG subset, no remote dependencies
+// MIT • Designer Josh Editor • static SVG subset, optional web fonts
 import {linePanel,lineStyles,bindFeel,shapeLine} from './line.js?v=studio-fluid-1';
+import {validatedFolders,folderFor,visibleArtwork} from './folders.js?v=studio-fonts-1';
+import {defaultRamp,validateRamp} from './ramps.js?v=studio-fonts-1';
+import {rampKey,setRamp,putRamp,readRamps} from './vector-ramps.js?v=studio-fonts-1';
 const NS = 'http://www.w3.org/2000/svg';
 const geometry = new Map(Object.entries({
   rect:'x y width height rx ry', circle:'cx cy r', ellipse:'cx cy rx ry',
   line:'x1 y1 x2 y2', polyline:'points', polygon:'points', path:'d', text:'x y'
 }).map(([type,keys])=>[type,keys.split(' ')]));
-const common = 'fill stroke stroke-width opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule fill-opacity stroke-opacity transform font-size font-family font-weight text-anchor letter-spacing'.split(' ');
+const common = 'fill stroke stroke-width opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule fill-opacity stroke-opacity transform font-size font-family font-weight font-style text-anchor letter-spacing'.split(' ');
 const palette = ['#142f47','#4979c2','#91c9bf','#ff603d','#ffcc58','#fbf2de','#ffffff','#17181a'];
 const num = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 const okay = (test, message='Invalid vector project.')=>{if(!test) throw Error(message)};
@@ -40,8 +43,9 @@ function attrs(type, raw) {
       case 'stroke': case 'fill': valid=paint(s); break;
       case 'd': valid=/^[Mm][\d\s.,eEaAcChHlLmMqQsStTvVzZ+\-]+$/.test(s) && s.length<=200000; break;
       case 'points': {const p=parts(s); valid=p.length>=4&&p.length%2===0&&p.every(finite); break;}
-      case 'font-family': valid=/^[a-z0-9 ,'"_-]{1,120}$/i.test(s); break;
-      case 'font-weight': valid=/^(normal|bold|[1-9]00)$/.test(s); break;
+      case 'font-family': valid=/^[\p{L}\p{M}\p{N} ,'"_-]{1,160}$/u.test(s); break;
+      case 'font-weight': valid=/^(normal|bold|[1-9]\d{0,2}|1000)$/.test(s); break;
+      case 'font-style': valid=/^(normal|italic|oblique)$/.test(s); break;
       case 'text-anchor': valid=/^(start|middle|end)$/.test(s); break;
       case 'stroke-linecap': valid=/^(butt|round|square)$/.test(s); break;
       case 'stroke-linejoin': valid=/^(round|bevel|miter)$/.test(s); break;
@@ -68,10 +72,18 @@ function checkView(view) {
 }
 export function validateVector(data){
   okay(data?.version===1&&Array.isArray(data.layers)&&data.layers.length<=1500,'Expected a v1 vector project with up to 1,500 shapes.');
+  const folders=validatedFolders(data.folders),ids=new Set(folders.map(f=>f.id));
+  const boardIds=new Set(folders.map(f=>'group-'+f.id));
   let size=0;
   const layers=data.layers.map(l=>{
     okay(geometry.has(l?.type),'Unsupported vector layer.');
     const item={type:l.type,attrs:attrs(l.type,l.attrs)};
+    if(l.boardId!==undefined){
+      okay(typeof l.boardId==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(l.boardId)&&!boardIds.has(l.boardId)&&!l.boardId.startsWith('group-'),'Invalid or duplicate vector source ID.');
+      boardIds.add(l.boardId);item.boardId=l.boardId;
+    }
+    for(const key of ['gradient','strokeGradient'])if(l[key]!==undefined)item[key]=validateRamp(l[key]);
+    if(l.folder!==undefined){okay(ids.has(l.folder),'Missing layer folder.');item.folder=l.folder}
     for(const key of ['locked','hidden']){
       if(l[key]!==undefined){okay(typeof l[key]==='boolean','Invalid layer flag.');if(l[key])item[key]=true}
     }
@@ -81,15 +93,24 @@ export function validateVector(data){
     okay(size<=3000000,'Project exceeds 3 MB of vector data.');
     return item;
   });
-  return {version:1,view:checkView(data.view),layers};
+  return {version:1,view:checkView(data.view),layers,...(folders.length?{folders}:{})};
 }
-export function parseSVG(source){
-  okay(source.length<=3000000,'SVG is larger than 3 MB.');
+export function parseSVG(source,readFonts){
+  // Count embedded Studio fonts separately from the 3 MB artwork budget.
+  let fonts;
+  if(readFonts&&source.includes('<style id="josh-fonts">')){
+    const start=source.indexOf('<style id="josh-fonts">'),end=source.indexOf('</style>',start);
+    okay(end>start&&end-start<=105000000,'Invalid Studio font data.');
+    fonts=readFonts(source.slice(start+'<style id="josh-fonts">'.length,end));
+    source=source.slice(0,start)+source.slice(end+'</style>'.length);
+  }
+  okay(source.length<=3000000,'SVG artwork is larger than 3 MB.');
   const xml=source.trim().replace(/^<\?xml\s+[^?]*\?>/,'');
   okay(!/<[!?]/.test(xml.replace(/<!--[\s\S]*?-->/g,'')) && !/<!DOCTYPE|<!ENTITY|<\?/i.test(xml),'Remove XML declarations, processing instructions and DTDs.');
   const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
   const svg=doc.documentElement;
   okay(svg.nodeName==='svg'&&!doc.querySelector('parsererror'),'Not a valid SVG.');
+  const gradients=readRamps(svg);
   const dim=k=>Number((svg.getAttribute(k)||'').replace(/px$/,''));
   const view=svg.hasAttribute('viewBox')?parts(svg.getAttribute('viewBox')).map(Number):[0,0,dim('width'),dim('height')];
   checkView(view);
@@ -108,6 +129,14 @@ export function parseSVG(source){
       if(group&&name==='opacity'&&+value!==1)throw Error('Flatten group opacity before importing.');
       raw[name]=value;
     }
+    const ramps={};
+    if(!group)for(const target of ['fill','stroke']){
+      const ref=/^url\(#(jsr-[fs]-\d+)\)$/.exec(raw[target]);
+      if(!ref)continue;
+      const value=gradients.get(ref[1]);
+      okay(value,'Missing gradient definition.');
+      raw[target]=value.stops[0].color;ramps[rampKey(target)]=value;
+    }
     const own=attrs(t,raw);
     if(group)delete own.opacity;
     const merged={...parent,...own};
@@ -119,12 +148,14 @@ export function parseSVG(source){
       }
     }else{
       okay(!el.children.length&& (t==='text'||!el.textContent.trim()),'Nested shape content is unsupported.');
-      layers.push({type:t,attrs:merged,...(t==='text'?{text:el.textContent}:{})});
+      layers.push({type:t,attrs:merged,...ramps,...(t==='text'?{text:el.textContent}:{})});
     }
   }
   read(svg,{},0);
   okay(layers.length,'SVG has no editable shapes.');
-  return validateVector({version:1,view,layers});
+  const data=validateVector({version:1,view,layers});
+  if(fonts)data.fonts=fonts;
+  return data;
 }
 function svgNode(tag,a={},text){
   const n=document.createElementNS(NS,tag);
@@ -132,10 +163,17 @@ function svgNode(tag,a={},text){
   if(text!==undefined)n.textContent=text;
   return n;
 }
-function serialize(data){
-  const {view,layers}=validateVector(data);
-  const art=svgNode('svg',{viewBox:view.join(' '),width:view[2],height:view[3]});
-  layers.filter(l=>!l.hidden).forEach(l=>art.append(svgNode(l.type,l.attrs,l.text)));
+function serialize(data,css,pixels){
+  const {view,layers}=visibleArtwork(validateVector(data));
+  const art=svgNode('svg',{viewBox:view.join(' '),width:pixels?.[0]??view[2],height:pixels?.[1]??view[3]});
+  if(css)art.append(svgNode('style',{id:'josh-fonts'},css));
+  const defs=svgNode('defs');
+  if(layers.some(l=>l.gradient||l.strokeGradient))art.append(defs);
+  layers.forEach((l,i)=>{
+    const n=svgNode(l.type,l.attrs,l.text);
+    for(const k of ['fill','stroke'])putRamp(defs,n,l,k,'jsr-'+k[0]+'-'+i,svgNode);
+    art.append(n);
+  });
   return new XMLSerializer().serializeToString(art);
 }
 function sample(){
@@ -157,13 +195,32 @@ function sample(){
 const tools=[
   ['Select','V','M5 3 20 13 13 14 10 21Z'],
   ['Nodes','A','M4 16Q5 4 19 9 M2 14H6V18H2Z M17 7H21V11H17Z M4 14L5 4H15 M13 2H17V6H13Z'],
-  ['Pen','B','M2 22 7 7 16 4 20 8 17 17 2 22ZM2 22 10 14 M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM16 4 19 1 23 5 20 8'],
-  ['Rect','R','M4 5H20V19H4Z'],
-  ['Ellipse','E','M21 12A9 8 0 1 1 3 12A9 8 0 1 1 21 12Z'],
-  ['Line','L','M4 20 20 4'],
-  ['Pencil','P','M4 15 16 3 21 8 9 20 3 21Z M13 6 18 11'],
-  ['Text','T','M5 7V4H19V7 M12 4V20 M8 20H16']
+  ['Pen','P','M2 22 7 7 16 4 20 8 17 17 2 22ZM2 22 10 14 M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM16 4 19 1 23 5 20 8'],
+  ['Rect','M','M4 5H20V19H4Z'],
+  ['Ellipse','L','M21 12A9 8 0 1 1 3 12A9 8 0 1 1 21 12Z'],
+  ['Line','\\','M4 20 20 4'],
+  ['Pencil','N','M4 15 16 3 21 8 9 20 3 21Z M13 6 18 11'],
+  ['Brush','B','M7 15C1 15 5 22 1 22C12 23 12 18 10 16L21 5Q23 1 19 3L7 15Z M7 15L10 16'],
+  ['Text','T','M5 7V4H19V7 M12 4V20 M8 20H16'],
+  ['Gradient','G','M3 4H21V20H3Z M6 7V17 M9 7V17 M12 7V17 M14 7V17 M16 7V17 M18 7V17'],
+  ['Lasso','Q','M7 16C-3 12 4 2 13 3C24 3 25 15 14 16Q11 17 8 15C4 12 3 18 7 19Q10 20 13 16Q16 14 16 21'],
+  ['Eyedropper','I','M4 17L14 7L17 10L7 20L3 21Z M11 5L19 13 M14 7L18 3Q21 1 22 5L17 10'],
+  ['Rotate','R','M3 10A9 9 0 1 1 5 18 M3 4V10H9 M10 12H14 M12 10V14'],
+  ['Scale','S','M3 12V3H21V21H12 M3 14H10V21H3Z M10 14L17 7 M12 7H17V12'],
+  ['Transform','E','M5 6V18 M7 20H17 M19 18V6 M17 4H7 M3 2H7V6H3Z M17 2H21V6H17Z M3 18H7V22H3Z M17 18H21V22H17Z M9 9L16 13L13 14L12 17Z'],
+  ['Eraser','Shift+E','M3 14L14 3Q15 2 16 3L21 8Q22 9 21 10L11 20H8L3 15Z M8 9L15 16 M10 20H21']
 ];
+const toolLabel={Nodes:'Direct Selection',Brush:'Paintbrush',Transform:'Free Transform',Eraser:'Object Eraser'};
+const toolHints={
+  Gradient:'Drag across a shape to set the gradient. Choose Fill or Stroke below.',
+  Lasso:'Draw around anchors. Shift adds points. Nudge with arrows or press A to drag them.',
+  Eyedropper:'Click a shape to sample its fill. Shift samples its stroke. X switches the destination.',
+  Rotate:'Drag around the center to rotate. Shift snaps to 15°.',
+  Scale:'Drag away from the center to scale. Hold Shift for uniform scaling.',
+  Transform:'Drag to move, resize or rotate. Ctrl or ⌘ drag an edge to skew. Alt scales from center.',
+  Eraser:'Drag across whole objects to mark them red. Release to delete. Esc cancels.'
+};
+const keepsSelection=name=>['Gradient','Nodes','Select','Lasso','Eyedropper','Rotate','Scale','Transform'].includes(name);
 const markup=`<style>
 .je-ve{height:100%;min-height:440px;color:var(--ink,#212631);background:white;display:flex;flex-direction:column;font:14px/1.35 system-ui,sans-serif;--bd:var(--line,#dfe2e8);--ac:var(--accent,#3853d9)}
 .je-ve *{box-sizing:border-box}
@@ -245,7 +302,11 @@ const markup=`<style>
 .je-ve svg [data-index]{cursor:inherit}
 .je-ve .ve-bar [data-c=svg]{background:var(--ac);border-color:var(--ac);color:white}
 .je-ve .ve-bar [data-c=svg]:hover{background:#3048bb}
+@media(max-width:1720px){.je-ve .ve-bar [data-tool]:not([aria-pressed=true]) span{display:none}}
 @media(max-width:1150px){.je-ve .ve-bar [data-tool] span{display:none}}
+.je-ve .ve-bar{scrollbar-width:thin}
+.je-ve .ve-board [data-erasing]{stroke:#c11632!important;opacity:.66!important}
+.je-ve .ve-board [data-erasing]:not([fill=none]){fill:#ed314a!important}
 @media(max-width:740px){
  .je-ve .ve-main{grid-template-columns:minmax(0,1fr)}
  .je-ve .ve-board{padding:34px 12px 16px}
@@ -260,7 +321,7 @@ ${lineStyles}
 .je-ve .ve-pencil-feel{min-width:0}
 </style>
 <div class="ve-bar" role="toolbar" aria-label="Vector tools">
-${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" title="${name} (${key})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span></button>`).join('')}
+${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${toolLabel[name]||name}" title="${toolLabel[name]||name} (${key})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${name==='Nodes'?'Direct':name}</span></button>`).join('')}
 <button data-c="snap" title="Snap to artboard and object edges or centers. Hold Alt to bypass." aria-pressed="true">Snap</button><div class="ve-spacer"></div>
 <button data-c="undo" title="Undo (Ctrl or ⌘ Z)">Undo</button>
 <button data-c="redo" title="Redo (Ctrl or ⌘ Shift Z)">Redo</button>
@@ -269,7 +330,7 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <button data-c="png">PNG</button>
 </div>
 <div class="ve-main">
-<div class="ve-board"><svg tabindex="0" role="group" aria-label="Vector artboard. Tap artwork to select. Use Nodes to select an anchor, arrows to move and Delete to remove."></svg><span class="ve-status" hidden></span></div>
+<div class="ve-board"><svg tabindex="0" role="group" aria-label="Vector artboard. Tap artwork to select. Use Direct Selection to select anchors, arrows to move and Delete to remove."></svg><span class="ve-status" hidden></span></div>
 <div class="ve-side">
 <div class="ve-tabs"><button data-pane="edit" aria-pressed="true">Properties</button><button data-pane="layers" aria-pressed="false">Layers</button></div>
 <div class="ve-properties">
@@ -287,11 +348,23 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <div class="ve-row"><button data-c="split" title="Bisect the segment after this anchor">Add anchor</button><button data-c="remove-node">Delete anchor</button></div>
 </div>
 <input data-field="text" aria-label="Text content" maxlength="4096">
+<div class="ve-type" hidden>
+<button type="button" class="ve-font" aria-label="Choose font" aria-haspopup="dialog"><span>Arial</span><small class="ve-font-style"></small></button>
+<div class="ve-row">
+<label>Size <input data-field="font-size" aria-label="Type size" type="number" min="1" max="4096" step="any"></label>
+<label>Tracking <input data-field="letter-spacing" aria-label="Letter spacing" type="number" min="-4096" max="4096" step="any"></label>
+</div>
+</div>
 <div class="ve-row">
 <label>Fill <input data-field="fill" type="color"></label>
 <label><input data-field="clear" type="checkbox">None</label>
 </div>
-<div class="ve-row ve-pal">${palette.map(c=>`<button title="Fill ${c}" aria-label="Fill ${c}" data-color="${c}" style="background:${c}"></button>`).join('')}</div>
+<div class="ve-colors"></div>
+<details class="ve-line ve-gradient" hidden><summary>Gradient</summary>
+<div class="ve-row"><select aria-label="Gradient target" class="ve-grad-target"><option value="fill">Fill</option><option value="stroke">Stroke</option></select>
+<label><input type="checkbox" class="ve-grad-enabled"> Enabled</label></div>
+<div class="ve-ramp"></div>
+</details>
 <div class="ve-row">
 <label>Stroke <input data-field="stroke" type="color"></label>
 <label>px <input data-field="stroke-width" type="number" min="0" max="10000" step="any"></label>
@@ -312,7 +385,6 @@ ${tools.map(([name,key,d])=>`<button data-tool="${name}" aria-label="${name}" ti
 <div class="ve-row"><label>Fill rule<select data-field="fill-rule"><option value="nonzero">Nonzero</option><option value="evenodd">Even-odd</option></select></label></div>
 </details>
 <label class="ve-row">Opacity <input data-field="opacity" type="range" min="0" max="100"><output></output></label>
-<label class="ve-row">Type size <input data-field="font-size" type="number" min="1" max="4096" step="any"></label>
 </fieldset>
 <fieldset class="ve-section ve-object">
 <div class="ve-row"><label>X <input data-field="x" type="number" step="any"></label><label>Y <input data-field="y" type="number" step="any"></label></div>
@@ -365,6 +437,19 @@ function hex(c){
 function pathModel(l) {
   const a=l?.attrs;
   if(!a)return null;
+  // Keep shape primitives intact until the first point edit.
+  if (l.type==='line')return pathModel({type:'path',attrs:{d:'M'+(+a.x1||0)+' '+(+a.y1||0)+' L'+(+a.x2||0)+' '+(+a.y2||0)}});
+  if (l.type==='rect'&&!+a.rx&&!+a.ry){
+    const x=+a.x||0,y=+a.y||0;
+    return pathModel({type:'path',attrs:{d:'M'+x+' '+y+' h'+(+a.width||0)+' v'+(+a.height||0)+' H'+x+' Z'}});
+  }
+  if(l.type==='ellipse'||l.type==='circle'){
+    const x=+a.cx||0,y=+a.cy||0,u=+(a.r??a.rx)||0,v=+(a.r??a.ry)||0;
+    const h=u*.55228474983,k=v*.55228474983;
+    const pts=[[x+u,y],[x+u,y+k,x+h,y+v,x,y+v],[x-h,y+v,x-u,y+k,x-u,y],
+      [x-u,y-k,x-h,y-v,x,y-v],[x+h,y-v,x+u,y-k,x+u,y]];
+    return {poly:false,closed:false,segments:[...pts.map((p,i)=>({cmd:i?'C':'M',p:p.map(round)})),{cmd:'Z',p:[]}]};
+  }
   const poly=l.type==='polygon'||l.type==='polyline';
   const result=[];
   if(poly){
@@ -626,7 +711,8 @@ function setSmooth(model,i,smooth){
 }
 function writeModel(item,model){
   if(!model.poly&&item.type!=='path'){
-    item.type='path';delete item.attrs.points;
+    for(const k of geometry.get(item.type))delete item.attrs[k];
+    item.type='path';
   }
   Object.assign(item.attrs,geometryPatch(model));
   okay(pathModel(item),'Path too complex to keep editing.');
@@ -661,6 +747,7 @@ function stretch(b,handle,dx,dy,constrain) {
   return {x:b.x+b.w*(1-ax)/2,y:b.y+b.h*(1-ay)/2,sx,sy};
 }
 const icons={
+  open:'M3 8 L12 17 L21 8',closed:'M8 3 L17 12 L8 21',
   eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
   hidden:'M3 3L21 21 M3 10Q2 11 2 12Q6 18 12 18L14 18 M9 6Q17 4 22 12L20 15',
   locked:'M5 10H19V21H5Z M8 10V7A4 4 0 0 1 16 7V10 M12 14V17',
@@ -678,6 +765,8 @@ function mount(root,api){
   const svg=$('.ve-board svg'), art=svgNode('g'), overlay=svgNode('g');
   // Keep the artwork clipped, but allow outer handles in the board margin.
   const crop=svgNode('svg',{overflow:'hidden'});crop.append(art);svg.append(crop,overlay);
+  const defs=svgNode('defs'),scope='r'+Math.random().toString(36).slice(2);
+  svg.append(defs);
   const coarse=matchMedia('(pointer: coarse)').matches;
   const pencil={fill:'none',stroke:palette[0],'stroke-width':5,opacity:1,'stroke-linejoin':'round','stroke-linecap':'round'};
   let snapping=true,sorting=null,anchor=null,link=false;
@@ -690,12 +779,133 @@ function mount(root,api){
   }
   const lineFeel=bindFeel(ui,lineSample);
   const draft=[],forward=[];
-  const inking=()=>tool==='Pencil'||tool==='Pen';
+  const direct=()=>tool==='Nodes'||tool==='Lasso';
+  const freehand=()=>tool==='Pencil'||tool==='Brush';
+  const inking=()=>freehand()||tool==='Pen';
+  const widths={Pencil:5,Brush:14};
+  let paint='fill', selection=[], points=[];
+  const hidden=l=>l?.hidden||folderFor(data,l)?.hidden;
+  const locked=l=>l?.locked||folderFor(data,l)?.locked;
+  const blocked=l=>!l||locked(l)||hidden(l);
+  const selectedIndices=()=>selection.filter(i=>!blocked(data.layers[i])).sort((a,b)=>a-b);
+  function setSelection(indices,pairs=[]){
+    selection=[...new Set(indices)].filter(i=>Number.isInteger(i)&&data.layers[i]);
+    selected=selection.at(-1)??-1;
+    points=pairs;
+    anchor=points.at(-1)?.[1]??null;
+  }
+  function selectIndices(ids){
+    okay(!drag&&!sorting&&!draft.length,'Finish your edit first.');
+    tool='Select';setSelection(ids.filter(i=>!blocked(data.layers[i])));sidebar();outline();
+  }
+  function choosePoints(pairs){
+    const unique=[...new Map(pairs.map(p=>[p.join(':'),p])).values()];
+    const ids=unique.map(p=>p[0]),last=ids.at(-1);
+    setSelection([...ids.filter(i=>i!==last),last],unique);
+  }
+  function selectionBounds(){
+    const boxes=selection.map(i=>bounds(art.children[i]));
+    const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
+    return {x,y,w:Math.max(...boxes.map(b=>b.x+b.w))-x,h:Math.max(...boxes.map(b=>b.y+b.h))-y};
+  }
+  const bases=()=>selectedIndices().map(i=>[i,baseMatrix(art.children[i])]);
+  function transformSelection(matrix,start=bases()){
+    for(const [i,m] of start){
+      const a=data.layers[i].attrs;
+      transform(a,matrix.multiply(m));
+      art.children[i].setAttribute('transform',a.transform);
+    }
+  }
+  function pointGroups(){
+    const groups=new Map();
+    for(const [i,j] of points){
+      if(!groups.has(i))groups.set(i,[]);
+      groups.get(i).push(j);
+    }
+    return groups;
+  }
+  // Collect coordinate slots before moving. A quadratic handle shared by
+  // two anchors, or a coincident closing endpoint, must move only once.
+  function pointMotion(){
+    const records=[];
+    for(const [i,indices] of pointGroups()){
+      const model=pathModel(data.layers[i]),inv=baseMatrix(art.children[i]).inverse();
+      okay(model&&Number.isFinite(inv.a),'Cannot edit points on a flattened transform.');
+      const slots=new Map(),s=model.segments;
+      function add(j,k){const p=s[j].p;slots.set(j+':'+k,[p,k,p[k],p[k+1]])}
+      for(const j of indices){
+        add(j,s[j].p.length-2);
+        const c=contour(model,j);
+        if(c?.first&&c.duplicate){add(c.start,0);add(c.end,s[c.end].p.length-2)}
+        for(const ctrl of Object.values(adjacentControls(model,j)))if(ctrl)add(...ctrl);
+      }
+      records.push({i,model,slots,inv});
+    }
+    return (dx,dy)=>{
+      for(const {i,model,slots,inv} of records){
+        const ux=inv.a*dx+inv.c*dy,uy=inv.b*dx+inv.d*dy;
+        for(const [p,k,x,y] of slots.values()){
+          p[k]=round(x+ux);p[k+1]=round(y+uy);
+          okay(finite(p[k])&&finite(p[k+1]),'Point out of range.');
+        }
+        updatePath(i,model);
+      }
+    };
+  }
+  function updatePath(i,model){
+    const l=data.layers[i],n=art.children[i];
+    const type=l.type;writeModel(l,model);
+    if(type!==l.type){
+      const next=svgNode(l.type,l.attrs);next.dataset.index=i;
+      for(const k of ['fill','stroke'])if(l[rampKey(k)])next.setAttribute(k,n.getAttribute(k));
+      n.replaceWith(next);
+    }else for(const [key,v] of Object.entries(geometryPatch(model)))n.setAttribute(key,v);
+  }
   let data=sample(), tool='Select', selected=-1, drag=null, disposed=false;
-  const history=[],redo=[], defaults={fill:palette[3],stroke:palette[0],'stroke-width':0,opacity:1,'font-size':68};
+  const history=[],redo=[], defaults={fill:palette[3],stroke:palette[0],'stroke-width':0,opacity:1,'font-size':68,'font-family':'Arial, sans-serif'};
   const layer=()=>data.layers[selected], node=()=>art.children[selected];
-  const snapshot=()=>JSON.stringify([data,selected]);
-  function restore(s){[data,selected]=JSON.parse(s);tool='Select';anchor=null;render()}
+  const colors=api.mountPalettes?.($('.ve-colors'),{choose:color=>{
+    if(drag||sorting||layer()&&blocked(layer()))return;
+    try{change(inking()?'stroke':paint,color)}catch(e){api.status(e.message)}
+  }});
+  const rampToggle=$('.ve-grad-enabled'),rampTarget=$('.ve-grad-target');
+  const rampId=(k,i)=>scope+'-'+k+'-'+i;
+  function previewRamp(value){
+    if(!value){render();return}
+    for(const i of selectedIndices()){
+      const l=structuredClone(data.layers[i]),shape=art.children[i],id=rampId(paint,i);
+      setRamp(l,paint,value);
+      defs.querySelector('#'+id)?.remove();
+      putRamp(defs,shape,l,paint,id,svgNode);
+      if(paint==='stroke')shape.setAttribute('stroke-width',l.attrs['stroke-width']||1);
+    }
+  }
+  function commitRamp(value){
+    if(drag||sorting||!selectedIndices().length)return;
+    try{edit(()=>{for(const i of selectedIndices())setRamp(data.layers[i],paint,value)})}
+    catch(e){api.status(e.message)}
+  }
+  const rampPanel=api.mountRamp?.($('.ve-ramp'),{change:commitRamp,preview:previewRamp});
+  rampToggle.onchange=()=>commitRamp(rampToggle.checked?defaultRamp():null);
+  rampTarget.onchange=()=>{paint=rampTarget.value;sidebar()};
+  const folderPanel=api.mountFolders?.({ui,doc:()=>data,pin:f=>api.pin(groupKey(f)),
+    edit:fn=>{okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');edit(fn)},
+    selected:selectedIndices,select:ids=>{tool='Select';setSelection(ids)},icon:symbol,pane,status:api.status});
+  const fonts=api.mountFonts?.(ui,{
+    current:()=>layer()?.type==='text'&&!blocked(layer())?layer():tool==='Text'?{attrs:defaults,text:'Text'}:null,
+    commit:patch=>{
+      okay(!drag&&!sorting,'Finish the current edit first.');
+      appearance(patch);
+      Object.assign(defaults,patch);
+    },
+    refresh:()=>{if(!disposed)outline()},
+    status:api.status
+  });
+  const snapshot=()=>JSON.stringify([data,selection,points,tool,link]);
+  function restore(s){
+    let ids,pairs;[data,ids,pairs,tool,link]=JSON.parse(s);
+    setSelection(ids,pairs);render();
+  }
   function remember(before){
     history.push(before);redo.length=0;
     while(history.length>40||history.reduce((n,s)=>n+s.length,0)>16000000)history.shift();
@@ -714,7 +924,7 @@ function mount(root,api){
   function guides(){
     const [x,y,w,h]=data.view, xs=[x,x+w/2,x+w],ys=[y,y+h/2,y+h];
     if(data.layers.length<=250)for(const [i,l] of data.layers.entries()){
-      if(i===selected||l.hidden)continue;
+      if(selection.includes(i)||hidden(l))continue;
       const b=bounds(art.children[i]);
       xs.push(b.x,b.x+b.w/2,b.x+b.w);ys.push(b.y,b.y+b.h/2,b.y+b.h);
     }
@@ -723,6 +933,7 @@ function mount(root,api){
   function outline(){
     overlay.replaceChildren();
     const readout=$('.ve-status');readout.hidden=true;
+    if(drag?.kind==='lasso'){overlay.append(drag.preview);return}
     if(tool==='Pen'){
       const scale=svg.getScreenCTM()?.a;
       if(scale)previewPen(1/scale);
@@ -731,21 +942,21 @@ function mount(root,api){
     if(!node())return;
     const scale=svg.getScreenCTM()?.a;
     if(!scale||!svg.clientWidth)return;
-    const b=bounds(node()),ink=layer().locked?'#737b8c':'#3853d9',unit=1/scale;
+    const b=selectionBounds(),ink=blocked(layer())?'#737b8c':'#3853d9',unit=1/scale;
     const draw=(tag,atts)=>{const s=svgNode(tag,{fill:'none',stroke:ink,'stroke-width':1.4*unit,'pointer-events':'none',...atts});overlay.append(s);return s};
     const line=(x1,y1,x2,y2,stroke=ink)=>draw('line',{x1,y1,x2,y2,stroke,'stroke-width':unit});
-    const handle=(x,y,id,cursor,dot=false)=>{
+    const handle=(x,y,id,cursor,dot=false,owner=selected,active=false)=>{
       const size=(dot?4.2:4)*unit;
-      const color=!dot&&id.startsWith('pt:'+anchor+':')?ink:'white';
+      const color=active?ink:'white';
       const n=draw(dot?'circle':'rect',{...(dot?{cx:x,cy:y,r:size}:{x:x-size,y:y-size,width:size*2,height:size*2,rx:unit}),fill:color});
       const hit=draw('circle',{cx:x,cy:y,r:(coarse?13:8)*unit,fill:'transparent',stroke:'none',cursor,'pointer-events':'all'});
-      hit.dataset.handle=id;
+      hit.dataset.handle=id;hit.dataset.path=owner;
       hit.onpointerenter=()=>n.setAttribute('fill','#b6ccff');hit.onpointerleave=()=>n.setAttribute('fill',color);
     };
     for(const k of ['x','y','w','h']){
       field(k).value=round(b[k]);field(k).disabled=(k==='w'||k==='h')&&!b[k];
     }
-    if(layer().hidden)return;
+    if(hidden(layer()))return;
     if(drag?.moved){
       const [x,y,w,h]=data.view,g=drag.guide;
       if(g?.x!=null)line(g.x,y,g.x,y+h,'#dc278e');
@@ -755,44 +966,61 @@ function mount(root,api){
         drag.kind==='move'?'X '+Math.round(b.x)+'  Y '+Math.round(b.y):
         Math.round(b.w)+' × '+Math.round(b.h);
     }
-    if(tool==='Nodes'&&!layer().locked){
-      const model=drag?.model||pathModel(layer());
-      if(model){
-        const matrix=baseMatrix(node());
-        if(anchor!=null&&model.segments[anchor]?.p.length){
-          const p=new DOMPoint(...tail(model.segments[anchor])).matrixTransform(matrix);
-          field('pointX').value=round(p.x);field('pointY').value=round(p.y);
-          if(drag?.kind==='anchor')readout.textContent='X '+round(p.x)+'  Y '+round(p.y);
-        }
-        let last=null,start=null;const nodes=[];
-        const focused=anchor!=null?adjacentControls(model,anchor):null;
-        const pathOutline=svgNode(layer().type,{...layer().attrs,'pointer-events':'none',fill:'none',stroke:ink,
-          'stroke-width':1,'stroke-dasharray':'none','stroke-opacity':.5,opacity:1,'vector-effect':'non-scaling-stroke'});
-        overlay.append(pathOutline);
-        for(const [index,{cmd,p}] of model.segments.entries()){
-          if(cmd==='Z'){last=start;continue}
-          const at=j=>new DOMPoint(p[j],p[j+1]).matrixTransform(matrix),end=at(p.length-2);
-          if(cmd==='M')start=end;
-          for(let j=0;j<p.length-2;j+=2){
-            const match=ctrl=>ctrl&&ctrl[0]===index&&ctrl[1]===j;
-            if(focused?!Object.values(focused).some(match):model.segments.length>32)continue;
-            const control=at(j),connect=j===0?last:end;
-            if(cmd==='C'&&connect&&control.x===connect.x&&control.y===connect.y)continue;
-            if(connect)line(connect.x,connect.y,control.x,control.y);
-            if(cmd==='Q')line(end.x,end.y,control.x,control.y);
-            nodes.push([control,index,j,true]);
+    if(direct()&&!blocked(layer())){
+      const groups=pointGroups();
+      for(const owner of selectedIndices()){
+        const item=data.layers[owner],element=art.children[owner];
+        const model=pathModel(item),chosen=new Set(groups.get(owner));
+        const anchor=owner===selected?points.at(-1)?.[1]:null;
+        if(model){
+          const matrix=baseMatrix(element);
+          if(anchor!=null&&model.segments[anchor]?.p.length){
+            const p=new DOMPoint(...tail(model.segments[anchor])).matrixTransform(matrix);
+            field('pointX').value=round(p.x);field('pointY').value=round(p.y);
+            if(drag?.kind==='anchor')readout.textContent='X '+round(p.x)+'  Y '+round(p.y);
           }
-          nodes.push([end,index,p.length-2,false]);last=end;
-        }
-        // Put the active controls last so a dense run of points cannot occlude them.
-        if(focused)nodes.sort((a,b)=>Number(a[3])-Number(b[3]));
-        for(const [p,i,j,dot] of nodes)handle(p.x,p.y,'pt:'+i+':'+j,'move',dot);
-        return;
+          let last=null,start=null;const nodes=[];
+          const focused=anchor!=null?adjacentControls(model,anchor):null;
+          const pathOutline=svgNode(item.type,{...item.attrs,'pointer-events':'none',fill:'none',stroke:ink,
+            'stroke-width':1,'stroke-dasharray':'none','stroke-opacity':.5,opacity:1,'vector-effect':'non-scaling-stroke'});
+          overlay.append(pathOutline);
+          for(const [index,{cmd,p}] of model.segments.entries()){
+            if(cmd==='Z'){last=start;continue}
+            const at=j=>new DOMPoint(p[j],p[j+1]).matrixTransform(matrix),end=at(p.length-2);
+            if(cmd==='M')start=end;
+            for(let j=0;j<p.length-2;j+=2){
+              const match=ctrl=>ctrl&&ctrl[0]===index&&ctrl[1]===j;
+              if(focused?!Object.values(focused).some(match):model.segments.length>32)continue;
+              const control=at(j),connect=j===0?last:end;
+              if(cmd==='C'&&connect&&control.x===connect.x&&control.y===connect.y)continue;
+              if(connect)line(connect.x,connect.y,control.x,control.y);
+              if(cmd==='Q')line(end.x,end.y,control.x,control.y);
+              nodes.push([control,index,j,true]);
+            }
+            nodes.push([end,index,p.length-2,false]);last=end;
+          }
+          // Put the active controls last so a dense run of points cannot occlude them.
+          if(focused)nodes.sort((a,b)=>Number(a[3])-Number(b[3]));
+          for(const [p,i,j,dot] of nodes)handle(p.x,p.y,'pt:'+i+':'+j,'move',dot,owner,!dot&&chosen.has(i));
+        }else draw('rect',{...boxAttrs(bounds(element))});
       }
+      return;
+    }
+    if(selection.length>1)for(const i of selection){
+      draw('rect',{...boxAttrs(bounds(art.children[i])),'stroke-width':unit,'stroke-opacity':.6});
     }
     draw('rect',{x:b.x,y:b.y,width:b.w,height:b.h});
-    if(layer().locked||tool!=='Select')return;
+    if(blocked(layer()))return;
     const mx=b.x+b.w/2,my=b.y+b.h/2,right=b.x+b.w,bottom=b.y+b.h,space=(coarse?34:22)*unit;
+    if(tool==='Scale'||tool==='Rotate'){
+      const {cx=mx,cy=my,tip}=drag||{};
+      draw('circle',{cx,cy,r:5*unit,fill:'white'});
+      line(cx-8*unit,cy,cx+8*unit,cy);line(cx,cy-8*unit,cx,cy+8*unit);
+      if(tip)line(cx,cy,tip.x,tip.y);
+      if(drag?.factor)readout.textContent=drag.factor;
+      return;
+    }
+    if(tool!=='Select'&&tool!=='Transform')return;
     if(b.w>0&&b.h>0){
       for(const [x,y,id] of [[b.x,b.y,'nw'],[right,b.y,'ne'],[right,bottom,'se'],[b.x,bottom,'sw']]){
         if(id==='se'||(b.w>=space&&b.h>=space))handle(x,y,id,id+'-resize');
@@ -805,6 +1033,7 @@ function mount(root,api){
     if(ry<data.view[1]-(room-8)*unit)ry=bottom+20*unit;
     line(mx,ry<my?b.y:bottom,mx,ry);handle(mx,ry,'rotate','grab',true);
   }
+  const boxAttrs=({x,y,w,h})=>({x,y,width:w,height:h});
   function size(){
     const board=svg.parentElement, css=getComputedStyle(board);
     const padding=parseFloat(css.paddingLeft)+parseFloat(css.paddingRight);
@@ -815,35 +1044,45 @@ function mount(root,api){
   }
   function sidebar(){
     const isInk=inking(),l=layer(),a=isInk?pencil:l?.attrs||defaults,text=l?.type==='text';
-    $('.ve-props').disabled=$('.ve-object').disabled=!!l?.locked;
+    $('.ve-props').disabled=$('.ve-object').disabled=!!l&&!!blocked(l);
     $('.ve-name').hidden=!l;
     field('name').value=l?.name||'';
-    field('name').disabled=!!l?.locked;
+    field('name').disabled=!!locked(l);
     field('name').placeholder=l?.type||'';
     $('[data-pane=layers]').textContent='Layers · '+data.layers.length;
     $('.ve-title').textContent=l?l.name||l.type[0].toUpperCase()+l.type.slice(1):tool==='Select'?'Vector canvas':tool;
     $('.ve-hint').textContent=l?'Drag to move. Shift constrains resize.':tool==='Select'?'Select artwork to edit, or draw a new shape.':tool==='Text'?'Tap the canvas to place text.':'Drag on the canvas to draw.';
-    if(l?.locked)$('.ve-hint').textContent='Locked. Unlock in Layers to edit.';
-    else if(l?.hidden)$('.ve-hint').textContent='Hidden. Show in Layers to see changes.';
+    if(locked(l))$('.ve-hint').textContent='Locked. Unlock in Layers to edit.';
+    else if(hidden(l))$('.ve-hint').textContent='Hidden. Show in Layers to see changes.';
     else if(tool==='Nodes')$('.ve-hint').textContent=!l?'Pick a path, polygon or polyline.':pathModel(l)?'Drag square anchors or round curve handles.':'Select a path without arcs, up to 800 segments.';
     else if(l)$('.ve-hint').textContent='Drag to resize or rotate. Shift constrains, Alt skips snap.';
-    if(tool==='Pencil')$('.ve-hint').textContent='Drag to draw or tap for a dot. Press A for nodes, V to select.';
+    if(freehand())$('.ve-hint').textContent='Drag to draw or tap for a dot. Press A for nodes, V to select.';
     if(tool==='Pen')$('.ve-hint').textContent=draft.length?'Tap or drag the next anchor. Tap the first to close, or finish for an open path.':'Tap to place an anchor. Drag as you place it to pull curve handles.';
-    $('.ve-pencil-feel').hidden=tool!=='Pencil';
-    if(tool==='Pencil')lineSample(lineFeel());
+    $('.ve-pencil-feel').hidden=!freehand();
+    if(freehand())lineSample(lineFeel());
     $('.ve-path').hidden=tool!=='Pen';
     cmd('finish').disabled=draft.length<2;
     cmd('close').disabled=draft.length<3;
     cmd('cancel-path').disabled=!draft.length;
-    const activeModel=tool==='Nodes'&&l&&!l.locked&&!l.hidden?pathModel(l):null;
+    const activeModel=direct()&&!blocked(l)?pathModel(l):null;
     const state=canChange(activeModel,anchor);
     if(activeModel)$('.ve-hint').textContent=state?
       'Drag the filled point or its handles. Arrows nudge. Link aligns both tangents.':'Select a square anchor to edit the curve.';
+    if(selection.length>1)$('.ve-title').textContent=selection.length+' objects';
+    if(tool==='Nodes'&&!state)$('.ve-hint').textContent='Click an anchor or drag across points. Shift adds to your selection.';
+    if(points.length>1){
+      $('.ve-title').textContent=points.length+' anchors · '+selection.length+(selection.length>1?' paths':' path');
+      $('.ve-hint').textContent='Drag selected points together or nudge with arrows. Shift-click to add or remove.';
+    }
+    if(toolHints[tool]){
+      $('.ve-hint').textContent=toolHints[tool];
+      if(!l)$('.ve-title').textContent=toolLabel[tool]||tool;
+    }
     $('.ve-nodes').hidden=!state;
-    cmd('split').disabled=!state?.split;
+    cmd('split').disabled=!state?.split||points.length>1;
     cmd('remove-node').disabled=!state?.remove;
-    cmd('smooth').disabled=!state?.smooth;
-    cmd('corner').disabled=!state||activeModel.poly||state.count<2;
+    cmd('smooth').disabled=!state?.smooth||points.length>1;
+    cmd('corner').disabled=!state||activeModel.poly||state.count<2||points.length>1;
     cmd('link').setAttribute('aria-pressed',String(link));
     $('.ve-ink-options').hidden=isInk;
     field('fill-opacity').closest('label').hidden=isInk;
@@ -858,31 +1097,39 @@ function mount(root,api){
     for(const key of ['fill-opacity','stroke-opacity'])field(key).value=round(100*(a[key]??1));
     field('fill').closest('.ve-row').hidden=isInk;
     field('stroke-width').min=isInk?'0.01':'0';
-    ui.querySelectorAll('[data-color]').forEach(b=>{
-      b.title=(isInk?'Stroke ':'Fill ')+b.dataset.color;
-      b.setAttribute('aria-label',b.title);
-    });
+    colors?.set(a[isInk?'stroke':paint]);
+    $('.ve-gradient').hidden=!l||isInk;
+    rampTarget.value=paint;
+    const currentRamp=l?.[rampKey(paint)];
+    rampToggle.checked=!!currentRamp;
+    $('.ve-ramp').hidden=!currentRamp;
+    if(currentRamp)rampPanel?.set(currentRamp);
     field('text').hidden=!text;field('text').value=l?.text||'';
-    field('font-size').parentElement.hidden=!text&&tool!=='Text';
+    $('.ve-type').hidden=!text&&tool!=='Text';
+    if(text||tool==='Text')fonts?.update(a);
+    field('letter-spacing').value=a['letter-spacing']??0;
     field('font-size').value=a['font-size']??16;
+    for(const k of ['fill','stroke'])field(k).style.outline=(isInk?'stroke':paint)===k?'2px solid #3853d9':'';
     field('fill').value=hex(a.fill);field('clear').checked=a.fill==='none';
     field('stroke').value=hex(a.stroke==='none'||!a.stroke?defaults.stroke:a.stroke);
     field('stroke-width').value=(!a.stroke||a.stroke==='none')?0:a['stroke-width']??1;
     field('opacity').value=Math.round((a.opacity??1)*100);$('output').textContent=field('opacity').value+'%';
     field('width').value=data.view[2];field('height').value=data.view[3];
     $('.ve-object').hidden=!l;
-    cmd('up').disabled=!l||l.locked||selected===data.layers.length-1;cmd('down').disabled=selected<1||l?.locked;
+    const movable=selectedIndices();
+    cmd('up').disabled=!movable.some(i=>i<data.layers.length-1&&!selection.includes(i+1));
+    cmd('down').disabled=!movable.some(i=>i>0&&!selection.includes(i-1));
     cmd('snap').setAttribute('aria-pressed',String(snapping));
     cmd('undo').disabled=!history.length&&!draft.length;cmd('redo').disabled=!(draft.length?forward.length:forward.length||redo.length);
     const list=$('.ve-list');list.replaceChildren();
     if(!$('.ve-stack').hidden)data.layers.forEach((item,i)=>{
       const b=document.createElement('button'),swatch=document.createElement('i');
-      b.dataset.index=i;b.setAttribute('aria-current',String(i===selected));
+      b.dataset.index=i;b.setAttribute('aria-current',String(selection.includes(i)));
       swatch.style.backgroundColor=item.attrs.fill==='none'?item.attrs.stroke:item.attrs.fill||'black';
       const label=item.name||item.text||item.type+' '+(i+1);
       const row=document.createElement('div'),grip=document.createElement('span');
-      row.dataset.row=i;row.dataset.selected=String(i===selected);row.dataset.muted=String(!!item.hidden);row.className='ve-layer';
-      grip.className='ve-grip';grip.title=item.locked?'Unlock to reorder':'Drag to reorder';
+      row.dataset.row=i;row.dataset.selected=String(selection.includes(i));row.dataset.muted=String(!!item.hidden);row.className='ve-layer';
+      grip.className='ve-grip';grip.title=locked(item)?'Unlock to reorder':'Drag to reorder';
       grip.append(symbol('grip'));b.append(swatch,document.createTextNode(label));b.title=label;
       row.append(grip,b);
       for(const [key,icon,action] of [['hidden',item.hidden?'hidden':'eye',item.hidden?'Show':'Hide'],['locked',item.locked?'locked':'unlocked',item.locked?'Unlock':'Lock']]){
@@ -892,18 +1139,22 @@ function mount(root,api){
       }
       list.prepend(row);
     });
+    if(!$('.ve-stack').hidden)folderPanel?.paint();
     ui.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
-    svg.style.cursor=tool==='Select'?'default':tool==='Text'?'text':'crosshair';
+    svg.style.cursor=({Select:'default',Text:'text',Rotate:'grab',Transform:'move',Scale:'nwse-resize'})[tool]||'crosshair';
   }
   function render(){
+    if(api.boardList)for(const l of data.layers)l.boardId??='v-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
     svg.setAttribute('viewBox',data.view.join(' '));
     crop.setAttribute('viewBox',data.view.join(' '));
     ['x','y','width','height'].forEach((k,i)=>crop.setAttribute(k,data.view[i]));
-    art.replaceChildren();
+    art.replaceChildren();defs.replaceChildren();
     data.layers.forEach((l,i)=>{
       const n=svgNode(l.type,l.attrs,l.text);n.dataset.index=i;
-      if(l.hidden)n.setAttribute('visibility','hidden');
-      if(l.locked||l.hidden)n.style.pointerEvents='none';
+      for(const k of ['fill','stroke'])putRamp(defs,n,l,k,rampId(k,i),svgNode);
+      if(l.type==='text'&&fonts){fonts.style(n,l.attrs);fonts.ensure(l)}
+      if(hidden(l))n.setAttribute('visibility','hidden');
+      if(blocked(l))n.style.pointerEvents='none';
       art.append(n);
     });
     sidebar();size();
@@ -912,49 +1163,62 @@ function mount(root,api){
     if(tool==='Pen'&&name!=='Pen'){
       if(draft.length>1){
         finishPath(false);
-        if(i<0&&(name==='Select'||name==='Nodes'))i=selected;
+        if(i<0&&keepsSelection(name))i=selected;
       }else resetPath();
     }
-    anchor=null;selected=i;tool=name;sidebar();outline();
+    if(freehand())widths[tool]=pencil['stroke-width'];
+    if(name==='Brush'||name==='Pencil')pencil['stroke-width']=widths[name];
+    const keep=i>=0&&i===selected&&keepsSelection(name);
+    setSelection(i<0?[]:keep?selection:[i],keep&&direct()&&(name==='Nodes'||name==='Lasso')?points:[]);
+    tool=name;
+    if(name==='Gradient'){
+      if(layer()&&(layer().type==='line'||layer().attrs.fill==='none'&&!layer().gradient))paint='stroke';
+      $('.ve-gradient').open=true;
+      if(selectedIndices().length&&!layer()[rampKey(paint)])commitRamp(defaultRamp());
+    }
+    sidebar();outline();
   }
   function apply(patch){
     okay(!drag&&!sorting&&!draft.length,'Finish drawing first.');
     const i=patch?.index??selected;
     okay(Number.isInteger(i)&&data.layers[i],'Select a layer first.');
-    okay(!data.layers[i].locked,'Unlock the layer before editing.');
+    okay(!locked(data.layers[i]),'Unlock the layer before editing.');
     edit(()=>{
-      selected=i;tool='Select';anchor=null;
+      setSelection([i]);tool='Select';
       const l=layer();
       if(patch.attrs)l.attrs={...l.attrs,...patch.attrs};
+      for(const k of ['fill','stroke']){
+        if(patch.attrs?.[k]!==undefined)delete l[rampKey(k)];
+        if(patch[rampKey(k)]!==undefined)setRamp(l,k,patch[rampKey(k)]);
+      }
       if(patch.text!==undefined){okay(l.type==='text','Select a text layer.');l.text=patch.text}
     });
   }
   function draw(input){
     okay(!disposed&&!drag&&!sorting&&!draft.length,'Finish editing before drawing.');
     const next=appendDrawing(data,input),added=next.layers.length-data.layers.length;
-    edit(()=>{data=next;selected=data.layers.length-1;tool='Select'});
+    edit(()=>{data=next;setSelection([data.layers.length-1]);tool='Select'});
     return {added,layerCount:data.layers.length};
   }
   function change(k,v){
     if(k==='width'||k==='height'){edit(()=>data.view[k==='width'?2:3]=+v);return}
-    if(k==='name'){if(layer()&&!layer().locked)edit(()=>layer().name=v.trim());return}
+    if(k==='name'){if(layer()&&!locked(layer()))edit(()=>layer().name=v.trim());return}
     if(k==='text'){apply({text:v});return}
     if(k==='pointX'||k==='pointY'){
-      if(tool!=='Nodes'||anchor==null||layer()?.locked||layer()?.hidden)return;
+      if(!direct()||anchor==null||blocked(layer()))return;
       const model=pathModel(layer()),base=baseMatrix(node());
       const p=new DOMPoint(...tail(model.segments[anchor])).matrixTransform(base);
-      p[k==='pointX'?'x':'y']=+v;
-      const dest=p.matrixTransform(base.inverse());
-      edit(()=>Object.assign(layer().attrs,moveAnchor(model,anchor,dest.x,dest.y)));
+      edit(()=>pointMotion()(k==='pointX'?+v-p.x:0,k==='pointY'?+v-p.y:0));
       return;
     }
     if(['x','y','w','h'].includes(k)){
-      const b=bounds(node()),m=baseMatrix(node());
+      const b=selectionBounds();
       const t=new DOMMatrix();
       if(k==='x'||k==='y')t.translateSelf(k==='x'?+v-b.x:0,k==='y'?+v-b.y:0);
       else t.translateSelf(b.x,b.y).scaleSelf(k==='w'?+v/b.w:1,k==='h'?+v/b.h:1).translateSelf(-b.x,-b.y);
-      edit(()=>transform(layer().attrs,t.multiply(m)));return;
+      edit(()=>transformSelection(t));return;
     }
+    if(k==='fill'||k==='stroke')paint=k;
     if(k==='clear'){k='fill';v=v?'none':defaults.fill==='none'?palette[3]:defaults.fill}
     if(k==='stroke-dasharray'&&!v.trim())v='none';
     if(k==='noStroke'){k='stroke';v=v?'none':field('stroke').value}
@@ -966,17 +1230,100 @@ function mount(root,api){
   }
   function appearance(a){
     if(layer()){
-      okay(!layer().locked,'Unlock the layer before editing.');
-      edit(()=>Object.assign(layer().attrs,a));
+      okay(!locked(layer()),'Unlock the layer before editing.');
+      edit(()=>{
+        for(const i of selectedIndices()){
+          const item=data.layers[i];
+          if(item.type!=='text'&&Object.keys(a).some(k=>k.startsWith('font-')||k==='letter-spacing'))continue;
+          for(const k of ['fill','stroke'])if(a[k]!==undefined)delete item[rampKey(k)];
+          Object.assign(item.attrs,a);
+        }
+      });
     }else{
       Object.assign(inking()?pencil:defaults,attrs('rect',a));
       sidebar();outline();
     }
   }
+  // IDs travel with a shape even through reordering, paste, undo and grouping.
+  // A folder has its own stable key and may be pinned while hidden on the canvas.
+  const groupKey=f=>'group-'+f.id;
+  function boardList(){
+    const rows=[],seen=new Set();
+    for(let i=data.layers.length-1;i>=0;i--){
+      const l=data.layers[i],f=folderFor(data,l);
+      if(f&&!seen.has(f.id)){
+        rows.push({id:groupKey(f),name:f.name,kind:'Group',selected:false});seen.add(f.id);
+      }
+      rows.push({id:l.boardId,name:(f?f.name+' / ':'')+(l.name||l.text||l.type+' '+(i+1)),kind:l.type,selected:selection.includes(i)});
+    }
+    return rows;
+  }
+  function boardSource(id){
+    const f=data.folders?.find(f=>groupKey(f)===id);
+    const ids=data.layers.flatMap((l,i)=>(f?l.folder===f.id:l.boardId===id)?[i]:[]);
+    okay(ids.length,'That vector source was removed.');
+    return {ids,f};
+  }
+  function boardSelect(id){
+    const {ids,f}=boardSource(id);
+    const parent=f||folderFor(data,data.layers[ids[0]]);
+    if(api.projectPage&&parent?.hidden){
+      const old=snapshot();
+      for(const other of data.folders)other.hidden=other.id!==parent.id;
+      remember(old);render();
+    }
+    if(parent)delete parent.collapsed;
+    tool='Select';setSelection(ids.filter(i=>!blocked(data.layers[i])));
+    pane('layers');outline();
+    const row=parent?$('.ve-folder[data-folder="'+parent.id+'"]'):$('[data-row="'+ids[0]+'"]');
+    row?.scrollIntoView({block:'center',inline:'nearest'});
+    if(!selection.length)api.status('The source is hidden or locked. Show or unlock it in Layers to edit.');
+  }
+  async function boardPreview(id){
+    const {ids,f}=boardSource(id);
+    const layers=ids.map(i=>structuredClone(data.layers[i])).filter(l=>!f||!l.hidden);
+    okay(layers.length,'This folder has no visible contents.');
+    for(const l of layers){delete l.hidden;delete l.folder}
+    const css=await fonts?.css(layers);
+    // A hidden tab has no layout. Measure offscreen with the same typefaces.
+    const probe=svgNode('svg',{width:900,height:900});
+    probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+    let view;
+    try{
+      const boxes=layers.map(l=>{
+        const n=svgNode(l.type,l.attrs,l.text);
+        if(l.type==='text')fonts?.style(n,l.attrs);
+        probe.append(n);
+        const box=bounds(n),m=baseMatrix(n);
+        const padding=l.attrs.stroke&&l.attrs.stroke!=='none'?
+          (+l.attrs['stroke-width']||1)*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d)):0;
+        return {x:box.x-padding,y:box.y-padding,x2:box.x+box.w+padding,y2:box.y+box.h+padding};
+      });
+      const edge=(key,fn)=>fn(...boxes.map(b=>b[key]));
+      const x=edge('x',Math.min),y=edge('y',Math.min);
+      const w=edge('x2',Math.max)-x,h=edge('y2',Math.max)-y;
+      const pad=Math.max(1,Math.max(w,h)*.025);
+      view=[x-pad,y-pad,w+2*pad,h+2*pad];
+    }finally{probe.remove()}
+    const ratio=900/Math.max(view[2],view[3]);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(view[2]*ratio));canvas.height=Math.max(1,Math.round(view[3]*ratio));
+    const source=serialize({version:1,view,layers},css,[canvas.width,canvas.height]);
+    const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
+    try{
+      const img=new Image();img.src=url;await img.decode();
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/png');
+    }finally{URL.revokeObjectURL(url)}
+  }
   async function download(png){
-    const blob=new Blob([serialize(data)],{type:'image/svg+xml'});
+    const output=visibleArtwork(validateVector(data));
+    const css=await fonts?.css(output.layers);
+    if(disposed)return;
+    const blob=new Blob([serialize(output,css)],{type:'image/svg+xml'});
     if(!png)return api.download(blob,'artwork.svg');
-    const [,,w,h]=data.view;
+    const [,,w,h]=output.view;
     okay(w*h<=16000000&&Math.max(w,h)<=8192,'PNG limit: 16 MP and 8,192 px per side. Export SVG instead.');
     const url=URL.createObjectURL(blob);
     try{
@@ -1013,7 +1360,7 @@ function mount(root,api){
     const attrs={...pencil,d:penPath(draft,closed)};
     const next=appendDrawing(data,{layers:[{type:'path',attrs}]});
     resetPath();
-    edit(()=>{data=next;tool='Nodes';selected=data.layers.length-1;anchor=null});
+    edit(()=>{data=next;tool='Nodes';setSelection([data.layers.length-1])});
   }
   function penMove(e){
     const tip=point(e),p=drag.anchor;
@@ -1029,19 +1376,94 @@ function mount(root,api){
   }
   function nodeAction(c){
     const model=pathModel(layer());
-    if(tool!=='Nodes'||anchor==null||!model||layer().hidden||layer().locked)return;
+    if(!direct()||anchor==null||!model||blocked(layer()))return;
     if(c==='link'){link=!link;sidebar();return}
+    if(points.length>1){
+      if(c!=='remove-node')return;
+      edit(()=>{
+        for(const [i,indices] of pointGroups()){
+          const m=pathModel(data.layers[i]);
+          for(const j of indices.sort((a,b)=>b-a))dropAnchor(m,j);
+          writeModel(data.layers[i],m);
+        }
+        setSelection(selection);
+      });
+      return;
+    }
     edit(()=>{
       if(c==='split')anchor=splitSegment(model,anchor);
       if(c==='remove-node')anchor=dropAnchor(model,anchor);
       if(c==='smooth'||c==='corner'){
         link=c==='smooth';anchor=setSmooth(model,anchor,link);
       }
-      writeModel(layer(),model);
+      writeModel(layer(),model);choosePoints([[selected,anchor]]);
+    });
+  }
+  const selectedLayers=()=>selectedIndices().map(i=>structuredClone(data.layers[i]));
+  function recolor(fn){
+    okay(!drag&&!sorting&&!draft.length&&selectedIndices().length,'Select artwork first.');
+    edit(()=>{
+      for(const i of selectedIndices()){
+        const a=data.layers[i].attrs;
+        for(const k of ['fill','stroke']){
+          const color=a[k]??(k==='fill'?'#000000':'none');
+          if(color!=='none')a[k]=fn(color);
+          for(const stop of data.layers[i][rampKey(k)]?.stops||[])stop.color=fn(stop.color).slice(0,7);
+        }
+      }
+    });
+  }
+  function paste(layers,dx=16,dy=16,duplicate=false){
+    okay(!drag&&!sorting&&!draft.length&&layers?.length,'Choose artwork to paste.');
+    const copies=structuredClone(layers);
+    for(const l of copies){
+      delete l.boardId;
+      if(!duplicate)delete l.folder;
+    }
+    const checked=validateVector({...data,layers:copies}).layers;
+    const offset=new DOMMatrix().translate(dx,dy);
+    for(const l of checked)transform(l.attrs,offset.multiply(baseMatrix(svgNode(l.type,l.attrs))));
+    edit(()=>{
+      const at=duplicate?selectedIndices().at(-1)+1:data.layers.length;
+      data.layers.splice(at,0,...checked);
+      tool='Select';setSelection(checked.map((l,i)=>at+i));
     });
   }
   function command(c){
-    if(drag)return;
+    if(drag||sorting||!c)return;
+    if(!draft.length&&['lock-selected','hide-selected','unlock-all','show-all'].includes(c)){
+      const ids=selectedIndices(),all=c.endsWith('all');
+      if(!all&&!ids.length)return;
+      const flag=c.includes('lock')?'locked':'hidden';
+      edit(()=>{
+        if(all){
+          for(const item of [...data.layers,...data.folders||[]])delete item[flag];
+        }else{
+          for(const i of ids)data.layers[i][flag]=true;
+          setSelection([]);
+        }
+      });
+      return;
+    }
+    if(c==='convert-point'){
+      const model=layer()&&pathModel(layer());
+      if(!model||anchor==null||points.length!==1)return;
+      const curved=Object.values(adjacentControls(model,anchor)).some(Boolean);
+      const mode=curved?'corner':'smooth';
+      if(!cmd(mode).disabled)nodeAction(mode);
+      return;
+    }
+    if(c==='deselect'){resetPath();select(-1,tool==='Nodes'?'Nodes':'Select');return}
+    if(c==='select-all'||c==='same-fill'){
+      if(draft.length)return;
+      const color=l=>l.attrs.fill==='none'?'none':hex(l.attrs.fill||'#000000');
+      if(c==='same-fill'&&!layer())return;
+      const fill=layer()&&color(layer());
+      selectIndices(data.layers.map((_,i)=>i).filter(i=>c==='select-all'||color(data.layers[i])===fill));return;
+    }
+    if(c==='toggle-paint'){paint=paint==='fill'?'stroke':'fill';sidebar();return}
+    if(c==='default-colors'){appearance(inking()?{stroke:'#000000','stroke-width':1}:{fill:'#ffffff',stroke:'#000000','stroke-width':1});return}
+    if(c==='none'){if(!inking())appearance({[paint]:'none'});return}
     if(c==='finish'||c==='close'){finishPath(c==='close');return}
     if(c==='cancel-path'){resetPath();sidebar();outline();return}
     if(c==='undo'||c==='redo'){
@@ -1055,46 +1477,64 @@ function mount(root,api){
       if(from.length){
         const prev=tool;
         to.push(snapshot());restore(from.pop());
-        if(prev==='Pencil'||prev==='Pen')select(-1,prev);
-        if(prev==='Nodes'&&layer())select(selected,'Nodes');
+        if(['Pencil','Pen','Brush'].includes(prev))select(-1,prev);
       }
       return;
     }
     if(c==='swap'){
-      if(inking()||layer()?.locked)return;
-      const a=layer()?.attrs||defaults;
-      const stroke=a.stroke&&+a['stroke-width']!==0?a.stroke:'none';
-      appearance({fill:stroke,stroke:a.fill??'#000000','stroke-width':+a['stroke-width']||1,
+      if(inking()||layer()&&blocked(layer()))return;
+      const swap=a=>Object.assign(a,{fill:a.stroke&&+a['stroke-width']!==0?a.stroke:'none',
+        stroke:a.fill??'#000000','stroke-width':+a['stroke-width']||1,
         'stroke-opacity':a['fill-opacity']??1,'fill-opacity':a['stroke-opacity']??1});
+      if(layer())edit(()=>selectedIndices().forEach(i=>{
+        const l=data.layers[i];swap(l.attrs);[l.gradient,l.strokeGradient]=[l.strokeGradient,l.gradient];
+      }));
+      else {swap(defaults);sidebar()}
       return;
     }
     if(['smooth','corner','link','split','remove-node'].includes(c)){nodeAction(c);return}
     if(c==='svg'||c==='png'){okay(!draft.length,'Finish the path before export.');download(c==='png').catch(e=>api.status(e.message));return}
     if(c==='snap'){snapping=!snapping;cmd('snap').setAttribute('aria-pressed',String(snapping));return}
-    if(c==='blank'){okay(!draft.length,'Finish or cancel the current path first.');resetPath();edit(()=>{data.layers=[];selected=-1;tool='Select'});return}
-    if(!layer()||layer().locked)return;
-    anchor=null;
+    if(c==='blank'){okay(!draft.length,'Finish or cancel the current path first.');resetPath();edit(()=>{data.layers=[];delete data.folders;setSelection([]);tool='Select'});return}
+    const ids=selectedIndices();
+    if(!ids.length)return;
+    if(c==='copy'||c==='duplicate'){paste(selectedLayers(),16,16,true);return}
     edit(()=>{
-      if(c==='del'){data.layers.splice(selected,1);selected=-1}
-      else if(c==='copy'){
-        const l=structuredClone(layer());
-        transform(l.attrs,new DOMMatrix().translate(16,16).multiply(baseMatrix(node())));
-        data.layers.splice(++selected,0,l);
-      }else if(c==='up'||c==='down'){
-        const to=selected+(c==='up'?1:-1);
-        if(data.layers[to]){data.layers.splice(to,0,data.layers.splice(selected,1)[0]);selected=to}
+      if(c==='del'){
+        data.layers=data.layers.filter((_,i)=>!ids.includes(i));setSelection([]);
+      }else if(['up','down','front','back'].includes(c)){
+        const chosen=new Set(ids.map(i=>data.layers[i]));
+        const a=data.layers;
+        if(c==='up'||c==='down'){
+          const dir=c==='up'?1:-1;
+          for(const i of (dir>0?ids.reverse():ids)){
+            const j=i+dir;
+            if(a[j]&&!chosen.has(a[j]))[a[i],a[j]]=[a[j],a[i]];
+          }
+        }else{
+          const rest=a.filter(l=>!chosen.has(l));
+          data.layers=c==='front'?[...rest,...chosen]:[...chosen,...rest];
+        }
+        setSelection(data.layers.map((l,i)=>chosen.has(l)?i:-1));
       }else if(c.startsWith('align-')){
-        const b=bounds(node()),[x,y,w,h]=data.view;
+        const b=selectionBounds(),[x,y,w,h]=data.view;
         const [dx,dy]={left:[x-b.x,0],center:[x+(w-b.w)/2-b.x,0],right:[x+w-b.x-b.w,0],
           top:[0,y-b.y],middle:[0,y+(h-b.h)/2-b.y],bottom:[0,y+h-b.y-b.h]}[c.slice(6)];
-        transform(layer().attrs,new DOMMatrix().translate(dx,dy).multiply(baseMatrix(node())));
+        transformSelection(new DOMMatrix().translate(dx,dy));
       }else if(c==='rotate'||c==='flip'){
-        const b=bounds(node()),x=b.x+b.w/2,y=b.y+b.h/2;
+        const b=selectionBounds(),x=b.x+b.w/2,y=b.y+b.h/2;
         const t=new DOMMatrix().translate(x,y);
         if(c==='rotate')t.rotateSelf(15);else t.scaleSelf(-1,1);
-        transform(layer().attrs,t.translate(-x,-y).multiply(baseMatrix(node())));
+        transformSelection(t.translate(-x,-y));
       }
     });
+  }
+  function clickLayer(i,add=false){
+    const name=['Nodes','Rotate','Scale','Transform'].includes(tool)?tool:'Select';
+    if(add&&blocked(data.layers[i]))return;
+    const next=add?selectedIndices():[];
+    if(!next.includes(i))next.push(i);else next.splice(next.indexOf(i),1);
+    tool=name;setSelection(next);sidebar();outline();
   }
   const guard=fn=>e=>{try{fn(e)}catch(err){if(drag)cancel();if(sorting)endSort(false);api.status(err.message)}};
   ui.onclick=guard(e=>{
@@ -1102,23 +1542,24 @@ function mount(root,api){
     if(b.dataset.pane){if(tool==='Pen'&&b.dataset.pane==='layers'){finishPath(false);if(tool==='Pen')select(-1)}pane(b.dataset.pane);return}
     if(b.dataset.action){
       const i=+b.closest('[data-row]').dataset.row;
-      edit(()=>{selected=i;anchor=null;if(inking())tool='Select';data.layers[i][b.dataset.action]=!data.layers[i][b.dataset.action]});return;
+      okay(!folderFor(data,data.layers[i])?.locked,'Unlock the folder first.');
+      edit(()=>{setSelection([i]);if(inking())tool='Select';data.layers[i][b.dataset.action]=!data.layers[i][b.dataset.action]});return;
     }
     if(b.dataset.tool){
       const name=b.dataset.tool;
-      select(name==='Nodes'||(tool==='Nodes'&&name==='Select')?selected:-1,name);pane('edit');
+      select(keepsSelection(name)?selected:-1,name);pane('edit');
     }
-    else if(b.dataset.color)change(inking()?'stroke':'fill',b.dataset.color);
-    else if(b.dataset.index!==undefined){select(+b.dataset.index,tool==='Nodes'?'Nodes':'Select');svg.focus({preventScroll:true})}
+    else if(b.dataset.color)change(inking()?'stroke':paint,b.dataset.color);
+    else if(b.dataset.index!==undefined){clickLayer(+b.dataset.index,e.shiftKey);svg.focus({preventScroll:true})}
     else command(b.dataset.c);
   });
   ui.oninput=e=>{
-    if(layer()?.locked||drag||sorting)return;
+    if(layer()&&blocked(layer())||drag||sorting)return;
     if(e.target===field('opacity')){
       $('output').textContent=e.target.value+'%';
-      node()?.setAttribute('opacity',e.target.value/100);
+      for(const i of selectedIndices())art.children[i].setAttribute('opacity',e.target.value/100);
     }
-    if(e.target===field('fill')||e.target===field('stroke'))node()?.setAttribute(e.target.dataset.field,e.target.value);
+    if(e.target===field('fill')||e.target===field('stroke'))for(const i of selectedIndices())art.children[i].setAttribute(e.target.dataset.field,e.target.value);
   };
   // A stable parent keeps pointer capture while the row order is previewed.
   const list=$('.ve-list');
@@ -1126,7 +1567,7 @@ function mount(root,api){
     const grip=e.target.closest('.ve-grip');
     if(!grip||drag||sorting||e.button!==0)return;
     const row=grip.closest('[data-row]'),from=+row.dataset.row;
-    if(data.layers[from].locked)return;
+    if(locked(data.layers[from]))return;
     e.preventDefault();list.setPointerCapture(e.pointerId);
     row.dataset.moving='';sorting={from,row,to:from,id:e.pointerId};
   });
@@ -1146,7 +1587,10 @@ function mount(root,api){
     const {from,to,row}=sorting;sorting=null;
     delete row.dataset.moving;
     const marker=list.querySelector('[data-drop]');if(marker)delete marker.dataset.drop;
-    if(commit&&from!==to)edit(()=>{data.layers.splice(to,0,data.layers.splice(from,1)[0]);selected=to;anchor=null;if(inking())tool='Select'});
+    if(commit&&from!==to&&!locked(data.layers[to]))edit(()=>{
+      const target=data.layers[to].folder;
+      if(target)data.layers[from].folder=target;else delete data.layers[from].folder;
+      data.layers.splice(to,0,data.layers.splice(from,1)[0]);setSelection([to]);if(inking())tool='Select'});
   }
   list.onpointerup=guard(e=>{if(e.pointerId===sorting?.id)endSort(true)});
   list.onpointercancel=list.onlostpointercapture=e=>{if(e.pointerId===sorting?.id)endSort(false)};
@@ -1166,6 +1610,97 @@ function mount(root,api){
     if(drag.kind==='ink'){drag.preview.remove();drag=null;return}
     const old=drag.old;drag=null;restore(old);
   }
+  // Work in artboard coordinates, applying each object's own transform.
+  function visitAnchors(rect,callback){
+    for(let i=data.layers.length-1;i>=0;i--){
+      const item=data.layers[i];
+      if(blocked(item))continue;
+      const n=art.children[i],b=bounds(n);
+      if(!overlaps(b,rect))continue;
+      const model=pathModel(item);if(!model)continue;
+      const matrix=baseMatrix(n);
+      let start=null;
+      for(const [j,seg] of model.segments.entries()){
+        if(seg.cmd==='Z')continue;
+        if(seg.cmd==='M')start=tail(seg);
+        else if(model.segments[j+1]?.cmd==='Z'&&start&&samePoint(start,tail(seg)))continue;
+        const p=new DOMPoint(...tail(seg)).matrixTransform(matrix);
+        if(p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h)callback(i,j,p,seg.p.length-2);
+      }
+    }
+  }
+  function overlaps(a,b){return a.x<=b.x+b.w&&a.x+a.w>=b.x&&a.y<=b.y+b.h&&a.y+a.h>=b.y}
+  function marquee({x,y},finish){
+    const {start:s,add}=drag;
+    const box={x:Math.min(s.x,x),y:Math.min(s.y,y),w:Math.abs(x-s.x),h:Math.abs(y-s.y)};
+    if(!finish){
+      if(!drag.box){
+        drag.box=svgNode('rect',{fill:'#3853d91a',stroke:'#3853d9','stroke-width':1,
+          'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 3','pointer-events':'none'});
+        overlay.append(drag.box);
+      }
+      for(const [k,v] of Object.entries(boxAttrs(box)))drag.box.setAttribute(k,v);
+      return;
+    }
+    if(tool==='Nodes'){
+      const hits=add?[...points]:[];
+      visitAnchors(box,(i,j)=>hits.push([i,j]));
+      choosePoints(hits);
+    }else{
+      const hits=add?selectedIndices():[];
+      data.layers.forEach((l,i)=>{
+        if(blocked(l))return;
+        const b=bounds(art.children[i]);
+        if(overlaps(b,box)&&!(b.x<box.x&&b.y<box.y&&b.x+b.w>box.x+box.w&&b.y+b.h>box.y+box.h))hits.push(i);
+      });
+      setSelection(hits);
+    }
+  }
+  function lasso(e,finish){
+    const {trail,preview,add}=drag,inv=svg.getScreenCTM().inverse();
+    for(const sample of e.getCoalescedEvents?.()||[])sampleInk(trail,point(sample,inv),inv.a);
+    sampleInk(trail,point(e,inv),inv.a);
+    preview.setAttribute('points',trail.map(p=>p.x+','+p.y).join(' '));
+    if(!finish)return;
+    const hits=add?[...points]:[];
+    if(trail.length>=3){
+      if(!preview.isConnected)overlay.append(preview);
+      const {x,y,width:w,height:h}=preview.getBBox();
+      visitAnchors({x,y,w,h},(i,j,p)=>{if(preview.isPointInFill(p))hits.push([i,j])});
+    }
+    choosePoints(hits);
+    drag=null;sidebar();outline();
+    api.status(points.length+' anchor'+(points.length===1?'':'s')+' selected.');
+  }
+  function sampleColor(index,stroke){
+    const target=data.layers[index];
+    if(blocked(target)){api.status('Click a visible, unlocked object.');return}
+    const a=target.attrs,fill=a.fill??'#000000',line=a.stroke??'none';
+    const color=stroke||fill==='none'?line:fill;
+    if(color==='none'){api.status('No paint to sample here.');return}
+    if(!layer())pencil.stroke=color;
+    change(paint,color);
+    api.status('Sampled '+paint+' · '+color);
+  }
+  function markObjects(e){
+    // Pointer capture redirects event targets, so hit-test the visible artwork.
+    const {last,marked}=drag,dx=e.clientX-last.x,dy=e.clientY-last.y;
+    const steps=Math.min(256,Math.max(1,Math.ceil(Math.hypot(dx,dy)/2)));
+    const fresh=[];
+    for(let j=1;j<=steps;j++){
+      const n=document.elementFromPoint(last.x+dx*j/steps,last.y+dy*j/steps);
+      if(n?.parentNode!==art)continue;
+      const i=+n.dataset.index;
+      if(blocked(data.layers[i])||marked.has(i))continue;
+      marked.add(i);fresh.push(n);
+    }
+    last.x=e.clientX;last.y=e.clientY;
+    for(const n of fresh)n.setAttribute('data-erasing','');
+    if(fresh.length){
+      const readout=$('.ve-status');readout.hidden=false;
+      readout.textContent=marked.size+' marked · Release to erase';
+    }
+  }
   svg.onpointerdown=guard(e=>{
     if(drag||sorting||e.button!==0)return;
     e.preventDefault();svg.focus({preventScroll:true});
@@ -1179,7 +1714,7 @@ function mount(root,api){
       drag={kind:'pen',id:e.pointerId,anchor:{...p,dx:0,dy:0}};
       svg.setPointerCapture(e.pointerId);outline();return;
     }
-    if(tool==='Pencil'){
+    if(freehand()){
       if(e.isPrimary===false)return;
       okay(data.layers.length<1500,'Layer limit reached.');
       const points=[point(e)],preview=svgNode('path',{...pencil,d:inkPath(points),'pointer-events':'none'});
@@ -1189,31 +1724,82 @@ function mount(root,api){
       svg.setPointerCapture(e.pointerId);return;
     }
     const start=point(e),old=snapshot(),{x,y}=start;
-    if(tool==='Select'||tool==='Nodes'){
-      let handle=e.target.dataset.handle;
-      if(tool==='Nodes'&&handle){
-        // Several touch targets can overlap. Resolve to the closest visible
-        // anchor rather than whichever DOM element was drawn last.
-        let min=Infinity;
-        for(const n of overlay.children){
-          if(!n.dataset.handle)continue;
-          const d=Math.hypot(+n.getAttribute('cx')-x,+n.getAttribute('cy')-y);
-          if(d<min){min=d;handle=n.dataset.handle}
-        }
+    const hit=e.target.dataset.index==null?-1:+e.target.dataset.index;
+    if(tool==='Gradient'){
+      if(hit>=0&&!selection.includes(hit)){clickLayer(hit);tool='Gradient'}
+      if(!selectedIndices().length)return;
+      if(layer().type==='line'||layer().attrs.fill==='none'&&!layer().gradient)paint='stroke';
+      const ramp=layer()[rampKey(paint)]||defaultRamp();
+      const n=node(),inverse=n.getScreenCTM().inverse(),box=n.getBBox();
+      drag={kind:'gradient',id:e.pointerId,old:snapshot(),ramp,box,inverse,from:point(e,inverse)};
+      svg.setPointerCapture(e.pointerId);return;
+    }
+    if(tool==='Eyedropper'){sampleColor(hit,e.shiftKey);return}
+    if(tool==='Lasso'){
+      const preview=svgNode('polygon',{fill:'#3853d91a',stroke:'#3853d9','fill-rule':'evenodd',
+        'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 3','pointer-events':'none'});
+      drag={kind:'lasso',old,id:e.pointerId,add:e.shiftKey,trail:[start],preview};
+      overlay.append(preview);svg.setPointerCapture(e.pointerId);return;
+    }
+    if(tool==='Eraser'){
+      drag={kind:'erase',old,id:e.pointerId,marked:new Set(),last:{x:e.clientX,y:e.clientY}};
+      svg.setPointerCapture(e.pointerId);markObjects(e);return;
+    }
+    if(tool==='Rotate'||tool==='Scale'){
+      if(!selectedIndices().length&&hit>=0&&!blocked(data.layers[hit]))clickLayer(hit);
+      if(!selectedIndices().length){api.status('Select artwork to transform.');return}
+      const b=selectionBounds(),cx=b.x+b.w/2,cy=b.y+b.h/2;
+      drag={kind:tool.toLowerCase(),start,old,id:e.pointerId,base:bases(),b,cx,cy};
+      svg.setPointerCapture(e.pointerId);return;
+    }
+    if(tool==='Select'||tool==='Nodes'||tool==='Transform'){
+      let handle=e.target.dataset.handle,owner=+(e.target.dataset.path??selected);
+      if(tool==='Nodes'){
+        const r=(coarse?13:8)/svg.getScreenCTM().a;
+        let min=r+.001;
+        if(handle){
+          for(const n of overlay.children){
+            if(!n.dataset.handle)continue;
+            const d=Math.hypot(+n.getAttribute('cx')-x,+n.getAttribute('cy')-y);
+            if(d<min){min=d;handle=n.dataset.handle;owner=+n.dataset.path}
+          }
+        }else visitAnchors({x:x-r,y:y-r,w:2*r,h:2*r},(i,j,p,k)=>{
+          const d=Math.hypot(p.x-x,p.y-y);
+          if(d<min){min=d;handle='pt:'+j+':'+k;owner=i}
+        });
       }
-      if(!handle)select(e.target.dataset.index===undefined?-1:+e.target.dataset.index,tool);
-      if(!layer()||layer().locked||layer().hidden)return;
-      if(tool==='Nodes'&&!handle)return;
-      const base=baseMatrix(node()),b=bounds(node());
+      // A full-artboard background should not prevent a marquee. Click to
+      // select it explicitly first if you intend to move the background.
+      const background=hit>=0&&data.layers[hit].type==='rect'&&!selection.includes(hit)&&bounds(art.children[hit]);
+      const [vx,vy,vw,vh]=data.view;
+      if(!handle&&(tool==='Nodes'||hit<0||background&&background.x<=vx&&background.y<=vy&&
+        background.x+background.w>=vx+vw&&background.y+background.h>=vy+vh)){
+        drag={kind:'marquee',start,old,id:e.pointerId,add:e.shiftKey,hit};
+        svg.setPointerCapture(e.pointerId);return;
+      }
+      if(!handle){
+        if(e.shiftKey||!selection.includes(hit))clickLayer(hit,e.shiftKey);
+        if(!selection.includes(hit)||blocked(layer()))return;
+      }
       const kind=!handle?'move':handle==='rotate'?'rotate':handle.startsWith('pt:')?'anchor':'resize';
       if(kind==='anchor'){
-        const [,idx,j]=handle.split(':').map(Number),model=pathModel(layer());
-        if(!model)return;
+        const [,idx,j]=handle.split(':').map(Number),model=pathModel(data.layers[owner]);
+        if(!model||blocked(data.layers[owner]))return;
+        const base=baseMatrix(art.children[owner]);
         const inverse=base.inverse();okay(Number.isFinite(inverse.a),'Cannot edit points on a flattened transform.');
-        const coords=model.segments[idx].p;
-        const active=j===coords.length-2?idx:j===0?idx-1:idx;
-        if(anchor!==active){
-          anchor=model.segments[active]?.p.length?active:idx;link=false;
+        const coords=model.segments[idx].p,isPoint=j===coords.length-2;
+        let active=isPoint?idx:j===0?idx-1:idx;
+        if(!model.segments[active]?.p.length)active=idx;
+        const contourInfo=contour(model,active);
+        if(contourInfo?.first)active=contourInfo.start;
+        const other=points.filter(([i,k])=>i!==owner||k!==active),already=other.length!==points.length;
+        if(e.shiftKey&&already&&isPoint){
+          choosePoints(other);sidebar();outline();return;
+        }
+        const changed=anchor!==active||selected!==owner;
+        choosePoints([...(isPoint&&(e.shiftKey||already)?other:[]),[owner,active]]);
+        if(changed){
+          link=false;
           const {incoming,outgoing}=adjacentControls(model,anchor);
           if(incoming&&outgoing&&[incoming,outgoing].every(([i])=>model.segments[i].cmd==='C')){
             const [x,y]=tail(model.segments[anchor]);
@@ -1223,20 +1809,22 @@ function mount(root,api){
             link=a*c+b*d<0&&Math.abs(a*d-b*c)<1e-4*Math.hypot(a,b)*Math.hypot(c,d);
           }
         }
-        drag={start,old,id:e.pointerId,kind,base,b,model,inverse,idx,j,origin:[coords[j],coords[j+1]]};
+        drag={start,old,id:e.pointerId,kind,base,model,inverse,idx,j,origin:[coords[j],coords[j+1]],
+          motion:isPoint?pointMotion():null};
         sidebar();outline();
-      }else drag={start,old,id:e.pointerId,kind,base,b,handle,targets:snapping&&kind==='move'?guides():null};
+      }else drag={start,old,id:e.pointerId,kind,base:bases(),b:selectionBounds(),handle,
+        targets:snapping&&kind==='move'?guides():null};
     }else{
       const a={...defaults};
       if(tool==='Text'){
         if(a.fill==='none')a.fill=palette[0];
         edit(()=>{
-          selected=data.layers.push({type:'text',attrs:{...a,x,y,'font-family':'Arial, sans-serif'},text:'Text'})-1;
+          setSelection([data.layers.push({type:'text',attrs:{...a,x,y},text:'Text'})-1]);
           tool='Select';
         });
         pane('edit');field('text').focus();field('text').select();return;
       }
-      delete a['font-size'];
+      for(const key of ['font-size','font-family','font-weight','font-style','letter-spacing'])delete a[key];
       if(tool==='Line'){
         a.fill='none';a['stroke-width']=+a['stroke-width']||5;
         a['stroke-linecap']??='round';a['stroke-linejoin']??='round';
@@ -1245,11 +1833,15 @@ function mount(root,api){
       okay(data.layers.length<1500,'Layer limit reached.');
       const type=tool.toLowerCase();
       drag={start,old,id:e.pointerId,kind:type};
-      selected=data.layers.push({type,attrs:a})-1;
+      setSelection([data.layers.push({type,attrs:a})-1]);
       const n=svgNode(type,a);n.dataset.index=selected;art.append(n);
     }
     svg.setPointerCapture(e.pointerId);
   });
+  const board=$('.ve-board');
+  board.onpointerdown=e=>{
+    if(e.target===board&&!e.defaultPrevented&&keepsSelection(tool))svg.onpointerdown(e);
+  };
   function trace(e,finish){
     const {points,preview}=drag,inverse=svg.getScreenCTM().inverse();
     for(const sample of e.getCoalescedEvents?.()||[])sampleInk(points,point(sample,inverse),inverse.a);
@@ -1271,12 +1863,26 @@ function mount(root,api){
   }
   svg.onpointermove=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    if(drag.kind==='gradient'){
+      const {ramp,box,inverse,from}=drag,to=point(e,inverse);
+      const norm=p=>[(p.x-box.x)/Math.max(1,box.width),(p.y-box.y)/Math.max(1,box.height)];
+      const [x,y]=norm(from),[u,v]=norm(to),dx=u-x,dy=v-y,radial=ramp.type==='radial';
+      const angle=Math.atan2(dy,dx),extent=Math.abs(Math.cos(angle))+Math.abs(Math.sin(angle));
+      const clamp=(n,lo=0,hi=100)=>Math.min(hi,Math.max(lo,Math.round(n)));
+      drag.next={...ramp,angle:clamp((angle*180/Math.PI+360)%360,0,360),
+        x:clamp(radial?x*100:(x+u)*50),y:clamp(radial?y*100:(y+v)*50),
+        scale:clamp(Math.hypot(dx,dy)*(radial?200:100/extent),10,300)};
+      previewRamp(drag.next);return;
+    }
+    if(drag.kind==='lasso')return lasso(e,false);
+    if(drag.kind==='erase')return markObjects(e);
     if(drag.kind==='ink')return trace(e,false);
     if(drag.kind==='pen')return penMove(e);
     const {start:s,kind:k,base,b}=drag,{x,y}=point(e),dx=x-s.x,dy=y-s.y;
-    const a=layer().attrs;
     if(!drag.moved&&Math.hypot(dx,dy)*svg.getScreenCTM().a<2)return;
     drag.moved=true;
+    if(k==='marquee')return marquee({x,y},false);
+    const a=layer().attrs;
     if(k==='move'){
       const useSnap=drag.targets&&!e.altKey,dist=5/svg.getScreenCTM().a;
       const sx=useSnap?snapAxis(b.x,b.w,dx,drag.targets.xs,dist):{delta:dx};
@@ -1285,27 +1891,50 @@ function mount(root,api){
         const freeze=Math.abs(dx)>Math.abs(dy)?sy:sx;freeze.delta=0;freeze.guide=null;
       }
       drag.guide={x:sx.guide,y:sy.guide};
-      transform(a,new DOMMatrix().translate(sx.delta,sy.delta).multiply(base));
+      transformSelection(new DOMMatrix().translate(sx.delta,sy.delta),base);
+    }
+    if(k==='scale'){
+      const {cx,cy}=drag,r=8/svg.getScreenCTM().a;
+      const u=s.x-cx,v=s.y-cy;
+      const factor=(delta,axis)=>Math.max(.01,1+delta/(Math.abs(axis)<r?r*Math.sign(axis||1):axis));
+      let sx=Math.abs(u)<r&&Math.abs(v)>=r?1:factor(dx,u);
+      let sy=Math.abs(v)<r&&Math.abs(u)>=r?1:factor(dy,v);
+      if(e.shiftKey)sx=sy=Math.max(.01,Math.hypot(x-cx,y-cy)/Math.max(r,Math.hypot(u,v)));
+      drag.factor=Math.round(100*sx)+'% × '+Math.round(100*sy)+'%';
+      drag.tip={x,y};
+      transformSelection(new DOMMatrix().translate(cx,cy).scale(sx,sy).translate(-cx,-cy),base);
     }
     if(k==='rotate'){
+      drag.tip={x,y};
       const cx=b.x+b.w/2,cy=b.y+b.h/2;
       let angle=(Math.atan2(y-cy,x-cx)-Math.atan2(s.y-cy,s.x-cx))*180/Math.PI;
       angle=(angle+540)%360-180;
       if(e.shiftKey)angle=Math.round(angle/15)*15;
       drag.angle=angle;
-      transform(a,new DOMMatrix().translate(cx,cy).rotate(angle).translate(-cx,-cy).multiply(base));
+      transformSelection(new DOMMatrix().translate(cx,cy).rotate(angle).translate(-cx,-cy),base);
     }
     if(k==='anchor'){
       const {model,inverse,idx,j,origin}=drag;
       let ux=dx,uy=dy;
       if(e.shiftKey){if(Math.abs(dx)>Math.abs(dy))uy=0;else ux=0}
       const px=origin[0]+ux*inverse.a+uy*inverse.c,py=origin[1]+ux*inverse.b+uy*inverse.d;
-      Object.assign(a,j===model.segments[idx].p.length-2?
-        moveAnchor(model,idx,px,py):moveControl(model,idx,j,px,py,anchor,link&&!e.altKey));
+      if(drag.motion)drag.motion(ux,uy);
+      else{moveControl(model,idx,j,px,py,anchor,link&&!e.altKey);updatePath(selected,model)}
+      outline();return;
     }
     if(k==='resize'){
-      const t=stretch(b,drag.handle,dx,dy,e.shiftKey);
-      transform(a,new DOMMatrix().translate(t.x,t.y).scale(t.sx,t.sy).translate(-t.x,-t.y).multiply(base));
+      const h=drag.handle;
+      if(tool==='Transform'&&(e.metaKey||e.ctrlKey)&&h.length===1&&b.w&&b.h){
+        const vertical=h==='n'||h==='s';
+        const x=h==='w'?b.x+b.w:b.x,y=h==='n'?b.y+b.h:b.y;
+        const m=new DOMMatrix();
+        if(vertical)m.c=dx/(h==='n'?-b.h:b.h);else m.b=dy/(h==='w'?-b.w:b.w);
+        transformSelection(new DOMMatrix().translate(x,y).multiply(m).translate(-x,-y),base);
+      }else{
+        const f=e.altKey?2:1,t=stretch(b,h,dx*f,dy*f,e.shiftKey);
+        if(e.altKey){t.x=b.x+b.w/2;t.y=b.y+b.h/2}
+        transformSelection(new DOMMatrix().translate(t.x,t.y).scale(t.sx,t.sy).translate(-t.x,-t.y),base);
+      }
     }
     if(k==='rect')Object.assign(a,{x:Math.min(s.x,x),y:Math.min(s.y,y),width:Math.abs(dx),height:Math.abs(dy)});
     if(k==='ellipse')Object.assign(a,{cx:(x+s.x)/2,cy:(y+s.y)/2,rx:Math.abs(dx)/2,ry:Math.abs(dy)/2});
@@ -1315,63 +1944,112 @@ function mount(root,api){
   });
   svg.onpointerup=guard(e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    if(drag.kind==='gradient'){
+      const value=drag.next||drag.ramp;drag=null;
+      $('.ve-gradient').open=true;commitRamp(value);return;
+    }
+    if(drag.kind==='lasso')return lasso(e,true);
+    if(drag.kind==='erase'){
+      markObjects(e);
+      const {marked}=drag;drag=null;
+      if(marked.size)edit(()=>{data.layers=data.layers.filter((l,i)=>!marked.has(i));setSelection([])});
+      return;
+    }
     if(drag.kind==='ink')return trace(e,true);
     if(drag.kind==='pen'){
       penMove(e);draft.push(drag.anchor);drag=null;forward.length=0;
       sidebar();outline();return;
+    }
+    if(drag.kind==='marquee'){
+      if(drag.moved)marquee(point(e),true);
+      else if(drag.hit>=0)clickLayer(drag.hit,drag.add);
+      else if(!drag.add)setSelection([]);
+      drag=null;sidebar();outline();return;
     }
     if(!drag.moved){
       if(!drag.base){api.status('Drag on the artboard to draw.');const name=tool;cancel();select(-1,name)}
       else drag=null;
       return;
     }
-    data=validateVector(data);remember(drag.old);tool=drag.kind==='anchor'?'Nodes':'Select';drag=null;render();
+    data=validateVector(data);remember(drag.old);if(!['Rotate','Scale','Transform'].includes(tool))tool=drag.kind==='anchor'?'Nodes':'Select';drag=null;render();
     if($('.ve-stack').hidden)$('.ve-side').scrollTop=0;
   });
   svg.onpointercancel=svg.onlostpointercapture=e=>{if(drag?.id===e.pointerId&&(e.type==='pointercancel'||e.target===svg))cancel()};
   ui.onkeydown=guard(e=>{
-    if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+    if(e.defaultPrevented||e.isComposing||e.target.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     const key=e.key.toUpperCase(),mod=e.ctrlKey||e.metaKey;
     if(key==='ESCAPE'){endSort(false);cancel();resetPath();select(-1);return}
     if(drag||sorting)return;
     if(mod&&key==='Z'){e.preventDefault();command(e.shiftKey?'redo':'undo');return}
     if(mod&&key==='D'){e.preventDefault();command('copy');return}
+    if(mod&&key==='A'){e.preventDefault();command(e.shiftKey?'deselect':'select-all');return}
+    if(mod&&['[',']','{','}'].includes(key)){
+      const up=key===']'||key==='}';
+      e.preventDefault();command(e.shiftKey?(up?'front':'back'):(up?'up':'down'));return;
+    }
     if(mod||e.altKey)return;
     if(key==='ENTER'&&tool==='Pen'&&e.target===svg&&draft.length>1){e.preventDefault();finishPath(false);return}
-    if(key==='X'&&e.shiftKey){e.preventDefault();command('swap');return}
+    const action={X:e.shiftKey?'swap':'toggle-paint',D:'default-colors','/':'none',Y:'same-fill'}[key];
+    if(action){e.preventDefault();command(action);return}
     if(tool==='Pen'&&draft.length&&['DELETE','BACKSPACE'].includes(key)){e.preventDefault();command('undo');return}
-    const name=tools.find(t=>t[1]===key)?.[0];
-    if(name){select(name==='Nodes'||name==='Select'?selected:-1,name);pane('edit');return}
-    if(!layer()||layer().locked)return;
-    const onPoint=tool==='Nodes'&&anchor!=null&&!layer().hidden;
+    const name=tools.find(t=>t[1]===(e.shiftKey&&key==='E'?'Shift+E':key))?.[0];
+    if(name){e.preventDefault();select(keepsSelection(name)?selected:-1,name);pane('edit');return}
+    if(blocked(layer()))return;
+    const onPoint=direct()&&anchor!=null&&!blocked(layer());
     if(key==='DELETE'||key==='BACKSPACE'){e.preventDefault();command(onPoint?'remove-node':'del');return}
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
     if(Array.isArray(delta)){
       e.preventDefault();const m=new DOMMatrix().translate(...delta.map(n=>n*(e.shiftKey?10:1)));
-      if(onPoint){
-        const model=pathModel(layer()),inverse=baseMatrix(node()).inverse();
-        const [x,y]=tail(model.segments[anchor]);
-        edit(()=>Object.assign(layer().attrs,moveAnchor(model,anchor,
-          x+inverse.a*m.e+inverse.c*m.f,y+inverse.b*m.e+inverse.d*m.f)));
-      }else edit(()=>transform(layer().attrs,m.multiply(baseMatrix(node()))));
+      if(onPoint)edit(()=>pointMotion()(m.e,m.f));
+      else edit(()=>transformSelection(m));
     }
   });
+  function pageKey(e){
+    if(root.inert||root.hidden||disposed||e.defaultPrevented||e.isComposing||ui.contains(e.target)||
+      e.target.isContentEditable||document.querySelector('dialog[open]'))return;
+    ui.onkeydown(e);
+  }
+  document.addEventListener?.('keydown',pageKey);
+  function prepareType(){
+    okay(!drag&&!sorting&&!draft.length,'Finish the current edit first.');
+    if(layer()?.type!=='text'||blocked(layer()))select(-1,'Text');
+    pane('edit');
+  }
   const observer=new ResizeObserver(size);observer.observe(svg.parentElement);render();
   return {
+    boardList,boardPreview,boardSelect,hasAnchor:()=>direct()&&anchor!=null,
+    chooseFont(){prepareType();fonts.open()},
     async importFiles(files){
-      okay(files.length===1&&files[0].size<=3000000,'Choose one SVG file up to 3 MB.');
-      const next=parseSVG(await files[0].text());
+      if(fonts&&files.some(f=>/\.(ttf|otf|woff2?)$/i.test(f.name))){
+        okay(files.every(f=>/\.(ttf|otf|woff2?)$/i.test(f.name)),'Import fonts separately from SVG artwork.');
+        prepareType();
+        await fonts.importFiles(files);
+        return;
+      }
+      okay(files.length===1&&files[0].size<=108000000,'Choose one SVG file with up to 3 MB of artwork.');
+      const next=parseSVG(await files[0].text(),fonts?.parseFontCSS);
+      await fonts?.restore(next.fonts,next.layers);
+      delete next.fonts;
       if(disposed)return;
-      endSort(false);cancel();resetPath();edit(()=>{data=next;selected=-1;anchor=null;tool='Select'});
+      endSort(false);cancel();resetPath();edit(()=>{data=next;setSelection([]);tool='Select'});
       api.status('SVG opened. '+data.layers.length+' editable layers.');
     },
-    async save(){okay(!drag&&!sorting&&!draft.length,'Finish the vector edit before saving.');return validateVector(data)},
+    async save(){
+      okay(!drag&&!sorting&&!draft.length,'Finish the vector edit before saving.');
+      const project=validateVector(data),embedded=await fonts?.save(project.layers);
+      if(embedded?.length)project.fonts=embedded;
+      return project;
+    },
     suspend(){endSort(false);cancel()},
     async load(project){
-      const next=validateVector(project);endSort(false);cancel();resetPath();data=next;selected=-1;anchor=null;tool='Select';history.length=redo.length=0;render();
+      const next=validateVector(project);
+      await fonts?.restore(project.fonts,next.layers);
+      endSort(false);cancel();resetPath();data=next;setSelection([]);tool='Select';history.length=redo.length=0;render();
+      if(data.folders?.length)pane('layers');
     },
-    apply,draw,
-    destroy(){cancel();disposed=true;observer.disconnect();ui.remove()}
+    group:folderPanel?.group,ungroup:folderPanel?.ungroup,createFolder:folderPanel?.createFolder,
+    apply,draw,selectedIndices,selectedLayers,selectIndices,command,paste,recolor,refreshView:outline,
+    destroy(){document.removeEventListener?.('keydown',pageKey);cancel();disposed=true;fonts?.destroy();observer.disconnect();ui.remove()}
   };
 }
-export const vector={id:'vector',label:'Vector',formats:'SVG (basic shapes, paths and text, up to 3 MB)',mount};
+export const vector={id:'vector',label:'Vector',formats:'SVG artwork up to 3 MB or TTF, OTF, WOFF and WOFF2 fonts',mount};

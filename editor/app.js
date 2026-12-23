@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: MIT
-import { photo } from './photo.js?v=studio-fluid-1';
+import { photo } from './photo.js?v=studio-fonts-1';
 import { labelPhotoKeys, photoAction, photoCommands, photoKeydown, typing } from './photo-keys.js?v=studio-fluid-1';
-import { vector } from './vector.js?v=studio-fluid-1';
-import { video } from './video.js?v=studio-fluid-1';
-import { mountCommands } from './commands.js?v=studio-fluid-1';
+import { vector } from './vector.js?v=studio-fonts-1';
+import { mountFonts } from './font-picker.js?v=studio-fonts-1';
+import { mountFolders } from './folders.js?v=studio-fonts-1';
+import { mountRamp } from './ramps.js?v=studio-fonts-1';
+import { palettes, mountPalettes } from './palettes.js?v=studio-fonts-1';
+import { mountMenu } from './menu.js?v=studio-fonts-1';
+import { video } from './video.js?v=studio-fonts-1';
+import { board } from './board.js?v=studio-fonts-1';
+import { mountCommands } from './commands.js?v=studio-fonts-1';
 
 const VERSION = 1;
 const FORMAT = 'josh-studio';
 const MAX_BYTES = 410 * 1024 * 1024; // Includes base64 overhead for the source media.
-const modules = [photo, vector, video];
+const modules = [photo, vector, video, board];
+const projectPage = document.documentElement.dataset.project;
+let changed = () => {};
+let workspaceName = projectPage;
 const modes = modules.map(mod => mod.id);
 const accept = {
   photo: '.jpg,.jpeg,.png,.webp,.avif,.gif,.bmp,.heic,.heif',
-  vector: '.svg,image/svg+xml',
-  video: '.mp4,.webm,.mov,.m4v,.mkv,.ogv'
+  vector: '.svg,image/svg+xml,.ttf,.otf,.woff,.woff2',
+  video: '.mp4,.webm,.mov,.m4v,.mkv,.ogv',
+  board: ''
 };
 const byId = id => document.getElementById(id);
 const workspace = byId('je-workspace');
@@ -26,6 +36,8 @@ const drop = byId('je-drop');
 let live = new Map();
 let active = 'photo';
 let busy = false;
+
+const vault = projectPage ? await (await import('./unlock.js?v=studio-fonts-1')).unlockPage(projectPage) : null;
 
 function status(message) {
   const el = byId('je-status');
@@ -41,7 +53,7 @@ function guard(condition, message) {
   if (!condition) throw new Error(message);
 }
 function validMode(id) {
-  guard(modes.includes(id), 'Choose Photo, Vector or Video.');
+  guard(modes.includes(id), 'Choose Photo, Vector, Video or Idea Board.');
 }
 function download(blob, filename) {
   guard(blob instanceof Blob && blob.size, 'There is nothing to download.');
@@ -76,6 +88,15 @@ function stage() {
       const entry = { root, mod };
       panels.set(mod.id, entry);
       entry.editor = mod.mount(root, {
+        mountFonts, mountFolders, mountPalettes, projectPage,
+        pin: id => ui(() => pin(true, [id])),
+        boardList: mode => panels.get(mode).editor.boardList(),
+        boardPreview: (mode, id) => panels.get(mode).editor.boardPreview(id),
+        boardSelect(mode, id) {
+          if (panels !== live) return;
+          ready(); select(mode); live.get(mode).editor.boardSelect(id);
+        },
+        mountRamp: (host, options) => mountRamp(host, { ...options, palettes }),
         status(message) {
           if (panels === live && active === mod.id) status(message);
         },
@@ -105,17 +126,32 @@ function show(id) {
     tab.tabIndex = selected ? 0 : -1;
   }
   importInput.accept = accept[id];
-  importInput.multiple = id === 'video';
+  importInput.multiple = id === 'video' || id === 'vector';
   const { mod } = live.get(id);
   byId('je-import').title = 'Import ' + mod.label + ': ' + mod.formats;
+  byId('je-pin').hidden = id === 'board';
+  if (id === 'board') byId('je-import').title = 'Add items from Photo, Vector or Video';
   status(mod.formats);
+  live.get(id).editor.resume?.();
 }
 function select(id) {
   validMode(id);
   if (active !== id) {
+    changed();
     live.get(active).editor.suspend?.();
     show(id);
   }
+}
+async function pin(linked = true, ids) {
+  ready();
+  const mode = active;
+  const target = live.get('board').editor;
+  if (mode === 'board') return target.choose();
+  const rows = live.get(mode).editor.boardList();
+  ids ??= rows.filter(row => row.selected).map(row => row.id);
+  select('board');
+  if (!ids.length) return target.choose();
+  return target.add(mode, ids, linked);
 }
 function ready() {
   guard(!busy && !dialog.open, 'Finish the current operation first.');
@@ -174,6 +210,9 @@ async function parseProject(input) {
   guard(record(data) && data.format === FORMAT && data.version === VERSION,
     'Open a version 1 Josh Studio project (.josh.json). Use Import for individual files.');
   validMode(data.active);
+  // v1 projects created before Idea Board remain readable.
+  if (record(data.modes) && !Object.hasOwn(data.modes, 'board') && data.active !== 'board')
+    data = {...data, modes: {...data.modes, board: {version: 1}}};
   guard(record(data.modes) && Object.keys(data.modes).length === modes.length &&
     modes.every(id => record(data.modes[id]) && data.modes[id].version === 1),
     'This project must contain photo, vector and video data.');
@@ -191,12 +230,15 @@ async function restore(data) {
   }
   const previous = live;
   live = next;
+  workspaceName = projectPage || (typeof data.workspace==='string' && data.workspace.length<=100 ? data.workspace : undefined);
   dispose(previous);
   show(data.active);
   status('Project opened.');
+  changed();
 }
 async function snapshot() {
   const data = { format: FORMAT, version: VERSION, active, modes: {} };
+  if (workspaceName) data.workspace = workspaceName;
   for (const [id, { editor }] of live) data.modes[id] = await editor.save();
   return data;
 }
@@ -210,6 +252,8 @@ function confirmReplacement() {
 function openProject(input, ask = false) {
   return run('Checking project…', async () => {
     const data = await parseProject(input);
+    if (projectPage) guard(data.workspace === projectPage,
+      'Open other projects in the main editor. This page keeps a separate '+projectPage+' draft.');
     if (ask && !await confirmReplacement()) { status('Kept the current project.'); return; }
     status('Opening project…');
     await restore(data);
@@ -226,7 +270,7 @@ function downloadProject() {
   return run('Preparing project…', async () => {
     const file = new Blob([JSON.stringify(await snapshot())], { type: 'application/json' });
     guard(file.size <= MAX_BYTES, 'This project exceeds 410 MiB. Reduce the source media before saving.');
-    download(file, 'Josh Studio.josh.json');
+    download(file, (projectPage || 'Josh Studio') + '.josh.json');
     status('Project download started.');
   });
 }
@@ -235,15 +279,18 @@ function importFiles(files, id = active) {
     const list = Array.from(files);
     guard(list.length && list.every(file => hasBrand(file, File, 'name')), 'Choose files to import.');
     select(id);
+    guard(id !== 'board', 'Use Add items to bring sources onto the board.');
     await live.get(id).editor.importFiles(list);
+    changed();
     status('Imported ' + list.length + (list.length === 1 ? ' file.' : ' files.'));
   });
 }
 
 // Only the active mode can be edited. Each module validates its own values.
 const fields = {
-  photo: ['exposure', 'contrast', 'highlights', 'shadows', 'warmth', 'tint', 'saturation', 'vibrance', 'vignette', 'crop', 'turn', 'flip', 'opacity', 'blend', 'x', 'y', 'scale', 'angle', 'visible', 'index', 'filter', 'strength'],
-  vector: ['index', 'attrs', 'text'],
+  photo: ['exposure', 'contrast', 'highlights', 'shadows', 'warmth', 'tint', 'saturation', 'vibrance', 'vignette', 'crop', 'turn', 'flip', 'opacity', 'blend', 'x', 'y', 'scale', 'angle', 'visible', 'index', 'filter', 'strength', 'gradient'],
+  vector: ['index', 'attrs', 'text', 'gradient', 'strokeGradient'],
+  board: [],
   video: ['in', 'out', 'speed', 'volume', 'motion']
 };
 function apply(patch) {
@@ -254,7 +301,7 @@ function apply(patch) {
   const editor = live.get(active).editor;
   guard(typeof editor.apply === 'function', 'Adjustments unavailable in this mode.');
   editor.apply(patch);
-  status('Adjustment applied.');
+  changed(); status('Adjustment applied.');
 }
 // Drawings add validated paths to the active artboard. No URL, file, media
 // bytes, existing layer content, or arbitrary code are exposed by this API.
@@ -268,7 +315,7 @@ function draw(payload) {
   const editor = live.get('vector').editor;
   guard(typeof editor.draw === 'function', 'Drawing is unavailable in this build.');
   const result = editor.draw(payload);
-  status('Added ' + result.added + (result.added === 1 ? ' drawing path.' : ' drawing paths.'));
+  changed(); status('Added ' + result.added + (result.added === 1 ? ' drawing path.' : ' drawing paths.'));
   return result;
 }
 function paint(payload) {
@@ -276,14 +323,14 @@ function paint(payload) {
   guard(active === 'photo', 'Switch to Photo to paint.');
   validateTree(payload);
   const result = live.get('photo').editor.paint(payload);
-  status('Paint applied to layer.');
+  changed(); status('Paint applied to layer.');
   return result;
 }
 function layerAction(action) {
   ready();
   guard(active === 'photo' && typeof action === 'string', 'Choose a Photo layer action.');
   const result = live.get('photo').editor.layerOp(action);
-  status('Layer updated.');
+  changed(); status('Layer updated.');
   return result;
 }
 function paintMask(payload) {
@@ -292,14 +339,15 @@ function paintMask(payload) {
     Array.isArray(payload.strokes), 'Provide brush gestures for an active Photo layer mask.');
   validateTree(payload);
   const result = live.get('photo').editor.appendMask(payload.strokes);
-  status('Layer mask updated.');
+  changed(); status('Layer mask updated.');
   return result;
 }
 function newCanvas(options) {
   ready();
   guard(active === 'photo', 'Switch to Photo for a new canvas.');
   validateTree(options);
-  return live.get('photo').editor.newCanvas(options);
+  const result = live.get('photo').editor.newCanvas(options);
+  changed(); return result;
 }
 function metadata() {
   return { version: VERSION, active, busy: busy || dialog.open, modes: [...modes] };
@@ -307,7 +355,7 @@ function metadata() {
 function switchMode(id) { ready(); select(id); return metadata(); }
 
 // Public same-page API. Project objects contain source media and are never
-// returned by the model-facing tools. No network endpoint or storage is used.
+// returned by the model-facing tools. Dedicated project pages store drafts locally.
 function exposeAPI() {
   window.JoshEditor = Object.freeze({
     version: VERSION, status: metadata, switchMode, apply, draw, paint, paintMask, layerAction, newCanvas,
@@ -384,7 +432,8 @@ for (const tab of tabs) {
 byId('je-alert').querySelector('button').onclick = () => { alertBox.hidden = true; };
 byId('je-cancel').onclick = () => dialog.close('cancel');
 byId('je-replace').onclick = () => dialog.close('replace');
-byId('je-import').onclick = () => ui(() => choose(importInput));
+byId('je-pin').onclick = () => ui(() => pin());
+byId('je-import').onclick = () => ui(() => active === 'board' ? live.get('board').editor.choose() : choose(importInput));
 byId('je-open').onclick = () => ui(() => choose(openInput));
 byId('je-save').onclick = () => ui(downloadProject);
 importInput.onchange = () => {
@@ -394,10 +443,11 @@ openInput.onchange = () => {
   if (openInput.files.length) ui(() => openProject(openInput.files[0], true));
 };
 const photoReady = () => live.get('photo')?.editor.shortcutsReady?.() ?? true;
+const fontCommand = ['fonts', 'Choose font in Vector', 'text type typography Google Fonts import custom free', ''];
 const photoIds = new Set(photoCommands.map(([id]) => id));
 byId('je-commands').title = 'Search commands and shortcuts (Ctrl or ⌘ K, or ? in Photo)';
 document.addEventListener('keydown', event => {
-  if (busy || event.defaultPrevented || typing(event) || dialog.open || byId('je-command-dialog').open) return;
+  if (busy || event.defaultPrevented || event.target.closest?.('.je-fonts') || typing(event) || dialog.open || byId('je-command-dialog').open) return;
   if (active === 'photo' && live.has('photo')) {
     photoKeydown(event, live.get('photo').root, photoReady(), () => byId('je-commands').click());
     if (event.defaultPrevented || !photoReady()) return;
@@ -419,7 +469,7 @@ window.addEventListener('dragover', event => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
   if (busy) return;
-  drop.textContent = 'Drop media or a Josh Studio project';
+  drop.textContent = 'Drop media, fonts or a Josh Studio project';
   drop.hidden = false;
 });
 window.addEventListener('dragleave', event => {
@@ -440,10 +490,44 @@ window.addEventListener('drop', event => {
   });
 });
 
+async function openWorkspace() {
+  const { draftStore, trackDraft } = await import('./drafts.js?v=studio-fonts-1');
+  const indicator = document.querySelector('.je-local span');
+  const starter = vault.starter;
+  const warn = () => {
+    indicator.textContent = 'Save a copy';
+    report(Error('Local draft storage unavailable. Use Save to download your edits before leaving.'));
+  };
+  let store;
+  try { store = await draftStore(projectPage, vault); } catch { /* Saving a file still works. */ }
+  try { await restore(await parseProject(store?.project || starter())); }
+  catch (err) {
+    if (!store?.project) throw err;
+    store = null;
+    await restore(await parseProject(starter()));
+  }
+  if (store) changed = trackDraft({store, snapshot, ready: () => !busy && !dialog.open, indicator, report});
+  else warn();
+  byId('je-lock').onclick = () => ui(async () => {
+    ready();
+    if (store) {
+      try { await changed.flush(); }
+      catch (err) {
+        if (!confirm('The latest changes could not be saved locally. Lock and lose those changes?')) return;
+      }
+    }
+    else if (!confirm('Local storage is unavailable. Locking will close this copy. Continue?')) return;
+    document.body.hidden = true;
+    location.reload();
+  });
+  byId('je-reset-workspace').onclick = () => ui(() => openProject(starter(), true));
+  status(projectPage + ' · Solo a folder in Layers or open Idea Board to compare all 36 lockups.');
+}
 try {
   live = stage();
   const startMode = new URLSearchParams(location.search).get('mode');
-  show(modes.includes(startMode) ? startMode : 'photo');
+  if (projectPage) await run('Opening '+projectPage+'…', openWorkspace);
+  else show(modes.includes(startMode) ? startMode : 'photo');
   if (active === 'photo' && new URLSearchParams(location.search).get('tool') === 'brush')
     live.get('photo').root.querySelector('[data-b="brush"]').click();
   byId('je-start').remove();
@@ -458,12 +542,24 @@ mountCommands({
   root: byId('je-command-dialog'), trigger: byId('je-commands'),
   mode: () => active,
   canOpen: () => live.size === modes.length && !busy && !dialog.open && (active !== 'photo' || photoReady()),
-  extraCommands: () => active === 'photo' ? photoCommands : [],
-  extraAction: id => active === 'photo' && photoIds.has(id) && photoReady()
-    ? photoAction(live.get('photo').root, id) : null,
+  extraCommands: () => [
+    ...(active === 'photo' ? photoCommands : []), fontCommand,
+    ...(active !== 'board' ? [['pin','Link selection to Idea Board','source','Ctrl/⌘ Shift B'],
+      ['freeze','Copy snapshot to Idea Board','unlinked','']] : [])
+  ],
+  extraAction(id) {
+    if (id === 'pin' || id === 'freeze') return () => ui(() => pin(id==='pin'));
+    if (id === 'fonts') return () => ui(() => {
+      select('vector');
+      live.get('vector').editor.chooseFont();
+    });
+    return active === 'photo' && photoIds.has(id) && photoReady()
+      ? photoAction(live.get('photo').root, id) : null;
+  },
   editControl(action) {
     if (photoIds.has(action)) return null;
     const panel = live.get(active)?.root;
+    if (active === 'board') return panel?.querySelector('[data-board="'+(action==='export'?'png':action)+'"]');
     if (action === 'pencil')
       return active === 'vector' ? panel?.querySelector('button[data-tool="Pencil"]') : null;
     const attr = active === 'photo' ? 'data-b' : active === 'vector' ? 'data-c' : null;
@@ -477,3 +573,5 @@ mountCommands({
   modeControl(id) { return byId('tab-' + id); },
   projectControl(id) { return byId('je-' + id); },
 });
+
+if (live.size) mountMenu({pin, active: () => active, editor: () => live.get(active)?.editor, run: ui, report});

@@ -58,22 +58,34 @@ export function trimEdge(c,key,shift,limit){
   const x=c[key]+frameTime(shift)*c.speed
   return key==='in'?clamp(x,0,c.out-gap):clamp(x,c.in+gap,limit)
 }
+function newClipId(issued){
+  let id
+  do{id='v-'+crypto.getRandomValues(new Uint32Array(4)).join('-')}while(issued.has(id))
+  issued.add(id)
+  return id
+}
 export function validateSequence(clips,sources){
   check(Array.isArray(clips)&&clips.length<=maxClips)
+  const seen=new Set()
   return clips.map(c=>{
     check(c&&Number.isInteger(c.src)&&sources[c.src]&&[c.in,c.out,c.speed,c.volume].every(Number.isFinite))
     check(c.in>=0&&c.out>c.in&&c.out<=sources[c.src].duration+.005&&c.in<sources[c.src].duration)
     check([.5,.75,1,1.25,1.5,2].includes(c.speed)&&c.volume>=0&&c.volume<=1)
     const clip={src:c.src,in:c.in,out:Math.min(c.out,sources[c.src].duration),speed:c.speed,volume:c.volume}
+    if(Object.hasOwn(c,'id')){
+      check(typeof c.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(c.id)&&!seen.has(c.id),'Invalid or duplicate video clip ID.')
+      seen.add(c.id);clip.id=c.id
+    }
     if(c.motion!==undefined)clip.motion=validatedMotion(c.motion,sources[c.src].duration)
     return clip
   })
 }
-export function splitSequence(clips,i,t){
+export function splitSequence(clips,i,t,issued){
   const c=clips[i]
   check(c&&Number.isFinite(t)&&(t-c.in)/c.speed>=1/rate-1e-8&&(c.out-t)/c.speed>=1/rate-1e-8,'Leave at least one 30 fps timeline frame on either side of the split.')
   check(clips.length<maxClips,'Maximum 250 clips per sequence.')
   const left={...c,out:t},right={...c,in:t}
+  if(c.id)right.id=newClipId(issued||new Set(clips.map(item=>item.id)))
   if(c.motion?.length){
     // Pin each new endpoint without adding an extra key to a full track
     // when the split is outside the keyed range.
@@ -109,15 +121,19 @@ function decode(x,remaining){
 function release(s){
   s.node.pause();s.node.removeAttribute('src');s.node.load();s.input?.disconnect();URL.revokeObjectURL(s.url)
 }
-function wait(v,event,limit=12000){
+function wait(v,event,signal){
   return new Promise((resolve,reject)=>{
     const finish=e=>{
       clearTimeout(timer)
       for(const k of [event,'error','abort'])v.removeEventListener(k,finish)
+      signal?.removeEventListener('abort',finish)
       if(e?.type===event)resolve()
+      else if(signal?.aborted)reject(new Error('Editor closed.'))
       else reject(new Error('Cannot decode this clip. Try a browser-supported MP4 or WebM.'))
     }
-    const timer=setTimeout(finish,limit)
+    const timer=setTimeout(finish,12000)
+    if(signal?.aborted)return finish()
+    signal?.addEventListener('abort',finish)
     for(const k of [event,'error','abort'])v.addEventListener(k,finish)
   })
 }
@@ -154,6 +170,7 @@ const css=`
 .jv .screen{overflow:hidden;position:relative;background:#141619;display:grid;place-items:center;border-radius:12px;min-width:0;height:clamp(200px,calc(100dvh - 486px),660px)}
 .jv .jv-frame{position:relative;overflow:hidden;background:#000;isolation:isolate;max-width:100%;max-height:100%}
 .jv video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.jv-board-frame{position:fixed;inset:0 auto auto 0;width:2px;height:2px;opacity:0;pointer-events:none}
 .jv .welcome{background:#f0f2f7;color:#414657;text-align:center;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px}
 .jv .screen:has(.welcome:not([hidden])){height:clamp(260px,calc(100dvh - 178px),820px)}.jv .welcome strong{font-size:20px;letter-spacing:-.5px}.jv .note{font-size:13px;color:#67707f}
 .jv .readout{font:13px ui-monospace,monospace;white-space:nowrap}
@@ -209,7 +226,7 @@ function mount(root,api){
       <button class="edge" data-edge="in" title="Drag to trim in" aria-label="Trim in at playhead"></button><button class="edge" data-edge="out" title="Drag to trim out" aria-label="Trim out at playhead"></button>
       <div class="needle"></div>
     </div></div>
-    <div class="bar tools"><button data-add>Add videos</button><button data-split title="Split at playhead (S)">Split</button><button data-markin title="Trim in to playhead (I)">Set in</button><button data-markout title="Trim out to playhead (O)">Set out</button><button data-earlier>Earlier</button><button data-later>Later</button><button data-remove>Remove</button><button class="push" data-undo>Undo</button><button data-redo>Redo</button></div>
+    <div class="bar tools"><button data-add>Add videos</button><button data-split title="Split at playhead (S)">Split</button><button data-duplicate>Duplicate</button><button data-markin title="Trim in to playhead (I)">Set in</button><button data-markout title="Trim out to playhead (O)">Set out</button><button data-earlier>Earlier</button><button data-later>Later</button><button data-remove>Remove</button><button class="push" data-undo>Undo</button><button data-redo>Redo</button></div>
     <div class="name"></div>
     <div class="fields">
       <label><span class="bar">In (s)<input type=number min="0" step=".001" class="push" data-in></span><input type=range aria-label="Trim start" min="0" step=".001" data-left></label>
@@ -239,6 +256,8 @@ function mount(root,api){
     if(mime)field('fmt').add(new Option(t==='mp4'?'MP4':'WebM',mime))
   }
   const canExport=!!field('fmt').length
+  // Removed clips can still be referenced by the board or restored by undo.
+  const issued=new Set(),previewLife=new AbortController()
   let sources=[],clips=[],index=0,pos=0,undo=[],redo=[],playing=false,frame=0,serial=0,busy=false,dead=false,render=null,ac,gain,output
   const current=()=>clips[index],source=()=>sources[current().src],video=()=>source().node
   const tell=s=>{if(!dead)api.status(s)}
@@ -390,6 +409,7 @@ function mount(root,api){
     }
     field('speed').value=c.speed;field('vol').value=c.volume;field('percent').textContent=Math.round(c.volume*100)+'%'
     field('undo').disabled=busy||!undo.length;field('redo').disabled=busy||!redo.length
+    field('duplicate').disabled=field('split').disabled=busy||clips.length>=maxClips
     field('earlier').disabled=busy||index===0;field('later').disabled=busy||index===clips.length-1
     field('export').disabled=busy||!canExport
     field('fmt').hidden=field('res').hidden=!canExport
@@ -418,16 +438,49 @@ function mount(root,api){
     else{preview=null;pos=hit.pos;video().currentTime=pos;clock()}
     if(scroll)follow()
   }
-  function draw(){
-    const {ctx,canvas}=render,v=video(),w=canvas.width,h=canvas.height
+  function drawFrame(ctx,v,clip,t){
+    const {width:w,height:h}=ctx.canvas
     const k=Math.min(w/v.videoWidth,h/v.videoHeight),a=k*v.videoWidth,b=k*v.videoHeight
-    const m=motionAt(current(),pos)
+    const m=motionAt(clip,t)
     ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)
     ctx.save()
     ctx.globalAlpha=m.opacity
     ctx.translate(w*(.5+m.x),h*(.5+m.y))
     ctx.scale(m.zoom,m.zoom);ctx.drawImage(v,-a/2,-b/2,a,b)
     ctx.restore()
+  }
+  function draw(){drawFrame(render.ctx,video(),current(),pos)}
+  function boardIndex(id){
+    const i=clips.findIndex(c=>c.id===id)
+    check(!dead&&i!==-1,'This video clip is no longer in the sequence.')
+    return i
+  }
+  async function boardPreview(id){
+    const clip=clips[boardIndex(id)],s=sources[clip.src]
+    const first=sources[clips[0].src].node
+    const ratio=Math.min(1,900/Math.max(first.videoWidth,first.videoHeight))
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(first.videoWidth*ratio))
+    canvas.height=Math.max(1,Math.round(first.videoHeight*ratio))
+    // Seek a private decoder to the trimmed midpoint without moving the playhead.
+    const v=document.createElement('video'),t=(clip.in+clip.out)/2
+    v.preload='auto';v.muted=true;v.playsInline=true
+    // WebKit can report readyState 4 but paint black for detached or hidden videos.
+    v.className='jv-board-frame';v.inert=true;v.setAttribute('aria-hidden','true')
+    document.body.append(v)
+    try{
+      const metadata=wait(v,'loadedmetadata',previewLife.signal)
+      v.src=s.url;await metadata
+      const seeked=wait(v,'seeked',previewLife.signal)
+      v.currentTime=t;await seeked
+      if(v.readyState<2)await wait(v,'loadeddata',previewLife.signal)
+      check(clips[boardIndex(id)]===clip&&sources[clips[0].src].node===first,'Sequence changed. Try the preview again.')
+      drawFrame(canvas.getContext('2d',{alpha:false}),v,clip,t)
+      return canvas.toDataURL('image/jpeg',.9)
+    }finally{
+      v.pause();v.removeAttribute('src');v.load();v.remove()
+      canvas.width=canvas.height=0
+    }
   }
   function finish(err){
     stop()
@@ -639,9 +692,14 @@ function mount(root,api){
     if(clips.length)select(index);else paint()
   }
   field('split').onclick=run(()=>{
-    const next=splitSequence(clips,index,sourceGrid())
+    const next=splitSequence(clips,index,sourceGrid(),issued)
     remember();clips=next;select(index+1)
   })
+  field('duplicate').onclick=()=>{
+    if(busy||drag||!current()||clips.length>=maxClips)return
+    const copy={...current(),id:newClipId(issued)}
+    remember();clips.splice(index+1,0,copy);select(index+1);follow()
+  }
   field('speed').onchange=e=>patch({speed:+e.target.value})
   field('vol').oninput=e=>field('percent').textContent=Math.round(e.target.value*100)+'%'
   field('vol').onchange=e=>patch({volume:+e.target.value})
@@ -671,11 +729,14 @@ function mount(root,api){
       let i=clips.length
       if(project){
         const next=validateSequence(project.clips,pending)
+        // Reserve supplied IDs before assigning any missing ones in legacy projects.
+        for(const c of next)if(c.id)issued.add(c.id)
+        for(const c of next)c.id??=newClipId(issued)
         sources.forEach(release);stage.querySelectorAll('video').forEach(v=>v.remove())
         sources=[];clips=next;undo=[];redo=[];i=0
       }else{
         remember()
-        pending.forEach((s,j)=>clips.push({src:sources.length+j,in:0,out:s.duration,speed:1,volume:1}))
+        pending.forEach((s,j)=>clips.push({id:newClipId(issued),src:sources.length+j,in:0,out:s.duration,speed:1,volume:1}))
       }
       for(const s of pending){sources.push(s);box.append(s.node)}
       pending.length=0
@@ -694,7 +755,19 @@ function mount(root,api){
       active:c?{in:c.in,out:c.out,speed:c.speed,volume:c.volume,sourceSeconds:source().duration}:null}
   }
   return {
-    importFiles,describe,
+    importFiles,describe,boardPreview,
+    boardList(){
+      return clips.map((c,i)=>{
+        const name=((i+1)+'. '+sources[c.src].name).replace(/[\x00-\x1f]/g,' ').slice(0,240)
+        return {id:c.id,name,kind:'Clip',selected:i===index}
+      })
+    },
+    boardSelect(id){
+      const i=boardIndex(id)
+      check(!busy&&!drag,'Finish the current video operation first.')
+      stop();select(i);follow()
+      return true
+    },
     suspend(){
       check(!busy&&!drag,'Finish trimming, importing or cancel video export before switching modes.')
       stop()
@@ -724,6 +797,7 @@ function mount(root,api){
     destroy(){
       dead=true;stop();observer?.disconnect();document.removeEventListener('keydown',keyboard);document.removeEventListener('visibilitychange',hidden)
       if(render?.rec)finish(Error('Editor closed.'))
+      previewLife.abort()
       sources.forEach(release);output?.stream.getTracks().forEach(t=>t.stop());ac?.close();root.replaceChildren()
     }
   }

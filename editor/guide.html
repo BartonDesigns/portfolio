@@ -10,13 +10,30 @@
 </style>
 </head>
 <body><main>
-<div class="links"><a href="./">Editor</a><a href="./source.zip?v=studio-fluid-1" download>Download source</a><a href="./LICENSE">MIT license</a></div>
-<header><h1>Josh Studio</h1><p>Three editors, one local workspace. No account or upload required.</p></header>
+<div class="links"><a href="./">Editor</a><a href="./source.zip?v=studio-fonts-1" download>Download source</a><a href="./LICENSE">MIT license</a></div>
+<header><h1>Josh Studio</h1><p>Three editors and an Idea Board in one workspace. No account or upload required.</p></header>
 <h2>Projects and exports</h2>
-<p>Choose Photo, Vector or Video, then select <strong>Import</strong>. Use the mode’s export control to make a deliverable. Choose <strong>Save</strong> to keep all three editable workspaces together, and <strong>Open</strong> to load them again.</p>
+<p>Choose Photo, Vector or Video, then select <strong>Import</strong>. Use the mode’s export control to make a deliverable. Choose <strong>Save</strong> to keep all four tabs together, and <strong>Open</strong> to load them again.</p>
 <p>Your <code>.josh.json</code> project embeds the media you imported. Treat it like your originals when sharing it. Save it before refreshing, closing the tab, or replacing a project.</p>
 <h2>Find commands</h2>
 <p>Open <strong>Commands</strong> with the search icon or <kbd>Ctrl/⌘ K</kbd>. Search for a mode or action, then use arrows and Enter or tap the result. Undo, Redo and Export appear when available in the current workspace.</p>
+<p>The menus follow the workspace. Press <kbd>F10</kbd> for the menu bar, then use the arrow keys and Enter. Open <strong>Help → Keyboard shortcuts</strong> for each workspace’s bindings. If the browser takes a shortcut, use the matching menu item.</p>
+<h2>Vector type and layers</h2>
+<dl>
+<dt>Choose a font</dt><dd>Select text or press T to start a new text object. Open <strong>Type → Choose font</strong> or click the family in Properties. Search or filter, click a family to preview it, choose a style, then click <strong>Use font</strong>. If you started with T, click the artboard to place the text. Edit size and tracking in Properties. Variable families offer a numeric weight field.</dd>
+<dt>Bring your own fonts</dt><dd>Use <strong>Type → Import fonts</strong> or drop TTF, OTF, WOFF or WOFF2 files into the workspace. The file limit is 32 MB per font. WOFF2 names come from the filename. Choose an imported style from the list. Fonts stay available in the current project tab. Save the project to keep the files used by your text.</dd>
+<dt>Network and sharing</dt><dd>Browsing the bundled directory needs no Google connection. Previewing a Google family downloads the style and the relevant character sets. Your text stays in the browser. New scripts can need an additional download. Project files and SVG exports can contain font files. Check the font’s license before sharing. PNG exports contain pixels only.</dd>
+<dt>Select objects and anchors</dt><dd>Press V for objects or A for individual anchors. Drag a selection box, then hold Shift and drag another box to add more. Shift-click toggles a selection. Press Q to draw a lasso around points. Drag the selected anchors with A or nudge with the arrow keys. Hold Shift to nudge 10 units. Press Ctrl/⌘ Shift A to deselect.</dd>
+<dt>Organize alternatives</dt><dd>Use <strong>Object → Group</strong> (Ctrl/⌘ G) or <strong>Layers → + Folder</strong>. Rename the folder directly. Expand it with the arrow. Use the eye to hide it or <strong>Solo</strong> to hide the other folders. The lock protects its contents. Select artwork and choose <strong>Move selection to…</strong> to change its folder. Ungroup with Ctrl/⌘ Shift G. Saving keeps folders and visibility. Exports include visible layers only.</dd>
+<dt>Transform and inspect</dt><dd>R rotates, S scales and E shows Free Transform handles. Hold Ctrl/⌘ while dragging an edge to skew. I samples a fill. With the eyedropper active, Shift-click a source to sample its stroke. Shift E erases whole objects. Press Z to zoom, Alt/Option-click to zoom out or hold Space to pan. F toggles focus mode. F7 shows Layers. With an anchor selected, + inserts a point on the following segment, minus removes it and Shift C switches between smooth and corner. O reflects the selection. Ctrl/⌘ Y toggles Outline.</dd>
+</dl>
+<h2>Palettes and gradients</h2>
+<p>Use the palette name to browse 50 sets. Choose a swatch to apply it to the active paint color. Press <kbd>G</kbd> in Vector to draw a gradient on an object, or in Photo to add a gradient fill layer. In Vector choose Fill or Stroke. In Photo select the gradient layer to edit it again.</p>
+<p>Choose a linear or radial ramp. Click along the strip to add a stop, drag a stop to reposition it, or use its color and position fields. Try the preset ramps, turn a whole palette into a gradient, or reverse the colors. Ramps can contain 2 to 32 stops.</p>
+<h2>Idea Board</h2>
+<p>Select artwork, a Photo layer or a Video clip and click the chain in the header. The chain on a Vector folder links the entire group. Or open <strong>Idea Board → Add items</strong> to pick across all three editors. Turn off <strong>Keep linked to source</strong> for a snapshot. Video uses a still at the midpoint of the trimmed clip.</p>
+<p>Return to the board to see edits. The broken-chain button freezes the card. The solid chain links it again. Open source jumps to the original. A missing source keeps its last preview so you can reconnect it or choose a replacement.</p>
+<p>Drag cards, resize from a corner, add notes or pan the background. Save keeps cards, source links and notes in the project. Export PNG makes a flat image of the board.</p>
 <h2>Editing workflows</h2>
 <dl>
 <dt>Photo: build a layer stack</dt><dd><strong>Layers → + Image</strong> adds an overlay without replacing the original. Use <strong>+ Adjustment</strong> for a look on the layers beneath it. Reorder layers, edit their opacity and blend, or drag an image on the canvas. <strong>Before</strong> shows the source for comparison; export flattens the visible stack.</dd>
@@ -26,7 +43,7 @@
 <dt>Hide and reveal</dt><dd>Select a visible layer and choose <strong>Add mask</strong>. Paint with <strong>Hide</strong> or <strong>Reveal</strong> (X switches). Choose <strong>View mask</strong> to see the coverage, then <strong>Done masking</strong> to return. Use <strong>Mask feather</strong> for soft edges and <strong>Mask density</strong> for strength. Tap the grayscale thumbnail to edit again. Disable, invert or remove the mask at any time.</dd>
 <dt>Work with pixels</dt><dd>Use <strong>Rasterize</strong> to paint directly into an image layer. <strong>Merge down</strong> combines a compatible pair. <strong>Merge visible copy</strong> keeps the source layers and hides them to avoid doubling translucent paint. Use Undo to restore the previous stack.</dd>
 <dt>Find a layer</dt><dd>With Move active, use <strong>Auto-select</strong> to choose a layer from visible pixels. On a phone, hide the tools below the canvas to make more room. In Brushes, use <strong>Pen dynamics</strong> for pressure response and taper.</dd>
-<dt>Draw a vector path</dt><dd>Choose <strong>Pen</strong> (B). Tap for corners or drag for curves. Tap the first point to close or choose <strong>Finish path</strong> for an open path. For freehand lines use <strong>Pencil</strong> (P). Choose <strong>Nodes</strong> (A) to move an anchor or adjust its handles. Set fill and stroke separately, including opacity, caps, joins and dashes. <strong>Shift X</strong> swaps fill and stroke. Lock, hide and reorder objects in Layers.</dd>
+<dt>Draw a vector path</dt><dd>Choose <strong>Pen</strong> (P). Tap for corners or drag for curves. Tap the first point to close or choose <strong>Finish path</strong> for an open path. For freehand lines use <strong>Pencil</strong> (N). Choose <strong>Direct Selection</strong> (A) to move an anchor or adjust its handles. Set fill and stroke separately, including opacity, caps, joins and dashes. <strong>Shift X</strong> swaps fill and stroke. Lock, hide and reorder objects in Layers.</dd>
 <dt>Video: work on the timeline</dt><dd>Scrub the playhead, drag clip edges to trim, and step on the 30 fps editing grid. Add motion keys inside a clip for scale, position, and opacity; preview and export apply the same interpolation. The grid is not source-frame detection.</dd>
 </dl>
 <h2>File support</h2>
