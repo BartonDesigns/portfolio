@@ -38,3 +38,4 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 For a list of contributors to the Freedoom project, see the file
 CREDITS.
 
+The voices (voice-*.bank) were made for this game by tools/voice with two free models, Kokoro 82M and Qwen3-TTS 1.7B VoiceDesign, both under the Apache licence 2.0. Every voice is invented. No recording of a real person was used, and none is meant to sound like one.
