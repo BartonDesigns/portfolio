@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {house} from './houses.js';
-import {actor} from './heroes.js';
+import {actor} from './heroes.js?v=5';
 
 // Pixel stamps. Each surface has its own drawing resolution and shade ramps.
 // The 3D scene is rendered directly to the display, without a screen effect.

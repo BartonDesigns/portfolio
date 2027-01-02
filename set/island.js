@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.min.js';
-import {makeGarden,paint,shadow} from './garden.js';
-import {actor} from './heroes.js';
-import {treasure} from './treasure.js';
+import {makeGarden,paint,shadow} from './garden.js?v=5';
+import {actor} from './heroes.js?v=5';
+import {treasure} from './treasure.js?v=5';
 import {createLCDPalette} from './lcd-palette.js';
-import {categories,positions as order} from './state.js?v=3';
+import {categories,positions as order} from './state.js?v=5';
 
 const $=id=>document.getElementById(id), clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const {sin,cos,abs,PI,hypot,max,min}=Math;
@@ -262,7 +262,7 @@ export function initEngine(buttons,focusPrize){
  }
  function updateFocus(inspect=false){
    let talk=null;
-   const hints=[['Mina','The foil bags open right away. The diamonds wait until the end of the show.'],['Jo','Each Prismatic spot is a rip of three packs.'],['Sol','The cherry trees along Petal Bridge bloom every spring.']];
+   const hints=[['Mina','The foil bags open right away. The diamonds wait until the end of the show.'],['Jo','Six Jumbo Pack Rips in the set! Each one opens a single jumbo pack.'],['Sol','The cherry trees along Petal Bridge bloom every spring.']];
    garden.people.forEach(({a},i)=>{if(hypot(a.position.x-x,a.position.z-z)<1.82)talk=hints[i]});
    if(!talk&&hypot(x-1.52,z-garden.hz-2.39)<1.5)talk=['Read sign','North across Petal Bridge to Orchard Lane. South to Sunleaf Square.'];
    if(!talk&&hypot(x-garden.hx,z-garden.hz-2)<1.82)talk=['Card shop','The shopkeeper is in the square today. Tap a prize to see what’s inside.'];

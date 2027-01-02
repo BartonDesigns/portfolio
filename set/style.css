@@ -352,3 +352,8 @@ dialog,.tabs button,.flat,.key{border-radius:6px}
 .lcd #win .rays{background:repeating-conic-gradient(#fff9 0deg 6deg,transparent 6deg 16deg)}
 .lcd #win #banner,.lcd #wininfo{color:white;-webkit-text-stroke-color:#000;text-shadow:0 .05em #111}
 .lcd #win.lite:after,.lcd .no3d .spot:before{content:attr(data-mono);font-family:Pixel,sans-serif;color:white;-webkit-text-stroke:.05em black;paint-order:stroke fill}
+
+/* Keep the longer Jumbo Pack Rip label on one line at narrow widths. */
+.spot[data-category="2"] .spotname{font-size:min(13.2cqw,1.08em);gap:.22em}
+#targetName{white-space:nowrap}
+@media(min-width:741px){#targetLine:has(.jumbo){flex-wrap:wrap;justify-content:center;column-gap:14px}}

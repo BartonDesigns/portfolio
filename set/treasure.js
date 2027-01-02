@@ -1,3 +1,4 @@
+import {swirl} from './swirl.js';
 import * as T from './vendor/three.module.min.js';
 
 // Original inventory illustrations. All coordinates below are individual
@@ -6,7 +7,6 @@ const ink=0x162044,night=0x33214c,ivory=0xfff7c1,ice=0xedffff;
 const gold=[0x803141,0xbf5228,0xf0872e,0xffbd32,0xffdd55,0xfff79c,0xfffdeb];
 const water=[0x192563,0x2143ac,0x226de9,0x15a4fd,0x19daff,0x76fffa,0xc7ffff,0xffffff];
 const metal=[0x384376,0x6f78af,0x9dafdf,0xd7dffb,0xf9ffff,0x93f1ff,0xe4aafa];
-const rainbow=[0xff589f,0xff9065,0xffea6f,0x80efad,0x2cefff,0x289af9,0x8559ec,0xdb68ff];
 function tile(w,h){
   const pixels=new Int32Array(w*h).fill(-1), foil=new Int16Array(w*h).fill(-1);
   const dot=(x,y,c,a=-1)=>{
@@ -225,74 +225,104 @@ function seal(a,palette){
     bar(3,y(7),49,y(7),palette[4])
   }
 }
-function prism(offset){
-  const a=tile(54,78),{poly,bar,frame,line,dot,glint}=a;
-  frame(0,0,53,77,1,ink);frame(2,3,51,74,1,0x462872);
-  const col=i=>rainbow[(i+8+offset)%8];
-  for(let y=8;y<70;y++)for(let x=3;x<51;x++){
-    const s=x+y*.54+(y<41?y*.3:(79-y)*.3);
-    const h=Math.floor(s/6);
-    dot(x,y,s%6<1?ivory:col(h))
+function jumbo(){
+  const a=tile(76,78),{poly,bar,frame,line,dot,glint}=a;
+  const violet=[0x311956,0x4d2494,0x7231c8,0x994cff,0xc18aff,0xf1c5ff];
+  frame(0,0,75,77,2,ink);frame(2,2,73,75,2,violet[0]);
+  bar(4,9,71,68,violet[2]);
+  // Folded wrapper with a violet sunburst and gilded seams.
+  for(let y=28;y<=68;y++)for(let x=4;x<=71;x++){
+    const u=x-37.5,v=y-49;
+    const ray=Math.floor(Math.atan2(v,u)*10/Math.PI);
+    dot(x,y,violet[(ray&1)+(u*u+v*v<570?2:1)])
   }
-  for(let i=0;i<2;i++){
-    const x=i?50:3;
-    bar(x,9,x,68,0x422d8c);
-    bar(i?49:4,10,i?49:4,67,metal[5]);
+  for(let side of [false,true]){
+    const x=n=>side?75-n:n;
+    for(let i=0;i<3;i++)line(x(i+2),9,x(i+2),68,[gold[1],gold[4],violet[5]][i]);
+    poly(violet[4],x(5),31,x(14),31,x(5),41);
+    poly(violet[1],x(5),59,x(15),68,x(5),68);
+    line(x(5),32,x(9),32,ice);line(x(6),66,x(13),66,violet[4]);
+    // Three cut feathers on each side of the embossed star.
+    for(let j=2;j>=0;j--){
+      const l=7+4*j,y=39+j*7;
+      poly(ink,x(l),y,x(31),y+4,x(31),y+11,x(l+6),y+8);
+      poly(water[2],x(l+2),y+1,x(31),y+5,x(31),y+9,x(l+7),y+7);
+      poly(water[5],x(l+3),y+2,x(30),y+5,x(30),y+7,x(l+6),y+5);
+      line(x(l+3),y+2,x(l+9),y+3,ice)
+    }
+    // Broad crimped foil seals with narrow reflective ribs.
+    const y=n=>side?77-n:n;
+    for(let i=2;i<74;i++){
+      const b=[0,1,2,0,-1,-1,1,1,0][Math.floor((i+3)/9)];
+      for(let j=1;j<=8;j++){
+        const fold=j===1||j>6?0:[-1,0,1,0][i%4];
+        const tone=[0,2,4,3,2,2,1,4,1][j]+fold+b;
+        dot(i,y(j),gold[Math.max(0,Math.min(6,tone))])
+      }
+      if(i%4===0)dot(i,y(1),ink);
+    }
+    line(3,y(9),72,y(9),gold[5]);line(15,y(7),24,y(7),ice)
   }
-  poly(ink,5,36,27,11,48,36,27,66);
-  poly(0xbd96ff,6,36,27,13,47,36,27,63);
-  poly(0x332765,8,36,27,16,45,36,27,60);
-  poly(0x8e3ece,9,36,27,19,33,31,27,56);
-  poly(0x534acc,18,34,27,23,43,36,27,57);
-  poly(0x2c2287,12,36,27,27,40,36,27,54);
-  for(let j=0;j<8;j++){
-    const ray=n=>{
-      const u=n*Math.PI/4,s=n%2?.5:1;
-      return [Math.round(27+Math.sin(u)*s*17),Math.round(37-Math.cos(u)*s*19)]
-    };
-    poly(col(j),27,37,...ray(j),...ray(j+1));
-    line(...ray(j),...ray(j+1),ice)
+  // Hand-lettered seven-row capitals on a beveled enamel nameplate.
+  frame(2,10,73,31,3,ink);frame(3,11,72,29,2,violet[0]);
+  bar(7,11,68,11,violet[3]);bar(7,29,68,29,violet[1]);
+  const word=[
+    ['11111','00011','00011','00011','11011','11011','01110'],
+    ['11011','11011','11011','11011','11011','11011','01110'],
+    ['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],
+    ['11110','11001','11001','11110','11001','11001','11110'],
+    ['01110','11011','11011','11011','11011','11011','01110']
+  ];
+  for(let j of [1,0]){
+    let x=5;
+    for(const glyph of word){
+      glyph.forEach((row,i)=>{
+        for(let k=0;k<row.length;k++)if(row[k]==='1'){
+          const l=x+k*2,t=13+i*2;
+          bar(l,t+j,l+1,t+1+j,j?gold[1]:[ice,ice,ice,ivory,gold[4],gold[3],gold[4]][i])
+        }
+      });
+      x+=glyph[0].length*2+3
+    }
   }
-  glint(27,37,10,0xffffff);glint(35,29,3,ice);glint(14,15,4);
-  glint(41,57,5);glint(10,44,3);glint(24,62,2);glint(42,21,2);
-  line(18,28,24,21,ice);line(33,50,37,45,ice);
-  seal(a,metal);
-  return a
-}
-function wyrm(){
-  const a=tile(54,78),{poly,bar,frame,line,glint,dot}=a;
-  frame(0,0,53,77,1,ink);frame(2,3,51,74,1,0x7e1f39);
-  bar(4,8,49,69,0xbf2840);
-  poly(0xf45045,4,14,27,9,48,12,49,51,4,61);
-  poly(0xff9654,4,19,16,23,11,12,28,21,45,10,37,28,49,25,49,46,4,54);
-  for(let x of [3,50])bar(x,10,x,67,gold[3]);
-  line(4,11,48,11,gold[5]);line(4,66,48,66,gold[5]);
-  // Inked head and sweeping jade mane of a little crest dragon.
-  poly(ink,6,41,15,34,18,27,14,12,26,22,30,22,41,12,39,26,48,23,42,35,51,36,43,43,49,46,
-    39,50,41,60,47,64,20,64,26,57,27,51,21,54,15,48,8,47);
-  poly(gold[2],17,17,25,24,20,27);line(17,16,25,23,gold[5]);
-  poly(gold[3],31,24,39,16,37,27);line(31,24,39,16,ivory);
-  poly(0x125276,8,42,17,35,20,28,27,24,36,28,45,26,38,36,46,37,39,43,44,46,36,49,38,60,41,62,
-    24,62,29,58,30,47,20,51,16,46,9,45);
-  poly(0x12bcae,8,42,17,35,20,28,27,24,35,28,40,28,35,35,41,38,35,43,35,52,31,46,21,49,15,44,9,44);
-  poly(0x5af7cf,10,41,18,35,21,28,26,26,23,32,26,35,17,42);
-  poly(0x94ffff,19,34,21,28,25,27,23,30);
-  poly(ink,17,30,29,33,26,41,21,41,18,37);
-  poly(ice,19,33,27,34,25,39,22,39,20,37);
-  bar(21,34,24,38,ink);bar(22,36,23,38,0xd42e38);dot(23,35,ice);
-  poly(gold[5],16,28,28,31,32,28,28,34,17,30);
-  poly(0x72ffca,31,30,43,27,35,33);line(34,38,41,37,0x68f7df);
-  bar(12,40,13,41,ink);line(16,45,23,44,ink);
-  poly(ivory,18,46,22,45,20,49);
-  poly(0x28b9be,35,49,39,57,37,59,32,54);
-  poly(gold[3],30,48,34,52,37,62,25,62,30,57);
-  line(30,52,34,55,gold[0]);line(30,57,35,59,gold[0]);
-  line(29,57,30,49,ivory);
-  glint(8,22,4);glint(44,53,4,ivory);glint(29,17,2);glint(13,56,3,ivory);
-  seal(a,gold);
+  fivePoint(a,38,50,21);
+  glint(38,47,5,ice);glint(14,36,4,ice);glint(61,34,3,ivory);
+  glint(63,59,5,ice);glint(12,61,3,ivory);glint(25,38,2,ivory);glint(50,36,2,ice);
   return a
 }
 
+function buddyPack(){
+  const a=tile(54,78),{bar,dot,frame,line,glint}=a;
+  frame(0,0,53,77,1,ink);frame(2,3,51,74,1,0x701942);
+  bar(3,9,50,68,gold[3]);bar(4,10,49,67,0xd6274f);
+  for(let y=11;y<67;y++)for(let x=5;x<49;x++){
+    const u=x-26.5,v=y-40;
+    const ray=Math.floor(Math.atan2(v,u)*9/Math.PI);
+    const band=u*u+v*v<484?2:0;
+    dot(x,y,[0xed3a4c,0xff6a50,0xffbc56,0xffe788][band+(ray&1)])
+  }
+  line(5,10,48,10,ivory);line(5,67,48,67,ivory);
+  // A cream sticker cut to the mascot's outline, with a little drop shadow.
+  const art=swirl(), at=(x,y)=>art[Math.floor(y*33/39)*36+Math.floor(x*36/42)];
+  for(let y=0;y<39;y++)for(let x=0;x<42;x++){
+    if(!at(x,y))continue;
+    bar(5+x,24+y,7+x,26+y,0x8e2650)
+  }
+  for(let y=0;y<39;y++)for(let x=0;x<42;x++){
+    if(at(x,y))bar(5+x,22+y,7+x,24+y,ivory)
+  }
+  for(let y=0;y<39;y++)for(let x=0;x<42;x++){
+    const c=at(x,y);if(c)dot(6+x,23+y,c)
+  }
+  const heart=['.11.11.','1221221','1322221','1222221','.12221.','..121..','...1...'];
+  for(let i=0;i<heart.length;i++)for(let j=0;j<7;j++){
+    const t=heart[i][j];if(t!=='.')dot(23+j,14+i,[0,0x941443,0xfa3860,ice][t])
+  }
+  glint(11,22,4,ice);glint(40,27,4);glint(44,16,2,ivory);
+  glint(9,60,3);glint(42,62,3);glint(14,32,2,ivory);
+  seal(a,gold);
+  return a
+}
 // The rim follows the opaque pixel contour, so the silhouettes keep real
 // thickness when turned, including the stepped edges and the diamond point.
 function rim(art,depth,scale,tint){
@@ -350,16 +380,16 @@ function illustrated(art,height,depth,tint,animations){
 }
 export function treasure(k){
   const root=new T.Group(),animations=[];
-  if(k===2||k===3){
+  if(k===3){
     for(const i of [-1,1,0]){
-      const isCard=k===3;
-      const piece=illustrated(isCard?thirty():prism(i*2),i?1.72:1.96,isCard?.038:.074,isCard?gold[3]:metal[6],animations);
+      const piece=illustrated(thirty(),i?1.72:1.96,.038,gold[3],animations);
       piece.rotation.z=-i*.28;
       piece.position.set(i*.35,i?-.01:.02,i?(i<0?-.12:-.02):.083);
       root.add(piece)
     }
   }else{
-    const piece=illustrated(k===0?gem():k===1?pouch():wyrm(),2,k===0?.35:k===1?.15:.10,[water[3],metal[3],0,0,gold[2]][k],animations);
+    const art=[gem,pouch,jumbo,null,buddyPack][k]();
+    const piece=illustrated(art,2,[.35,.15,.13,0,.10][k],[water[3],metal[3],gold[3],0,gold[2]][k],animations);
     root.add(piece)
   }
   root.userData.update=t=>{for(const update of animations)update(t)};

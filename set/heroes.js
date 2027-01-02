@@ -1,3 +1,4 @@
+import {swirl} from './swirl.js';
 import * as T from './vendor/three.module.min.js';
 
 // A sheet is drawn once, in integer texels. Each direction has a standing
@@ -240,49 +241,18 @@ function hair({R,B,O,P,S},h,side,back,girl){
     if(side||back){B(11,h[2],9,19,10,18,11,17,12,16);R(11,13,3,1,h[3])}
   }
 }
-function sprout(dir,phase,blink){
- const {rect:R,bands:B,oval:O,stamp:S,shift,end}=sheet(36,33);
- const side=dir==='right'||dir==='left',back=dir==='up';
- const peach=[0x7d3743,0xc24646,0xf86a3c,0xff9737,0xffc651,0xffe78b];
- const ears=[ink,...peach,0xf45961,0xff8d78,cream];
- // Paws and stepping toes.
- for(let i=0;i<2;i++){
-   const x=side?10+i*7+phase*(i?-3:3):9+i*11,y=28-(phase===(i?-1:1)?2:0);
-   O(x,y-2,7,6,ink);R(x+1,y,5,3,peach[1]);R(x+1,y,4,2,peach[4]);R(x+1,y,2,1,cream)
- }
- shift(phase?-1:0);
- if(side){
-   S(1,14,['..55.....','..954....','.45543...','.548742..','25427442.','25422244.','124333332','.1222221.','..11111..'],ears)
- }
- // Large heart-shaped ears with ruby inner folds.
- const ear=['.111......','.14411....','.354441...','.3577441..','.35778441.','.257778441','.247777441','..23477441','..12344441','...1233331','....12221.'];
- S(side?6:2,5,ear,ears);
- S(side?22:24,5,ear,ears,true);
- O(6,17,23,13,ink);O(7,17,21,12,peach[1]);O(8,17,18,11,peach[3]);
- if(!back){O(side?15:11,19,13,10,peach[4]);O(side?16:12,20,11,8,cream)}
- O(side?7:5,9,26,16,peach[1]);O(side?7:5,9,25,15,peach[3]);O(side?8:6,9,22,11,peach[4]);
- B(8,peach[4],14,21,11,23,9,25);
- B(9,peach[5],14,17,11,15,10,12);
- S(12,2,['...........11','..22.....1221','.24422..12331','..2333412331.','...12331221..','.....1221....','......11.....'],[ink,0x185452,0x289454,0x7ace49,0xc4ef5c]);
- if(back){
-   S(11,12,['33....44...33','23...4444..22','12...3443..12','.1...3443..1.','......33.....'],[ink,peach[2],peach[3],peach[4],peach[5]]);
-   R(10,19,2,2,peach[2]);R(23,19,2,2,peach[2]);
-   S(12,19,['.....11.....','.....141....','....14541...','...1456441..','..13599441..','.1345665441.','.1455444341.','12433333331.','12332222321.','.122111221..','..1111111...'],ears)
- }else{
-   const mx=side?24:17;
-   O(mx-7,18,9,6,peach[5]);O(mx-5,19,12,6,cream);O(mx-3,17,7,6,cream);
-   for(const x of side?[18,28]:[10,22]){
-     R(x-2,19,4,2,0xff7451);
-     if(blink){R(x,17,3,1,ink);continue}
-     O(x,14,4,6,ink);R(x,15,2,2,paper);R(x+1,18,2,1,0x944144);R(x+1,19,2,1,0xc85b42)
-   }
-   S(mx-3,18,['..000..','...0...','0..0..0','.00.00.'],[0x60233a]);
-   if(!side){R(7,17,1,1,cream);R(27,17,1,1,cream)}
-   for(const x of side?[11]:[7,23]){
-     O(x,23,6,5,peach[1]);O(x,23,5,4,peach[4]);R(x+1,25,3,2,peach[5])
-   }
- }
- return end(dir==='left')
+function companion(dir,phase,blink){
+ const pixels=swirl(dir,phase,blink);
+ const canvas=document.createElement('canvas');
+ canvas.width=36;canvas.height=33;
+ const ctx=canvas.getContext('2d'),im=ctx.createImageData(36,33);
+ pixels.forEach((c,i)=>{
+   if(c)im.data.set([c>>16,(c>>8)&255,c&255,255],4*i)
+ });
+ ctx.putImageData(im,0,0);
+ const map=new T.CanvasTexture(canvas);
+ map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;map.minFilter=T.LinearMipmapLinearFilter;
+ return map
 }
 
 const frames=new Map();
@@ -317,7 +287,7 @@ export function actor(kind){
    sprite.position.y=walk?0:(Math.sin(t*3.2)+1)*(pet?.014:.006);
    if(previous===key)return;
    previous=key;
-   if(!frames.has(key))frames.set(key,pet?sprout(dir,phase,blink):person(kind,dir,phase,blink));
+   if(!frames.has(key))frames.set(key,pet?companion(dir,phase,blink):person(kind,dir,phase,blink));
    mat.map=frames.get(key)
  };
  root.userData.update(0,kind==='player'?'up':'down',false);
