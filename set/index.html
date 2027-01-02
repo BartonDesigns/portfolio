@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Chill &amp; Chase Island</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 21 11 31 12 24 20 26 30 16 25 6 30 8 20 1 12 11 11Z' fill='gold' stroke='%23232d54'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/set/style.css?v=5">
+<link rel="stylesheet" href="/set/style.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -49,11 +49,11 @@
  <div id="targets" aria-label="Mark a spot"></div>
  <button class="bighits" id="hits" aria-label="View big hit statistics">
    <svg viewBox="0 0 32 32"><use href="#i-star"/></svg>
-   <span><small id="hitcount">61 big hits left</small><b id="hitrate">14.52%</b></span>
+   <span><small id="hitcount">66 big hits left</small><b id="hitrate">15.71%</b></span>
  </button>
  <button id="hint" title="Explore the village" aria-label="Explore the village"><svg><use href="#i-compass"/></svg>Explore</button>
  <div class="actions">
-   <button id="undo" class="control" aria-keyshortcuts="6 0" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>6</kbd></small></span></button>
+   <button id="undo" class="control" aria-keyshortcuts="0 Z" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>0</kbd></small></span></button>
    <button id="log" class="control primary"><svg><use href="#i-log"/></svg>Logbook</button>
  </div>
 </div>
@@ -61,7 +61,7 @@
  <button class="control primary" id="back"><svg><use href="#i-compass"/></svg>Back to hits</button>
  <div id="place">Sunleaf Square</div>
  <button id="pointofview" class="control">First person</button>
- <button id="walkUndo" class="control" aria-keyshortcuts="6 0" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>6</kbd></small></span></button>
+ <button id="walkUndo" class="control" aria-keyshortcuts="0 Z" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>0</kbd></small></span></button>
  <div id="aim" aria-hidden="true"></div>
  <div id="selector" hidden aria-hidden="true"><svg viewBox="0 0 26 18" shape-rendering="crispEdges">
    <path d="M0 0H26V7H22V11H18V15H15V18H11V15H8V11H4V7H0Z" fill="#161c40"/>
@@ -88,6 +88,6 @@
 <dialog id="book"><div id="bookinside"></div></dialog>
 <div id="loading"><div>CHILL &amp; CHASE ISLAND</div><div class="loadingbar"></div></div>
 </main>
-<script type="module" src="/set/game.js?v=5"></script>
+<script type="module" src="/set/game.js?v=6"></script>
 </body>
 </html>

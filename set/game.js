@@ -1,13 +1,14 @@
-import {positions, categories as cats, total, bigTotal, rate, counts, readHistory, importSet, nextNumber} from './state.js?v=5';
-import {initEngine} from './island.js?v=5';
+import {positions, categories as cats, total, bigTotal, rate, counts, readHistory, importSet, nextNumber} from './state.js?v=6';
+import {initEngine} from './island.js?v=6';
 const $=s=>document.getElementById(s),book=$('book'),win=$('win');
-const oldKey='hit-island-v1',key='chill-chase-jumbo-1',settingsKey=oldKey+'-settings';
+const oldKey='hit-island-v1',jumboKey='chill-chase-jumbo-1',key='chill-chase-fest-1',settingsKey=oldKey+'-settings';
 let previousSet=null,archived=0,skipped=0;
 const prefersQuiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let history=[],canSave=true,settings={sound:true,auto:true,lcd:false},engine,stats,tab='stats',selection=0;
 try{
  const saved=localStorage.getItem(key);
- previousSet=localStorage.getItem(oldKey);
+ const jumbo=localStorage.getItem(jumboKey);
+ previousSet=jumbo===null?localStorage.getItem(oldKey):jumbo==='[]'?jumbo:'{"format":"jumbo-1","marks":'+jumbo+'}';
  if(saved!==null)history=readHistory(saved);
  else if(previousSet){
   const converted=importSet(previousSet);history=converted.marks;archived=converted.archived;
@@ -63,7 +64,7 @@ function fx(big=false){
 }
 let pressTimer=0,held=false,pressedAt=-1;
 const numberFor=k=>positions.indexOf(k)+1;
-const monoIcons=['◆','★','XL','30','✦'];
+const monoIcons=['◆','★','XL','30','✦','2×'];
 const shortcut=k=>'<span class="shortcut">Press <kbd>'+numberFor(k)+'</kbd></span>';
 const buttons=cats.map((c,k)=>{
  const btn=document.createElement('button');btn.className=k===0?'spot ultra':'spot';btn.dataset.category=k;btn.style.setProperty('--tag',c.color);btn.title='Key '+numberFor(k)+' • '+c.info+' • Hold for a spot number';btn.setAttribute('aria-keyshortcuts',String(numberFor(k)));
@@ -89,7 +90,7 @@ function focusPrize(k,expand=false){
  if(k<0)return;
  const c=cats[k];
  $('prizeActions').style.setProperty('--tag',c.color);
- $('targetName').classList.toggle('jumbo',k===2);
+ $('targetName').classList.toggle('jumbo',k===2||k===5);
  $('targetName').innerHTML='<span class="number"></span>'+c.label;
  $('targetOdds').innerHTML=shortcut(k)+'<span class="odds"></span>';
  $('targetInfo').textContent=c.info;
@@ -144,7 +145,7 @@ function mark(k,n=nextNumber(history,k)){
  unlock();inspected=false;let event={k,n,t:Date.now()};history.push(event);persist();
  if(book.open)book.close();engine?.hover(-1);
  $('announce').textContent=cats[k].name+' marked. '+stats.left+' remaining.';
- if(k<4||!stats.left)celebrate(event);else {
+ if(k!==4||!stats.left)celebrate(event);else {
   fx();engine?.bounce(k);toast('CN/JP Pack marked  •  '+stats.remaining[4]+' left',1150)
  }
 }
@@ -180,10 +181,11 @@ function celebrate(e,replay=false){
  if(!win.hidden)return;
  if(book.open)book.close();clearTimeout(toastTimer);$('toast').classList.remove('show');
  replaying=replay;priorFocus=document.activeElement;let c=cats[e.k];
- recentWin=performance.now();win.hidden=false;win.scrollTop=win.scrollLeft=0;win.dataset.mono=monoIcons[e.k];win.dataset.icon=['💎','💰','🌟','⚡','💩'][e.k];$('game').classList.add('splash');$('hud').inert=$('explore').inert=true;win.style.setProperty('--celebrate',c.glow);
+ recentWin=performance.now();win.hidden=false;win.scrollTop=win.scrollLeft=0;win.dataset.mono=monoIcons[e.k];win.dataset.icon=['💎','💰','🌟','⚡','💩','🃏🃏'][e.k];$('game').classList.add('splash');$('hud').inert=$('explore').inert=true;win.style.setProperty('--celebrate',c.glow);
+ $('victory').classList.toggle('pair',e.k===5);
  $('victory').textContent=c.name.toUpperCase()+' #'+e.n;
  win.querySelector('.kicker').textContent=replay?'HIT REPLAY':!stats.left?'SET COMPLETE!':e.k===0?'':'BIG HIT!';
- $('detail').textContent=[ 'End-of-show reveal','Instant reveal!','Rip 1 jumbo pack live','30th Celebrations CN','CN/JP booster pack'][e.k];
+ $('detail').textContent=[ 'End-of-show reveal','Instant reveal!','Rip 1 jumbo pack live','30th Celebrations CN','CN/JP booster pack','Rip 2 booster packs live'][e.k];
  $('result').textContent=stats.remaining[e.k]+' of '+c.max+' left  •  '+stats.left+' spots remaining';
  $('skip').focus({preventScroll:true});
  unlock();fx(true);try{engine?.show(e.k)}catch{win.classList.add('lite')}
@@ -238,7 +240,7 @@ function renderBook(){
      body+='<div class="history"><span>'+cats[e.k].name+' #'+e.n+'<time>'+new Date(e.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})+'</time></span>'+action('replay-'+i,'Replay','flat')+action('fix-'+i,'Restore','flat')+'</div>';
    }
  }else if(tab==='menu'){
-   body='<div class="keyguide">'+positions.map((k,i)=>'<span><kbd>'+(i+1)+'</kbd>'+cats[k].label+'</span>').join('')+'<span><kbd>6</kbd>Undo</span></div><div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+(previousSet&&previousSet!=='[]'?action('backup','Save previous set to file'):'')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. Badges show how many are left. Press 1–5 to claim in either view. Press 6 to undo, E to inspect, F to claim the highlighted prize, N to choose a spot, L for the logbook, and Esc to go back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
+   body='<div class="keyguide">'+positions.map((k,i)=>'<span><kbd>'+(i+1)+'</kbd>'+cats[k].label+'</span>').join('')+'<span><kbd>0</kbd>Undo</span></div><div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+(previousSet&&previousSet!=='[]'?action('backup','Save previous set to file'):'')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. Badges show how many are left. Press 1–6 to claim in either view. Press 0 to undo, E to inspect, F to claim the highlighted prize, N to choose a spot, L for the logbook, and Esc to go back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
  }else if(tab==='reset'||tab==='restore'){
    body='<p>'+(tab==='restore'?'Replace your current progress with '+requested.length+' marked spots from this file?'+(skipped?' '+skipped+' marks belong to prizes outside this set and will stay in the original file.':''):'Clear '+h+' marked spots and start again with 420?')+'</p><div class="rows">'+action('confirm',tab==='reset'?'Clear all marks':'Load saved set','control danger')+action('cancel','Cancel')+'</div>';
  }else{
@@ -271,8 +273,8 @@ book.addEventListener('click',e=>{
  case 'backup':
  case 'export':{
  const a=document.createElement('a'),backup=act==='backup';
- const json=backup?previousSet:JSON.stringify({format:'jumbo-1',marks:history});
- a.download=backup?'Chill-and-Chase-Previous-Set.json':'Chill-and-Chase-Jumbo-'+history.length+'-marked.json';
+ const json=backup?previousSet:JSON.stringify({format:'fest-1',marks:history});
+ a.download=backup?'Chill-and-Chase-Previous-Set.json':'Chill-and-Chase-Fest-'+history.length+'-marked.json';
  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);break}
  case 'import':$('picker').click();break;
  case 'confirm':history=tab==='reset'?[]:requested;persist();book.close();toast(history.length+' spots marked');break;
@@ -284,7 +286,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||book.open||e.isComposing)return;
  let code=e.key.toLowerCase();
  const digit=/^[0-6]$/.test(code)?Number(code):/^Numpad[0-6]$/.test(e.code)?Number(e.code.slice(-1)):-1;
- if(digit===6||digit===0||code==='z'){
+ if(digit===0||code==='z'){
   e.preventDefault();
   if(!win.hidden){closeWin();if(replaying)return}
   undo();return
@@ -320,7 +322,7 @@ try{
  engine=initEngine(buttons,focusPrize);engine.setCounts(stats.remaining);engine.setLCD(settings.lcd)
 }catch(err){
  console.error(err);win.classList.add('lite');$('game').classList.add('no3d');$('fallback').hidden=false;
- buttons.forEach((b,i)=>{b.dataset.mono=monoIcons[i];b.dataset.icon=['💎','🛍️','🌟','30','💩'][i]});
+ buttons.forEach((b,i)=>{b.dataset.mono=monoIcons[i];b.dataset.icon=['💎','🛍️','🌟','30','💩','🃏🃏'][i]});
 
  toast('3D graphics unavailable. Tracking is still active.',4200)
 }

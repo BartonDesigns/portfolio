@@ -87,6 +87,7 @@ kbd{display:inline-flex;justify-content:center;align-items:center;border:2px sol
 #win.lite:after{content:attr(data-icon);position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:28vmin}
 #banner,#wininfo,#skip{position:absolute;left:50%;translate:-50% 0;text-align:center;white-space:nowrap}
 #banner,#wininfo{font:400 min(12.1vw,13vh)/.88 Pixel;top:6%;-webkit-text-stroke:.105em #142144;paint-order:stroke fill;text-shadow:0 .053em #162346;animation:pop .32s both}
+#victory.pair{font-size:.89em}
 .kicker{color:#ffdf52;font-size:.52em;line-height:1}.kicker:empty{display:none}#banner:has(.kicker:empty){top:10%;font-size:min(16vw,15.7vh);color:#89f8ff}
 #wininfo{color:#ffe86e;font-size:min(7vw,7.6vh);line-height:1.15;bottom:11.7%;top:auto}
 #result{font:900 max(13px,.465em)/1.42 Round;color:#fff;-webkit-text-stroke:.19em var(--ink)}
@@ -209,10 +210,10 @@ dialog,.tabs button,.flat,.key{border-radius:6px}
 .history .flat{font-size:18px}
 .bookbody .control svg{width:1.1em}
 #fallback{background:linear-gradient(#459ac6,#8ad1d9 40%,#87c561 40%,#9eda53)}
-.no3d .spot{height:23vh;top:var(--py);--bw:17%}
+.no3d .spot{height:23vh;top:var(--py);--bw:14.8%}
 .no3d .plate{top:62%}.no3d .spot:before{content:attr(data-icon);position:absolute;inset:0;font:8vmin sans-serif}
 .no3d #targets{display:flex;align-items:center;gap:2%;justify-content:center}
-.no3d .spot{position:relative;translate:none;inset:auto;width:17%}
+.no3d .spot{position:relative;translate:none;inset:auto;width:14.8%}
 @media(max-width:1100px){
  :root{--pad:2vw;--ctrl:43px;--edge:2px}
  .brand{font-size:5.5vw}.total{width:28vw;padding:5px 10px 8px}.numbers{font-size:3.3vw}
@@ -309,7 +310,8 @@ dialog,.tabs button,.flat,.key{border-radius:6px}
  background:#242424;color:#fff;border-color:#000;box-shadow:0 3px #000,0 7px #1114,inset 0 0 0 2px #555
 }
 .lcd .numbers,.lcd .bighits{text-shadow:0 3px #000}
-.lcd .bighits b,.lcd .odds,.lcd .ultra .odds,.lcd .kicker{color:#fff}
+.lcd .bighits b,.lcd .odds,.lcd .ultra .odds,.lcd #victory.pair{font-size:.89em}
+.kicker{color:#fff}
 .lcd .divisor,.lcd .shortcut{color:#d1d1d1}
 .lcd .bighits{--star-border:#111;--star-edge:#aaa;--star-fill:#fff;--star-shine:#ccc}
 .lcd .meter{background:#555;border-color:black;box-shadow:0 2px #777}
@@ -354,6 +356,6 @@ dialog,.tabs button,.flat,.key{border-radius:6px}
 .lcd #win.lite:after,.lcd .no3d .spot:before{content:attr(data-mono);font-family:Pixel,sans-serif;color:white;-webkit-text-stroke:.05em black;paint-order:stroke fill}
 
 /* Keep the longer Jumbo Pack Rip label on one line at narrow widths. */
-.spot[data-category="2"] .spotname{font-size:min(13.2cqw,1.08em);gap:.22em}
+.spot:is([data-category="2"],[data-category="5"]) .spotname{font-size:min(13.2cqw,1.08em);gap:.22em}
 #targetName{white-space:nowrap}
 @media(min-width:741px){#targetLine:has(.jumbo){flex-wrap:wrap;justify-content:center;column-gap:14px}}

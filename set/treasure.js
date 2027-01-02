@@ -323,6 +323,75 @@ function buddyPack(){
   seal(a,gold);
   return a
 }
+// A matched pair of foil wrappers. The crystal tips sit above the shared
+// quantity seal, clear of the overlap when the packs fan out.
+function festivalPack(pink){
+  const a=tile(46,80),{bar,frame,line,dot,poly,glint}=a;
+  const jade=[0x0c536f,0x0798bb,0x09e5ce,0x94ffdd,0xeafff3];
+  const rose=[0x692568,0xcd2876,0xff66ac,0xffc9df,0xfff3fe];
+  const c=pink?rose:jade,other=pink?jade:rose;
+  frame(0,0,45,79,1,ink);
+  // Foil catches light along the folded side seams and crimped ends.
+  for(let y=2;y<78;y++)for(let x=2;x<44;x++){
+    const fold=(y<10||y>69)?[0,4,12,3][x%4]:0;
+    const band=Math.floor(x*.44+y*.28)+fold+(pink?7:0);
+    dot(x,y,foilRamp[band%24],band)
+  }
+  for(const y of [8,70]){
+    bar(2,y,43,y+1,ink);bar(3,y,42,y,c[0]);bar(7,y,36,y,c[2])
+  }
+  bar(5,10,40,69,c[0]);bar(6,10,39,69,c[3]);bar(7,10,38,69,c[1]);
+  const x=pink?24:21;
+  for(let i=0;i<12;i++){
+    const t=i*Math.PI/6,n=t+.25;
+    poly(c[2],x,35,Math.round(x+13*Math.sin(t)),Math.round(35+26*Math.cos(t)),
+      Math.round(x+13*Math.sin(n)),Math.round(35+26*Math.cos(n)))
+  }
+  // Gilded halo and two-tone star flares.
+  const halo=(w,h,col)=>poly(col,x,34-h,x+w-4,25,x+w,34,x+w-4,43,x,34+h,
+    x-w+4,43,x-w,34,x-w+4,25);
+  halo(17,22,night);halo(16,20,gold[4]);halo(14,18,0x39245c);
+  for(const dir of [-1,1]){
+    const z=x+dir*12;
+    poly(other[1],x,40,z,24,z-dir*2,34,z+dir,37,x,47);
+    poly(other[3],x,40,z,24,z-dir*5,38);
+    poly(other[2],x,43,z+dir,37,z-dir*3,42)
+  }
+  // Tall pointed jewel, with mirrored highlights on the upper facets.
+  poly(ink,x,13,x+10,31,x,50,x-10,31);
+  poly(c[4],x,16,x+8,31,x,47,x-8,31);
+  poly(c[3],x,18,x-3,30,x-7,31);
+  poly(c[1],x,18,x+7,31,x+3,30);
+  poly(c[2],x,18,x+3,30,x-3,30);
+  poly(c[0],x-7,32,x,46,x+7,32);
+  poly(c[1],x-7,32,x-3,32,x,46);
+  poly(c[2],x+3,32,x,46,x-3,32);
+  poly(c[3],x-3,30,x+3,30,x,37);
+  line(x-7,31,x+7,31,ice);
+  line(x,17,x-3,30,c[4]);
+  glint(x-5,28,5);glint(x+11,19,3,ivory);glint(x-11,48,3);
+  glint(x-12,13,3,ice);glint(x+9,42,3,gold[5]);
+  return a
+}
+function doubleSeal(){
+  const a=tile(42,23),{frame,bar}=a;
+  frame(0,0,41,22,5,ink);frame(2,2,39,20,4,gold[2]);
+  frame(2,2,39,18,4,ivory);frame(4,4,37,17,3,night);
+  const digits=[
+    '111110001100011',
+    '000011000110110',
+    '000111000011100',
+    '011110000011100',
+    '110000000110110',
+    '111111001100011'
+  ];
+  digits.forEach((row,y)=>{
+    for(let x=0;x<row.length;x++)if(row[x]==='1')
+      bar(6+x*2,5+y*2,7+x*2,6+y*2,[ice,ice,ivory,gold[5],gold[4],gold[3]][y])
+  });
+  return a
+}
+
 // The rim follows the opaque pixel contour, so the silhouettes keep real
 // thickness when turned, including the stepped edges and the diamond point.
 function rim(art,depth,scale,tint){
@@ -380,7 +449,17 @@ function illustrated(art,height,depth,tint,animations){
 }
 export function treasure(k){
   const root=new T.Group(),animations=[];
-  if(k===3){
+  if(k===5){
+    for(const i of [-1,1]){
+      const pack=illustrated(festivalPack(i>0),1.83,.074,metal[5],animations);
+      pack.rotation.z=-i*.162;
+      pack.position.set(i*.345,0,i*.055);
+      root.add(pack)
+    }
+    const badge=illustrated(doubleSeal(),.57,.065,gold[3],animations);
+    badge.position.set(0,-.5,.15);
+    root.add(badge)
+  }else if(k===3){
     for(const i of [-1,1,0]){
       const piece=illustrated(thirty(),i?1.72:1.96,.038,gold[3],animations);
       piece.rotation.z=-i*.28;

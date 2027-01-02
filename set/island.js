@@ -1,15 +1,15 @@
 import * as T from './vendor/three.module.min.js';
 import {makeGarden,paint,shadow} from './garden.js?v=5';
 import {actor} from './heroes.js?v=5';
-import {treasure} from './treasure.js?v=5';
+import {treasure} from './treasure.js?v=6';
 import {createLCDPalette} from './lcd-palette.js';
-import {categories,positions as order} from './state.js?v=5';
+import {categories,positions as order} from './state.js?v=6';
 
 const $=id=>document.getElementById(id), clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const {sin,cos,abs,PI,hypot,max,min}=Math;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-const colors=['#59f4ff','#ff7eb4','#bf9bff','#ffcb37','#65e67d'];
+const colors=['#59f4ff','#ff7eb4','#bf9bff','#ffcb37','#65e67d','#55efd0'];
 let twinkle;
 function stage(k){
  const group=new T.Group(),stand=new T.Group(),gift=treasure(k);
@@ -86,9 +86,9 @@ export function initEngine(buttons,focusPrize){
   if(garden)scene.remove(garden.group);
   garden=gardenCache.get(narrow);scene.add(garden.group);
   const safeTop=safe()/H;
-  X=narrow?max(12.9,20.25*A):max(25,15.5*A);
+  X=narrow?max(12.9,20.25*A):min(27,max(25,15.5*A));
   Y=X/A;
-  vertical=narrow?max(36.2,Y*1.21):max(33.1,Y*1.32);
+  vertical=narrow?max(36.2,Y*1.21):max(min(33.1,Y*2.02),Y*1.32);
   tilt=Math.asin(Y/vertical);centerY=narrow?.53:.546;
   baseCamera();
   // All saved spot IDs are independent of the camera and station positions.
@@ -96,10 +96,10 @@ export function initEngine(buttons,focusPrize){
   const rear=(tablet?.351:.401)+safeTop*.24,front=tablet?.647:.659;
   blocks=[...garden.blocks];
   for(const [i,k] of order.entries()){
-   let s=slots[k],back=narrow&&(k===2||k===3);
-   const px=narrow?[.5,.178,.273,.727,.822][k]:.5+(i-2)*.188;
-   const py=narrow?(back?rear:front):centerY+.032*abs(i-2);
-   const scale=narrow?min(X*(back?.087:.073),Y*(back?.063:.052)):min(X*.044,Y*.072);
+   let s=slots[k],back=narrow&&(k===2||k===3||k===5);
+   const px=narrow?[.5,.178,.178,.822,.822,.5][k]:[.126,.302,.5,.655,.786,.917][i];
+   const py=narrow?(back?rear:front):centerY+[.064,.032,0,.026,.046,.064][i];
+   const scale=narrow?min(X*(back?.076:.073),Y*(back?.054:.052)):min(X*(k===0?.044:i<2?.042:.038),Y*(k===0?.072:.065));
    s.r=scale*(k===0?1.11:1);s.px=px;s.py=py;
    s.x=(px-.5)*X;s.z=(py-centerY)*vertical;
    s.group.position.set(s.x,0,s.z);
@@ -110,7 +110,7 @@ export function initEngine(buttons,focusPrize){
    s.level=.62*s.r+(narrow?.19:.15)*scale/cos(tilt)+s.h/cos(tilt);
    const btn=buttons[k],labelY=py+(narrow?.022:.031);
    const full=labelY-py+(s.level*cos(tilt)+s.h)/Y+.014;
-   const bw=narrow?(back?min(.397,.292/A):min(.306,.277/A)):min(k===0?.176:.159,340/W);
+   const bw=narrow?min(.306,.277/A):min([.16,.155,.16,.122,.123,.126][i],340/W);
    btn.style.cssText+=';--px:'+100*px+'%;--py:'+100*labelY+'%;--bw:'+bw*100+'%;--extent:'+full*100+'vh';
    btn.classList.toggle('rear',!!back);
    blocks.push([s.x,s.z,s.r*1.42,s.r*1.42,true])
@@ -262,7 +262,7 @@ export function initEngine(buttons,focusPrize){
  }
  function updateFocus(inspect=false){
    let talk=null;
-   const hints=[['Mina','The foil bags open right away. The diamonds wait until the end of the show.'],['Jo','Six Jumbo Pack Rips in the set! Each one opens a single jumbo pack.'],['Sol','The cherry trees along Petal Bridge bloom every spring.']];
+   const hints=[['Mina','The foil bags open right away. The diamonds wait until the end of the show.'],['Jo','Jumbo Rips open one pack. Each of the five Terastal Fest hits opens two!'],['Sol','The cherry trees along Petal Bridge bloom every spring.']];
    garden.people.forEach(({a},i)=>{if(hypot(a.position.x-x,a.position.z-z)<1.82)talk=hints[i]});
    if(!talk&&hypot(x-1.52,z-garden.hz-2.39)<1.5)talk=['Read sign','North across Petal Bridge to Orchard Lane. South to Sunleaf Square.'];
    if(!talk&&hypot(x-garden.hx,z-garden.hz-2)<1.82)talk=['Card shop','The shopkeeper is in the square today. Tap a prize to see what’s inside.'];
