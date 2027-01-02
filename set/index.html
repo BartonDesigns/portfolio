@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Hit Island | Chill &amp; Chase</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 21 11 31 12 24 20 26 30 16 25 6 30 8 20 1 12 11 11Z' fill='gold' stroke='%23232d54'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/set/style.css?v=2">
+<link rel="stylesheet" href="/set/style.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -26,21 +26,12 @@
 <main id="game" aria-label="Hit Island, 420 spot surprise set tracker">
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="fallback" hidden></div>
-<div id="vignette"></div>
+
 <div id="hud">
- <div class="brand" aria-label="Chill and Chase, Hit Island">
-  <svg viewBox="0 0 290 98" role="img" aria-label="Hit Island">
-   <defs>
-    <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="12%" stop-color="#ffffc0"/><stop offset=".46" stop-color="#ffed58"/><stop offset=".47" stop-color="#ffd12c"/><stop offset="1" stop-color="#ffad26"/></linearGradient>
-   </defs>
-   <g transform="translate(4,4) rotate(-3 135 44)" stroke="#191f44" stroke-linejoin="miter">
-    <path d="M26 54H251V81H244V87H34V81H26Z" stroke-width="6" fill="#196fa0"/>
-    <path d="M235 43V25H230V20H219V25H214V30H208V19H213V14H230V9H242V4H256V10H248V15H265V20H272V32H266V26H259V22H249V28H244V43Z" stroke-width="4" fill="#71e76f"/>
-    <text x="7" y="62" textLength="259" lengthAdjust="spacingAndGlyphs" font-size="79" font-family="Pixel" font-weight="400" fill="url(#gold)" stroke-width="10" paint-order="stroke fill" style="filter:drop-shadow(0 5px #192449)">HIT ISLAND</text>
-    <text x="140" y="83" fill="#fff" stroke="none" text-anchor="middle" font-size="21" font-family="Pixel" font-weight="400" letter-spacing="3">CHILL &amp; CHASE</text>
-    <path fill="#fff07a" stroke-width="3" d="M8 9H14V16H21V22H14V29H8V22H1V16H8ZM268 52H274V60H281V66H274V74H268V66H261V60H268Z"/>
-   </g>
-  </svg>
+ <div class="brand" aria-label="Hit Island by Chill and Chase">
+   <div class="wordmark"><span>HIT</span> ISLAND</div>
+   <span class="ribbon">CHILL &amp; CHASE</span>
+   <svg aria-hidden="true" viewBox="0 0 22 22" shape-rendering="crispEdges"><path fill="#172747" d="M9 1h4v5h3v3h5v4h-5v3h-3v5H9v-5H6v-3H1V9h5V6h3z"/><path fill="#ffcc3b" d="M10 4h2v4h2v2h4v2h-4v2h-2v4h-2v-4H8v-2H4v-2h4V8h2z"/><path fill="#fffee3" d="M10 8h2v4H8v-2h2z"/></svg>
  </div>
  <button id="total" class="total" aria-label="View full set statistics">
    <span class="numbers"><strong id="left">420</strong><span class="divisor">/ 420</span><span class="spottext">Spots left</span></span>
@@ -58,7 +49,7 @@
  </button>
  <button id="hint" title="Explore the village" aria-label="Explore the village"><svg><use href="#i-compass"/></svg>Explore</button>
  <div class="actions">
-   <button id="undo" class="control" disabled><svg><use href="#i-undo"/></svg>Undo</button>
+   <button id="undo" class="control" aria-keyshortcuts="0" disabled><svg><use href="#i-undo"/></svg>Undo<kbd>0</kbd></button>
    <button id="log" class="control primary"><svg><use href="#i-log"/></svg>Logbook</button>
  </div>
 </div>
@@ -66,7 +57,7 @@
  <button class="control primary" id="back"><svg><use href="#i-compass"/></svg>Back to hits</button>
  <div id="place">Sunleaf Square</div>
  <button id="pointofview" class="control">First person</button>
- <button id="walkUndo" class="control" disabled><svg><use href="#i-undo"/></svg>Undo</button>
+ <button id="walkUndo" class="control" aria-keyshortcuts="0" disabled><svg><use href="#i-undo"/></svg>Undo<kbd>0</kbd></button>
  <div id="aim" aria-hidden="true"></div>
  <div id="selector" hidden aria-hidden="true"><svg viewBox="0 0 26 18" shape-rendering="crispEdges">
    <path d="M0 0H26V7H22V11H18V15H15V18H11V15H8V11H4V7H0Z" fill="#161c40"/>
@@ -93,6 +84,6 @@
 <dialog id="book"><div id="bookinside"></div></dialog>
 <div id="loading"><div>HIT ISLAND</div><div class="loadingbar"></div></div>
 </main>
-<script type="module" src="/set/game.js?v=2"></script>
+<script type="module" src="/set/game.js?v=3"></script>
 </body>
 </html>

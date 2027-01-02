@@ -1,5 +1,5 @@
-import {categories as cats, total, rate, counts, readHistory, nextNumber} from './state.js?v=2';
-import {initEngine} from './engine.js?v=2';
+import {positions, categories as cats, total, rate, counts, readHistory, nextNumber} from './state.js?v=3';
+import {initEngine} from './island.js';
 const $=s=>document.getElementById(s),book=$('book'),win=$('win');
 const key='hit-island-v1',settingsKey=key+'-settings';
 const prefersQuiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -47,9 +47,10 @@ function fx(big=false){
  }catch{}
 }
 let pressTimer=0,held=false,pressedAt=-1;
+const numberFor=k=>positions.indexOf(k)+1;
 const buttons=cats.map((c,k)=>{
- const btn=document.createElement('button');btn.className=k===0?'spot ultra':'spot';btn.dataset.category=k;btn.style.setProperty('--tag',c.color);btn.title=c.info+' • Hold to choose a number';
- btn.innerHTML='<span class="plate"><span class="spotname">'+c.label+'</span><span class="spotdata"><span class="number"></span><span class="rem">left</span><span class="odds"></span></span></span>';
+ const btn=document.createElement('button');btn.className=k===0?'spot ultra':'spot';btn.dataset.category=k;btn.style.setProperty('--tag',c.color);btn.title='Key '+numberFor(k)+' • '+c.info+' • Hold for a spot number';btn.setAttribute('aria-keyshortcuts',String(numberFor(k)));
+ btn.innerHTML='<span class="plate"><span class="spotname"><kbd>'+numberFor(k)+'</kbd>'+c.label+'</span><span class="spotdata"><span class="number"></span><span class="rem">left</span><span class="odds"></span></span></span>';
  $('targets').append(btn);
  btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')engine?.hover(k)});
  btn.addEventListener('pointerleave',()=>{engine?.hover(-1);clearTimeout(pressTimer)});
@@ -62,6 +63,7 @@ const buttons=cats.map((c,k)=>{
  });
  return btn
 });
+for(const k of positions)$('targets').append(buttons[k]);
 for(const name of ['pointerup','pointercancel'])addEventListener(name,()=>clearTimeout(pressTimer));
 let focused=-1, inspected=false, claimStart=null;
 function focusPrize(k,expand=false){
@@ -70,7 +72,7 @@ function focusPrize(k,expand=false){
  if(k<0)return;
  const c=cats[k];
  $('prizeActions').style.setProperty('--tag',c.color);
- $('targetName').textContent=c.label;
+ $('targetName').innerHTML='<kbd>'+numberFor(k)+'</kbd>'+c.label;
  $('targetInfo').textContent=c.info;
  updateFocus();
 }
@@ -112,7 +114,7 @@ function refresh(){
   btn.querySelector('.odds').textContent=stats.percent[i];
   btn.disabled=stats.remaining[i]===0;
   btn.classList.toggle('sold',btn.disabled);
-  btn.setAttribute('aria-label','Mark '+cats[i].label+', '+stats.remaining[i]+' left, '+stats.percent[i]+' of remaining spots')
+  btn.setAttribute('aria-label','Mark '+cats[i].label+', key '+numberFor(i)+', '+stats.remaining[i]+' left, '+stats.percent[i]+' of remaining spots')
  });
  engine?.setCounts(stats.remaining);updateFocus();
 }
@@ -152,11 +154,11 @@ function particles(color){
  }
  if(!prefersQuiet)requestAnimationFrame(draw)
 }
-let winTimer, recentWin=0,priorFocus;
+let winTimer, recentWin=0,priorFocus,replaying=false;
 function celebrate(e,replay=false){
  if(!win.hidden)return;
  if(book.open)book.close();clearTimeout(toastTimer);$('toast').classList.remove('show');
- priorFocus=document.activeElement;let c=cats[e.k];
+ replaying=replay;priorFocus=document.activeElement;let c=cats[e.k];
  recentWin=performance.now();win.hidden=false;win.scrollTop=win.scrollLeft=0;win.dataset.icon=['💎','💰','🌈','⚡','🎴'][e.k];$('game').classList.add('splash');$('hud').inert=$('explore').inert=true;win.style.setProperty('--celebrate',c.glow);
  $('victory').textContent=c.name.toUpperCase()+' #'+e.n;
  win.querySelector('.kicker').textContent=replay?'HIT REPLAY':!stats.left?'SET COMPLETE!':e.k===0?'':'BIG HIT!';
@@ -222,7 +224,7 @@ function renderBook(){
      body+='<div class="history"><span>'+cats[e.k].name+' #'+e.n+'<time>'+new Date(e.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})+'</time></span>'+action('replay-'+i,'Replay','flat')+action('fix-'+i,'Restore','flat')+'</div>';
    }
  }else if(tab==='menu'){
-   body='<div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. On a keyboard, press E to inspect, F to claim or N to choose a number. Z undoes the last spot, L opens the logbook and Esc goes back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
+   body='<div class="keyguide">'+positions.map((k,i)=>'<span><kbd>'+(i+1)+'</kbd>'+cats[k].label+'</span>').join('')+'<span><kbd>0</kbd>Undo</span></div><div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. Use 1–5 to claim from either view. Press 0 to undo, E to inspect, F to claim the highlighted prize, N to choose a spot, L for the logbook, and Esc to go back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
  }else if(tab==='reset'||tab==='restore'){
    body='<p>'+(tab==='restore'?'Replace your current progress with '+requested.length+' marked spots from this file?':'Clear '+h+' marked spots and start again with 420?')+'</p><div class="rows">'+action('confirm',tab==='reset'?'Clear all marks':'Load saved set','control danger')+action('cancel','Cancel')+'</div>';
  }else{
@@ -261,21 +263,33 @@ book.addEventListener('click',e=>{
  }
 });
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||book.open)return;
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||book.open||e.isComposing)return;
  let code=e.key.toLowerCase();
+ const digit=/^[0-5]$/.test(code)?Number(code):/^Numpad[0-5]$/.test(e.code)?Number(e.code.slice(-1)):-1;
+ if(digit===0||code==='z'){
+  e.preventDefault();
+  if(!win.hidden){closeWin();if(replaying)return}
+  undo();return
+ }
  if(!win.hidden){if(['escape','enter',' '].includes(code)){e.preventDefault();closeWin()}return}
+ if(digit>0){
+  e.preventDefault();
+  const k=positions[digit-1];
+  if(!stats.remaining[k]){toast(cats[k].label+' sold out');return}
+  mark(k);return
+ }
  if(engine?.exploring){
   if(code==='escape'){if(inspected)toggleInspect();else exploring(false)}
   if(code==='e')toggleInspect();
   if(code==='f'&&focused>=0)mark(focused);
   if(code==='n'&&focused>=0)openBook('numbers',focused);
-  if(code==='z')undo();
+
   if(code==='l')openBook('numbers',Math.max(focused,0));
   return
  }
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(code))exploring(true);
- if(/^[1-5]$/.test(code))mark(Number(code)-1);
- if(code==='z')undo();
+
+
  if(code==='l')openBook('numbers');
  if(code==='escape')openBook('menu')
 });
@@ -289,7 +303,7 @@ try{
 }catch(err){
  console.error(err);win.classList.add('lite');$('game').classList.add('no3d');$('fallback').hidden=false;
  buttons.forEach((b,i)=>{b.dataset.icon=['💎','🛍️','🌈','30','🎴'][i]});
- for(const i of [2,1,0,3,4])$('targets').append(buttons[i]);
+
  toast('3D graphics unavailable. Tracking is still active.',4200)
 }
 $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),320);

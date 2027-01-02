@@ -29,3 +29,6 @@ export function nextNumber(history,k){
  return 0
 }
 
+
+// The layout and number keys share one order, independent of saved category IDs.
+export const positions=[2,1,0,3,4];

@@ -1,0 +1,367 @@
+import * as T from './vendor/three.module.min.js';
+
+// Original inventory illustrations. All coordinates below are individual
+// texels, measured from the upper left of a sprite. No screen-space pass.
+const ink=0x162044,night=0x33214c,ivory=0xfff7c1,ice=0xedffff;
+const gold=[0x803141,0xbf5228,0xf0872e,0xffbd32,0xffdd55,0xfff79c,0xfffdeb];
+const water=[0x192563,0x2143ac,0x226de9,0x15a4fd,0x19daff,0x76fffa,0xc7ffff,0xffffff];
+const metal=[0x384376,0x6f78af,0x9dafdf,0xd7dffb,0xf9ffff,0x93f1ff,0xe4aafa];
+const rainbow=[0xff589f,0xff9065,0xffea6f,0x80efad,0x2cefff,0x289af9,0x8559ec,0xdb68ff];
+function tile(w,h){
+  const pixels=new Int32Array(w*h).fill(-1), foil=new Int16Array(w*h).fill(-1);
+  const dot=(x,y,c,a=-1)=>{
+    x=Math.round(x);y=Math.round(y);
+    if(x>=0&&x<w&&y>=0&&y<h){pixels[x+y*w]=c;foil[x+y*w]=a}
+  };
+  const bar=(x,y,r,b,c)=>{
+    for(let row=y;row<=b;row++)for(let col=x;col<=r;col++)dot(col,row,c);
+  };
+  const frame=(x,y,r,b,n,c)=>{
+    for(let row=y;row<=b;row++){
+      let cut=Math.max(0,y+n-row,row-b+n);
+      bar(x+cut,row,r-cut,row,c)
+    }
+  };
+  const line=(x,y,a,b,c)=>{
+    let len=Math.max(1,Math.abs(a-x),Math.abs(b-y));
+    for(let i=0;i<=len;i++)dot(x+(a-x)*i/len,y+(b-y)*i/len,c);
+  };
+  const poly=(c,...vs)=>{
+    let y0=h,y1=-1;
+    for(let i=1;i<vs.length;i+=2){y0=Math.min(y0,vs[i]);y1=Math.max(y1,vs[i])}
+    for(let y=y0;y<=y1;y++){
+      let edges=[];
+      for(let i=0;i<vs.length;i+=2){
+        let j=(i+2)%vs.length;
+        const a=vs[i+1],b=vs[j+1];
+        if(y>=Math.min(a,b)&&y<Math.max(a,b))
+          edges.push(Math.round(vs[i]+(vs[j]-vs[i])*(y-a)/(b-a)));
+      }
+      edges.sort((a,b)=>a-b);
+      for(let i=1;i<edges.length;i+=2)bar(edges[i-1],y,edges[i],y,c)
+    }
+    for(let i=0;i<vs.length;i+=2)line(vs[i],vs[i+1],vs[(i+2)%vs.length],vs[(i+3)%vs.length],c)
+  };
+  const glint=(x,y,r,c=ice,rim=null)=>{
+    for(let v=-r;v<=r;v++){
+      const n=Math.abs(v),wid=n===0?r-1:n===1&&r>3?2:n<r*.55?1:0;
+      if(rim)bar(x-wid-1,y+v,x+wid+1,y+v,rim);
+      bar(x-wid,y+v,x+wid,y+v,c)
+    }
+    if(r>5){dot(x+3,y-3,c);dot(x-3,y+3,c)}
+  };
+  return {w,h,pixels,foil,dot,bar,line,poly,frame,glint}
+}
+function gem(){
+  const a=tile(90,76),{poly,bar,line,dot,glint}=a,b=water;
+  poly(ink,0,24,18,4,28,0,61,0,71,4,89,24,89,30,46,75,43,75,0,30);
+  poly(b[1],2,25,19,6,29,2,60,2,70,6,87,25,87,29,45,73,44,73,2,29);
+  // Table and crown
+  poly(b[6],3,25,20,6,30,3,59,3,69,6,86,25);
+  poly(b[5],6,23,20,7,26,7);
+  poly(b[4],4,25,28,7,25,25);
+  poly(b[3],8,24,28,7,17,24);
+  poly(b[2],17,24,29,7,25,24);
+  poly(b[7],20,6,30,3,40,3,29,6);
+  poly(b[4],31,6,42,3,59,3,61,6);
+  poly(b[7],42,5,49,3,60,3,55,5);
+  poly(b[5],26,25,30,7,43,7);
+  poly(b[7],26,24,30,7,33,7,29,21);
+  poly(b[3],27,24,44,7,44,24);
+  poly(b[4],28,24,44,7,39,24);
+  poly(b[7],45,7,59,7,64,24);
+  poly(b[5],49,7,59,7,61,20);
+  poly(b[2],46,8,62,24,46,24);
+  poly(b[4],47,10,56,24,46,24);
+  poly(b[4],61,6,69,7,85,24);
+  poly(b[2],62,8,84,24,65,24);
+  poly(b[3],64,12,75,24,65,24);
+  poly(b[7],61,6,67,6,77,17);
+  line(44,7,44,23,b[7]);line(27,24,44,7,b[6]);
+  bar(3,25,86,26,b[6]);bar(6,25,30,26,b[7]);
+  bar(18,27,70,28,b[3]);bar(28,27,53,27,b[5]);bar(69,27,86,27,b[4]);
+  // Pavilion. Split planes and narrow reflected shafts are drawn by hand.
+  poly(b[2],4,28,23,28,42,68);
+  poly(b[3],5,28,12,28,26,50);
+  poly(b[5],5,28,20,28,21,31,12,32);
+  poly(b[1],15,33,24,29,34,53);
+  poly(b[3],16,34,24,30,29,43);
+  poly(b[5],24,28,44,28,44,71);
+  poly(b[4],26,29,43,29,39,45);
+  poly(b[3],26,32,39,46,44,69);
+  poly(b[2],32,44,42,57,43,65);
+  poly(b[6],25,28,41,28,35,36);
+  poly(b[7],27,28,37,28,34,32);
+  poly(b[3],45,29,65,28,45,71);
+  poly(b[4],46,28,64,28,45,47);
+  poly(b[2],46,47,62,35,46,68);
+  poly(b[1],45,58,56,47,45,71);
+  poly(b[5],49,28,63,28,57,33);
+  poly(b[2],66,28,85,28,49,67);
+  poly(b[1],67,29,81,29,56,51);
+  poly(b[3],67,29,84,28,64,36);
+  poly(b[5],67,28,84,28,74,30);
+  line(84,29,49,67,b[4]);line(79,35,58,57,b[3]);
+  line(4,29,43,70,b[5]);line(44,30,44,65,b[4]);
+  line(44,34,44,51,b[5]);line(65,29,46,69,b[0]);
+  line(64,30,49,61,b[3]);line(40,61,44,70,b[4]);
+  line(24,29,38,59,b[2]);line(20,9,14,16,b[7]);
+  glint(25,17,8,b[7],b[5]);glint(60,36,5,ice);
+  glint(71,18,3);glint(36,48,3);dot(19,12,ice);
+  glint(14,21,2,b[6]);glint(54,13,2);
+  return a
+}
+function fivePoint(a,x,y,r){
+  const {poly,line}=a;
+  for(let i=0;i<3;i++){
+    let rad=r-i*1.25,v=[];
+    for(let j=0;j<10;j++){
+      let t=j*Math.PI/5,s=rad*(j%2?.49:1);
+      v.push(Math.round(x+Math.sin(t)*s),Math.round(y-Math.cos(t)*s));
+    }
+    poly([night,gold[1],gold[4]][i],...v);
+    if(i===2){
+      for(let j=0;j<10;j++)poly([gold[6],gold[4],gold[2],gold[4],gold[2],gold[4],gold[2],gold[6],gold[4],gold[5]][j],x,y,v[2*j],v[2*j+1],v[(2*j+2)%20],v[(2*j+3)%20]);
+      line(x,y-r+4,x,y-1,gold[6])
+    }
+  }
+}
+const foilRamp=[0x4a469d,0x7566e2,0xcd93ff,0xffabe6,0xffd5c3,0xfff8b1,0xbeffd8,0x82f8ff,0x57b9ee,0x7482e8,0xebdeff,0xffffff,0xffffff,0xbbf6ff,0x83a5ed,0x8273c6,0x5966a6,0x76b4f5,0xafedff,0xb4fff4,0xe2ffec,0xfff0ff,0xffc7ec,0xd698fb];
+function pouch(){
+  const a=tile(62,78),{bar,frame,line,poly,dot,glint}=a;
+  frame(0,0,61,77,3,ink);frame(2,2,59,75,2,metal[1]);
+  for(let y=2;y<75;y++)for(let x=2;x<=59;x++){
+    if(x<4&&y<4||x>57&&y<4)continue;
+    const crinkle=(x<7||x>54?x%2*5:0)+(y<5||y>70?y%2*4:0);
+    const band=Math.floor((x+.57*y)*.54+Math.max(0,9-y)*.68+crinkle);
+    dot(x,y,foilRamp[band%24],band)
+  }
+  for(let x of [3,57]){bar(x,6,x,70,metal[1]);bar(x+1,6,x+1,70,metal[4])}
+  bar(5,2,55,2,metal[4]);bar(5,74,56,74,metal[1]);
+  // Heat seal and cut-out handle
+  frame(21,4,40,9,2,metal[4]);frame(22,5,39,8,1,ink);bar(23,5,38,5,metal[1]);
+  bar(1,11,60,15,ink);bar(2,12,59,14,metal[1]);bar(3,12,58,12,metal[4]);
+  for(let x=3;x<=57;x+=3)bar(x,13,x+1,14,metal[3]);
+  frame(40,10,49,17,1,ink);frame(41,11,48,16,1,gold[1]);bar(42,11,47,13,gold[4]);
+  bar(43,11,46,11,gold[6]);
+  // Deep window with iridescent inset border
+  frame(6,19,55,65,4,metal[4]);frame(7,20,54,64,4,ink);
+  frame(8,21,53,63,3,0x716fbd);frame(9,22,52,62,3,0x433878);
+  for(let i=0;i<4;i++)line(10+i*2,47,29+i*2,23,0x5550a6);
+  // Left and right cards behind the one in the middle.
+  poly(ink,8,32,27,25,36,52,18,59);
+  poly(gold[4],10,33,26,27,34,51,19,57);
+  poly(0x169dc6,12,34,25,29,32,50,20,55);
+  poly(0x62ffce,13,35,24,31,26,43,16,46);
+  poly(0x2876b7,17,38,27,34,28,42,18,45);
+  line(14,35,24,31,ice);
+  poly(ink,53,32,34,25,25,52,43,59);
+  poly(gold[4],51,33,35,27,27,51,42,57);
+  poly(0xe44862,49,34,36,29,29,50,41,55);
+  poly(0xff8663,48,35,38,31,35,43,45,46);
+  poly(0xb7315b,45,38,35,34,34,42,44,45);
+  line(47,35,37,31,ivory);
+  frame(17,24,44,61,2,ink);frame(18,25,43,59,1,gold[3]);
+  bar(19,26,42,57,gold[5]);bar(20,27,41,56,0x8b41b4);
+  bar(21,28,40,55,0x482475);bar(22,32,39,49,0x603bb1);
+  bar(22,29,32,29,gold[6]);bar(37,29,39,29,gold[3]);bar(22,52,30,52,metal[6]);
+  bar(22,54,27,54,metal[6]);for(let x=34;x<=39;x+=2)bar(x,52,x,54,gold[4]);
+  fivePoint(a,31,41,11);glint(24,35,2,ivory);
+  // Reflected bevels and contrasting zipper pull
+  line(9,26,9,39,0xa8caf7);line(10,31,16,24,0xa8caf7);
+  line(47,61,52,55,metal[5]);line(49,61,52,58,metal[4]);
+  frame(42,13,48,22,1,ink);bar(43,14,47,21,gold[3]);bar(43,14,43,20,gold[5]);
+  bar(45,17,46,20,gold[0]);bar(44,14,47,14,gold[4]);
+  for(let x of [23,30,37]){bar(x-2,68,x+2,68,metal[0]);bar(x,66,x,70,metal[0]);dot(x,68,ice)}
+  glint(8,18,5);glint(53,64,5);glint(13,63,3);
+  return a
+}
+function thirty(){
+  const a=tile(54,78),{bar,frame,poly,line,glint,dot}=a;
+  frame(0,0,53,77,4,ink);frame(2,2,51,75,3,gold[0]);
+  frame(2,2,51,73,3,gold[4]);frame(3,3,50,72,2,gold[6]);
+  frame(4,4,49,71,2,gold[1]);frame(6,6,47,69,1,gold[3]);frame(7,7,46,68,1,gold[2]);
+  for(let j=0;j<16;j++){
+    const p=q=>[27+Math.round(18*Math.sin(q*.393)),38+Math.round(30*Math.cos(q*.393))];
+    poly(j%2?gold[3]:gold[1],27,38,...p(j),...p(j+.55))
+  }
+  for(let x of [8,45])for(let y of [8,67]){
+    glint(x,y,4,gold[6]);dot(x,y,0xff5d36)
+  }
+  // Offset gold lightning emblem reaching from top border to lower point.
+  poly(0x8c2733,30,4,49,4,31,29,48,29,9,73,21,43,7,43);
+  poly(gold[1],30,4,46,4,28,28,46,28,10,70,22,41,9,41);
+  poly(0xffffae,31,5,44,5,25,30,42,30,13,66,24,39,12,39);
+  poly(0xffea1a,32,7,41,7,22,32,38,32,16,60,26,37,15,37);
+  line(30,6,14,34,0xffffff);line(27,30,41,30,0xffffff);
+  const digits=[
+    ['1111110','1111111','0000011','0000011','0011110','0011111','0000011','0000011','1111111','1111110'],
+    ['0111110','1111111','1100011','1100011','1100011','1100011','1100011','1100011','1111111','0111110']
+  ];
+  // Layered shadow, enamel outline, ivory cap, gold face.
+  for(const [edge,offset,tone] of [[3,2,0x9f3428],[3,0,gold[6]],[2,1,night],[2,0,ink],[0,0,0]]){
+    digits.forEach((rows,d)=>rows.forEach((row,v)=>{
+      for(let u=0;u<7;u++)if(row[u]==='1'){
+        const x=4+d*25+3*u,y=23+3*v+offset;
+        bar(x-edge,y-edge,x+2+edge,y+2+edge,tone||[ice,ice,ivory,ivory,gold[5],gold[4],gold[4],gold[3],gold[4],gold[5]][v])
+      }
+    }))
+  }
+  bar(4,23,21,23,ice);bar(32,23,46,23,ice);
+  glint(44,21,5);glint(9,50,3,ice);glint(29,60,3,ivory);
+  return a
+}
+function seal(a,palette){
+  const {bar,dot}=a;
+  for(let flip of [0,1]){
+    const y=i=>flip?77-i:i;
+    for(let i=0;i<9;i++){
+      for(let x=2;x<52;x++){
+        let l=[0,3,3,2,1,2,0,3,1][i]+[0,1,2,1,-1,-1,0,1][(x>>2)%8]+(x%3===0?-1:0);
+        if(i===0&&x%3===1)dot(x,y(i),ink);
+        else dot(x,y(i),palette[Math.max(0,Math.min(l,palette.length-1))]);
+      }
+    }
+    bar(3,y(7),49,y(7),palette[4])
+  }
+}
+function prism(offset){
+  const a=tile(54,78),{poly,bar,frame,line,dot,glint}=a;
+  frame(0,0,53,77,1,ink);frame(2,3,51,74,1,0x462872);
+  const col=i=>rainbow[(i+8+offset)%8];
+  for(let y=8;y<70;y++)for(let x=3;x<51;x++){
+    const s=x+y*.54+(y<41?y*.3:(79-y)*.3);
+    const h=Math.floor(s/6);
+    dot(x,y,s%6<1?ivory:col(h))
+  }
+  for(let i=0;i<2;i++){
+    const x=i?50:3;
+    bar(x,9,x,68,0x422d8c);
+    bar(i?49:4,10,i?49:4,67,metal[5]);
+  }
+  poly(ink,5,36,27,11,48,36,27,66);
+  poly(0xbd96ff,6,36,27,13,47,36,27,63);
+  poly(0x332765,8,36,27,16,45,36,27,60);
+  poly(0x8e3ece,9,36,27,19,33,31,27,56);
+  poly(0x534acc,18,34,27,23,43,36,27,57);
+  poly(0x2c2287,12,36,27,27,40,36,27,54);
+  for(let j=0;j<8;j++){
+    const ray=n=>{
+      const u=n*Math.PI/4,s=n%2?.5:1;
+      return [Math.round(27+Math.sin(u)*s*17),Math.round(37-Math.cos(u)*s*19)]
+    };
+    poly(col(j),27,37,...ray(j),...ray(j+1));
+    line(...ray(j),...ray(j+1),ice)
+  }
+  glint(27,37,10,0xffffff);glint(35,29,3,ice);glint(14,15,4);
+  glint(41,57,5);glint(10,44,3);glint(24,62,2);glint(42,21,2);
+  line(18,28,24,21,ice);line(33,50,37,45,ice);
+  seal(a,metal);
+  return a
+}
+function wyrm(){
+  const a=tile(54,78),{poly,bar,frame,line,glint,dot}=a;
+  frame(0,0,53,77,1,ink);frame(2,3,51,74,1,0x7e1f39);
+  bar(4,8,49,69,0xbf2840);
+  poly(0xf45045,4,14,27,9,48,12,49,51,4,61);
+  poly(0xff9654,4,19,16,23,11,12,28,21,45,10,37,28,49,25,49,46,4,54);
+  for(let x of [3,50])bar(x,10,x,67,gold[3]);
+  line(4,11,48,11,gold[5]);line(4,66,48,66,gold[5]);
+  // Inked head and sweeping jade mane of a little crest dragon.
+  poly(ink,6,41,15,34,18,27,14,12,26,22,30,22,41,12,39,26,48,23,42,35,51,36,43,43,49,46,
+    39,50,41,60,47,64,20,64,26,57,27,51,21,54,15,48,8,47);
+  poly(gold[2],17,17,25,24,20,27);line(17,16,25,23,gold[5]);
+  poly(gold[3],31,24,39,16,37,27);line(31,24,39,16,ivory);
+  poly(0x125276,8,42,17,35,20,28,27,24,36,28,45,26,38,36,46,37,39,43,44,46,36,49,38,60,41,62,
+    24,62,29,58,30,47,20,51,16,46,9,45);
+  poly(0x12bcae,8,42,17,35,20,28,27,24,35,28,40,28,35,35,41,38,35,43,35,52,31,46,21,49,15,44,9,44);
+  poly(0x5af7cf,10,41,18,35,21,28,26,26,23,32,26,35,17,42);
+  poly(0x94ffff,19,34,21,28,25,27,23,30);
+  poly(ink,17,30,29,33,26,41,21,41,18,37);
+  poly(ice,19,33,27,34,25,39,22,39,20,37);
+  bar(21,34,24,38,ink);bar(22,36,23,38,0xd42e38);dot(23,35,ice);
+  poly(gold[5],16,28,28,31,32,28,28,34,17,30);
+  poly(0x72ffca,31,30,43,27,35,33);line(34,38,41,37,0x68f7df);
+  bar(12,40,13,41,ink);line(16,45,23,44,ink);
+  poly(ivory,18,46,22,45,20,49);
+  poly(0x28b9be,35,49,39,57,37,59,32,54);
+  poly(gold[3],30,48,34,52,37,62,25,62,30,57);
+  line(30,52,34,55,gold[0]);line(30,57,35,59,gold[0]);
+  line(29,57,30,49,ivory);
+  glint(8,22,4);glint(44,53,4,ivory);glint(29,17,2);glint(13,56,3,ivory);
+  seal(a,gold);
+  return a
+}
+
+// The rim follows the opaque pixel contour, so the silhouettes keep real
+// thickness when turned, including the stepped edges and the diamond point.
+function rim(art,depth,scale,tint){
+  const {w,h,pixels}=art,vertices=[],colors=[],z=depth/2;
+  function side(x,y,x1,y1,color){
+    let a=(x-w/2)*scale,b=(h/2-y)*scale,c=(x1-w/2)*scale,d=(h/2-y1)*scale;
+    vertices.push(a,b,z,c,d,z,a,b,-z,c,d,z,c,d,-z,a,b,-z);
+    for(let i=0;i<6;i++)colors.push(color.r,color.g,color.b)
+  }
+  const tones=[0,.25,.5,.9].map(t=>new T.Color(ink).lerp(new T.Color(tint),t));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const index=x+y*w;if(pixels[index]===-1)continue;
+    if(!y||pixels[index-w]<0)side(x,y,x+1,y,tones[3]);
+    if(y===h-1||pixels[index+w]<0)side(x,y+1,x+1,y+1,tones[0]);
+    if(!x||pixels[index-1]<0)side(x,y,x,y+1,tones[2]);
+    if(x===w-1||pixels[index+1]<0)side(x+1,y,x+1,y+1,tones[1]);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}))
+}
+function illustrated(art,height,depth,tint,animations){
+  const {pixels,foil,w,h}=art;
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d'),data=ctx.createImageData(w,h),rgba=data.data;
+  const animated=[];
+  function paint(i,c){
+    rgba[i*4]=c>>16;rgba[i*4+1]=c>>8&255;rgba[i*4+2]=c&255;rgba[i*4+3]=255
+  }
+  for(let i=0;i<pixels.length;i++){
+    if(pixels[i]>=0)paint(i,pixels[i]);
+    if(foil[i]>=0)animated.push(i);
+  }
+  ctx.putImageData(data,0,0);
+  const texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.NearestFilter;
+  texture.minFilter=T.LinearMipmapLinearFilter;
+  if(animated.length){
+    let prev=0;
+    animations.push(t=>{
+      let shift=Math.round(7*Math.sin(t*1.69));
+      if(shift===prev)return;
+      for(const i of animated)paint(i,foilRamp[(foil[i]+shift+24)%24]);
+      ctx.putImageData(data,0,0);texture.needsUpdate=true;prev=shift
+    })
+  }
+  const group=new T.Group(),scale=height/h;
+  const geo=new T.PlaneGeometry(w*scale,height);
+  const mat=new T.MeshBasicMaterial({map:texture,alphaTest:.5});
+  const front=new T.Mesh(geo,mat),back=new T.Mesh(geo,mat);
+  front.position.z=depth/2;back.position.z=-depth/2;back.rotation.y=Math.PI;
+  group.add(front,back,rim(art,depth,scale,tint));
+  return group
+}
+export function treasure(k){
+  const root=new T.Group(),animations=[];
+  if(k===2||k===3){
+    for(const i of [-1,1,0]){
+      const isCard=k===3;
+      const piece=illustrated(isCard?thirty():prism(i*2),i?1.72:1.96,isCard?.038:.074,isCard?gold[3]:metal[6],animations);
+      piece.rotation.z=-i*.28;
+      piece.position.set(i*.35,i?-.01:.02,i?(i<0?-.12:-.02):.083);
+      root.add(piece)
+    }
+  }else{
+    const piece=illustrated(k===0?gem():k===1?pouch():wyrm(),2,k===0?.35:k===1?.15:.10,[water[3],metal[3],0,0,gold[2]][k],animations);
+    root.add(piece)
+  }
+  root.userData.update=t=>{for(const update of animations)update(t)};
+  return root
+}
