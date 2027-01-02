@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {makeGarden,paint,shadow} from './garden.js';
 import {actor} from './heroes.js';
 import {treasure} from './treasure.js';
+import {createLCDPalette} from './lcd-palette.js';
 import {categories,positions as order} from './state.js?v=3';
 
 const $=id=>document.getElementById(id), clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -53,6 +54,8 @@ export function initEngine(buttons,focusPrize){
  scene.add(hero,friend);scene.background=new T.Color('#338fe1');
  const slots=categories.map((_,i)=>stage(i));
  for(let s of slots)scene.add(s.group);
+ const palette=createLCDPalette(scene);
+ palette.attach(scene);
  const target=new T.Vector3(),coord=new T.Vector3();
  const keys=new Set(),stick=$('stick'),knob=stick.firstElementChild,selector=$('selector');
  let W,H,A,X,Y,tilt,vertical,centerY,narrow,garden,cam=plaza;
@@ -75,7 +78,11 @@ export function initEngine(buttons,focusPrize){
   const ratio=min(devicePixelRatio||1,2.5,max(1,Math.sqrt(3200000/(W*H))));
   renderer.setPixelRatio(ratio);renderer.setSize(W,H,false);
   if(winRenderer)sizeReward();
-  if(!gardenCache.has(narrow))gardenCache.set(narrow,makeGarden(narrow));
+  if(!gardenCache.has(narrow)){
+   const village=makeGarden(narrow);
+   palette.attach(village.group);
+   gardenCache.set(narrow,village)
+  }
   if(garden)scene.remove(garden.group);
   garden=gardenCache.get(narrow);scene.add(garden.group);
   const safeTop=safe()/H;
@@ -321,7 +328,7 @@ export function initEngine(buttons,focusPrize){
    winCam=new T.OrthographicCamera(-A,A,1,-1,.01,8);winCam.position.z=3;winScene=new T.Scene();sizeReward()
   }
   if(award)winScene.remove(award);
-  if(!awards.has(k))awards.set(k,treasure(k));
+  if(!awards.has(k))awards.set(k,palette.attach(treasure(k)));
   award=awards.get(k);winScene.add(award);stop();shown=true;when=performance.now();winFrame(when)
  }
  let prev=0,fence=null,frameNeeded=true;
@@ -351,6 +358,7 @@ export function initEngine(buttons,focusPrize){
  scene.fog=null;setSize();frame(performance.now());
  return {
   explore,show,pauseInput:stop,hover(k){hover=k},prevent(){return performance.now()<swallow},
+  setLCD(enabled){palette.setLCD(enabled);frameNeeded=true},
   setCounts(arr){slots.forEach((s,i)=>{
     s.gift.visible=s.alive=arr[i]>0;
     s.cylinder.material.color.set(s.alive?0xffffff:0x848592);s.plate.material.color.copy(s.cylinder.material.color)

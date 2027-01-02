@@ -5,32 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2496db">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Hit Island | Chill &amp; Chase</title>
+<title>Chill &amp; Chase Island</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 21 11 31 12 24 20 26 30 16 25 6 30 8 20 1 12 11 11Z' fill='gold' stroke='%23232d54'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/set/style.css?v=3">
+<link rel="stylesheet" href="/set/style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></symbol>
 <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.4" d="M2.6 9v6H7l5.2 4.3V4.7L7 9Z"/><path d="M16 9q2.5 3 0 6m3-9q5 6 0 12"/></symbol>
 <symbol id="i-muted" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.4" d="M2.6 9v6H7l5.2 4.3V4.7L7 9Z"/><path d="m16 9 6 6m-6 0 6-6"/></symbol>
-<symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
-<symbol id="i-small" viewBox="0 0 24 24"><path d="M8 4v5H3m18 0h-5V4m0 16v-5h5M3 15h5v5"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 <symbol id="i-log" viewBox="0 0 24 24"><rect x="5.5" y="3" width="15" height="18" rx="2"/><path d="M3 8h4m-4 8h4m4-8h5m-5 4h5m-5 4h3" stroke-width="2"/></symbol>
-<symbol id="i-star" viewBox="0 0 32 32"><path stroke="#202854" stroke-width="2.8" fill="#ffb519" d="M16 1.6 21 11l10 1.8-7.3 7.6 1.55 10.1L16 25.8l-9.25 4.7L8.3 20.4 1 12.8 11 11Z"/><path fill="#ffed56" stroke="none" d="m16 4 4 8 8 1.4-5.9 5.9.7 6.6-6.8-3.8-6.8 3.8.7-6.6L4 13.4 12 12Z"/><path stroke-width="2.5" stroke="#fffad3" d="m9 15 5-1 2-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 32 32"><path stroke="var(--star-border,#202854)" stroke-width="2.8" fill="var(--star-edge,#ffb519)" d="M16 1.6 21 11l10 1.8-7.3 7.6 1.55 10.1L16 25.8l-9.25 4.7L8.3 20.4 1 12.8 11 11Z"/><path fill="var(--star-fill,#ffed56)" stroke="none" d="m16 4 4 8 8 1.4-5.9 5.9.7 6.6-6.8-3.8-6.8 3.8.7-6.6L4 13.4 12 12Z"/><path stroke-width="2.5" stroke="var(--star-shine,#fffad3)" d="m9 15 5-1 2-4"/></symbol>
 <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.1"/><path d="M16.6 7.4 14 14l-6.6 2.6L10 10Z" stroke-width="1.7"/><path d="m10 10 4 4" stroke-width="1.75"/></symbol>
 </defs></svg>
 
-<main id="game" aria-label="Hit Island, 420 spot surprise set tracker">
+<main id="game" aria-label="Chill and Chase Island, 420 spot surprise set tracker">
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="fallback" hidden></div>
 
 <div id="hud">
- <div class="brand" aria-label="Hit Island by Chill and Chase">
-   <div class="wordmark"><span>HIT</span> ISLAND</div>
-   <span class="ribbon">CHILL &amp; CHASE</span>
+ <div class="brand" aria-label="Chill and Chase Island">
+   <div class="wordmark"><span>CHILL</span> <b>&amp;</b> CHASE</div>
+   <span class="ribbon">ISLAND</span>
    <svg aria-hidden="true" viewBox="0 0 22 22" shape-rendering="crispEdges"><path fill="#172747" d="M9 1h4v5h3v3h5v4h-5v3h-3v5H9v-5H6v-3H1V9h5V6h3z"/><path fill="#ffcc3b" d="M10 4h2v4h2v2h4v2h-4v2h-2v4h-2v-4H8v-2H4v-2h4V8h2z"/><path fill="#fffee3" d="M10 8h2v4H8v-2h2z"/></svg>
  </div>
  <button id="total" class="total" aria-label="View full set statistics">
@@ -39,7 +37,13 @@
  </button>
  <div class="tools">
   <button id="sound" class="round" aria-label="Mute sound" title="Mute sound"><svg><use href="#i-sound"/></svg></button>
-  <button id="full" class="round" aria-label="Enter full screen" title="Full screen"><svg><use href="#i-expand"/></svg></button>
+  <button id="lcd" class="round" aria-label="Black-and-white LCD mode" aria-pressed="false" title="Switch to black-and-white LCD">
+   <svg viewBox="0 0 32 26" aria-hidden="true">
+    <rect x="1" y="1" width="30" height="21" rx="3" stroke-width="2.4"/>
+    <path stroke-width="2" d="M10 25h12"/>
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 6h2.5v8h4v2.5H5zM13 6h6v2.5h-3.5V14H19v2.5h-6zM20.5 6H25v1.5h2V15h-2v1.5h-4.5zM23 8.5V14h1.6V8.5z"/>
+   </svg>
+  </button>
   <button id="menu" class="round" aria-label="Game menu" title="Menu"><svg><use href="#i-menu"/></svg></button>
  </div>
  <div id="targets" aria-label="Mark a spot"></div>
@@ -49,7 +53,7 @@
  </button>
  <button id="hint" title="Explore the village" aria-label="Explore the village"><svg><use href="#i-compass"/></svg>Explore</button>
  <div class="actions">
-   <button id="undo" class="control" aria-keyshortcuts="0" disabled><svg><use href="#i-undo"/></svg>Undo<kbd>0</kbd></button>
+   <button id="undo" class="control" aria-keyshortcuts="6 0" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>6</kbd></small></span></button>
    <button id="log" class="control primary"><svg><use href="#i-log"/></svg>Logbook</button>
  </div>
 </div>
@@ -57,7 +61,7 @@
  <button class="control primary" id="back"><svg><use href="#i-compass"/></svg>Back to hits</button>
  <div id="place">Sunleaf Square</div>
  <button id="pointofview" class="control">First person</button>
- <button id="walkUndo" class="control" aria-keyshortcuts="0" disabled><svg><use href="#i-undo"/></svg>Undo<kbd>0</kbd></button>
+ <button id="walkUndo" class="control" aria-keyshortcuts="6 0" disabled><svg><use href="#i-undo"/></svg><span>Undo<small>Press <kbd>6</kbd></small></span></button>
  <div id="aim" aria-hidden="true"></div>
  <div id="selector" hidden aria-hidden="true"><svg viewBox="0 0 26 18" shape-rendering="crispEdges">
    <path d="M0 0H26V7H22V11H18V15H15V18H11V15H8V11H4V7H0Z" fill="#161c40"/>
@@ -82,8 +86,8 @@
  <button id="skip">Tap to continue</button>
 </div>
 <dialog id="book"><div id="bookinside"></div></dialog>
-<div id="loading"><div>HIT ISLAND</div><div class="loadingbar"></div></div>
+<div id="loading"><div>CHILL &amp; CHASE ISLAND</div><div class="loadingbar"></div></div>
 </main>
-<script type="module" src="/set/game.js?v=3"></script>
+<script type="module" src="/set/game.js?v=4"></script>
 </body>
 </html>

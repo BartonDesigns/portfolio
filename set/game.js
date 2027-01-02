@@ -1,12 +1,12 @@
 import {positions, categories as cats, total, rate, counts, readHistory, nextNumber} from './state.js?v=3';
-import {initEngine} from './island.js';
+import {initEngine} from './island.js?v=4';
 const $=s=>document.getElementById(s),book=$('book'),win=$('win');
 const key='hit-island-v1',settingsKey=key+'-settings';
 const prefersQuiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let history=[],canSave=true,settings={sound:true,auto:true},engine,stats,tab='stats',selection=0;
+let history=[],canSave=true,settings={sound:true,auto:true,lcd:false},engine,stats,tab='stats',selection=0;
 try{
  history=readHistory(localStorage.getItem(key)||'[]');
- const opt=JSON.parse(localStorage.getItem(settingsKey)||'{}');settings.sound=opt.sound!==false;settings.auto=opt.auto!==false;
+ const opt=JSON.parse(localStorage.getItem(settingsKey)||'{}');settings.sound=opt.sound!==false;settings.auto=opt.auto!==false;settings.lcd=opt.lcd===true;
 }catch{canSave=false}
 let toastTimer;
 function toast(msg,ms=1650){
@@ -17,6 +17,14 @@ function persist(){
  if(canSave)try{localStorage.setItem(key,JSON.stringify(history))}catch{canSave=false}
  if(!canSave)toast('Session only. Export progress from the menu.',3600)
  refresh()
+}
+function displayMode(){
+ const lcd=settings.lcd;
+ document.documentElement.classList.toggle('lcd',lcd);
+ document.querySelector('meta[name="theme-color"]').content=lcd?'#dadada':'#2496db';
+ $('lcd').setAttribute('aria-pressed',String(lcd));
+ $('lcd').title=lcd?'Switch to color':'Switch to black-and-white LCD';
+ engine?.setLCD(lcd);
 }
 function setPrefs(){
  try{localStorage.setItem(settingsKey,JSON.stringify(settings))}catch{}
@@ -48,9 +56,11 @@ function fx(big=false){
 }
 let pressTimer=0,held=false,pressedAt=-1;
 const numberFor=k=>positions.indexOf(k)+1;
+const monoIcons=['◆','★','×3','30','✦'];
+const shortcut=k=>'<span class="shortcut">Press <kbd>'+numberFor(k)+'</kbd></span>';
 const buttons=cats.map((c,k)=>{
  const btn=document.createElement('button');btn.className=k===0?'spot ultra':'spot';btn.dataset.category=k;btn.style.setProperty('--tag',c.color);btn.title='Key '+numberFor(k)+' • '+c.info+' • Hold for a spot number';btn.setAttribute('aria-keyshortcuts',String(numberFor(k)));
- btn.innerHTML='<span class="plate"><span class="spotname"><kbd>'+numberFor(k)+'</kbd>'+c.label+'</span><span class="spotdata"><span class="number"></span><span class="rem">left</span><span class="odds"></span></span></span>';
+ btn.innerHTML='<span class="plate"><span class="spotname"><span class="number"></span>'+c.label+'</span><span class="spotdata">'+shortcut(k)+'<span class="odds"></span></span></span>';
  $('targets').append(btn);
  btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')engine?.hover(k)});
  btn.addEventListener('pointerleave',()=>{engine?.hover(-1);clearTimeout(pressTimer)});
@@ -72,7 +82,8 @@ function focusPrize(k,expand=false){
  if(k<0)return;
  const c=cats[k];
  $('prizeActions').style.setProperty('--tag',c.color);
- $('targetName').innerHTML='<kbd>'+numberFor(k)+'</kbd>'+c.label;
+ $('targetName').innerHTML='<span class="number"></span>'+c.label;
+ $('targetOdds').innerHTML=shortcut(k)+'<span class="odds"></span>';
  $('targetInfo').textContent=c.info;
  updateFocus();
 }
@@ -81,7 +92,9 @@ function updateFocus(){
  $('walkUndo').disabled=!history.length;
  if(k<0)return;
  const n=nextNumber(history,k);
- $('targetOdds').textContent=stats.remaining[k]+' left · '+stats.percent[k];
+ $('targetName').firstElementChild.textContent=stats.remaining[k];
+ $('targetName').setAttribute('aria-label',cats[k].label+', '+stats.remaining[k]+' left');
+ $('targetOdds').lastElementChild.textContent=stats.percent[k];
  $('claim').textContent=n?'Claim #'+n:'Sold out';
  $('claim').disabled=!n;
  $('inspectDetails').hidden=!inspected;
@@ -137,7 +150,7 @@ function undo(index=history.length-1){
 function particles(color){
  const canvas=$('confetti'),ctx=canvas.getContext('2d');
  const start=performance.now();let w=canvas.width=innerWidth,h=canvas.height=innerHeight;
- const palette=['#ffed44','#fff','#84ffcd','#ff5468','#38dbff',color];
+ const palette=settings.lcd?['#181818','#fafafa','#888','#ddd','#fff','#484848']:['#ffed44','#fff','#84ffcd','#ff5468','#38dbff',color];
  let list=Array.from({length:155},(_,i)=>({
   x:w*.5,y:h*.46,a:Math.random()*Math.PI*2,s:3+Math.random()*6,
   dx:(Math.random()-.5)*w*1.62,dy:-(Math.random()*.99+.13)*h,spin:Math.random()*12+3,c:palette[i%palette.length]
@@ -159,7 +172,7 @@ function celebrate(e,replay=false){
  if(!win.hidden)return;
  if(book.open)book.close();clearTimeout(toastTimer);$('toast').classList.remove('show');
  replaying=replay;priorFocus=document.activeElement;let c=cats[e.k];
- recentWin=performance.now();win.hidden=false;win.scrollTop=win.scrollLeft=0;win.dataset.icon=['💎','💰','🌈','⚡','🎴'][e.k];$('game').classList.add('splash');$('hud').inert=$('explore').inert=true;win.style.setProperty('--celebrate',c.glow);
+ recentWin=performance.now();win.hidden=false;win.scrollTop=win.scrollLeft=0;win.dataset.mono=monoIcons[e.k];win.dataset.icon=['💎','💰','🌈','⚡','🎴'][e.k];$('game').classList.add('splash');$('hud').inert=$('explore').inert=true;win.style.setProperty('--celebrate',c.glow);
  $('victory').textContent=c.name.toUpperCase()+' #'+e.n;
  win.querySelector('.kicker').textContent=replay?'HIT REPLAY':!stats.left?'SET COMPLETE!':e.k===0?'':'BIG HIT!';
  $('detail').textContent=[ 'End-of-show reveal','Instant reveal!','Rip 3 Prismatic Evolutions packs','30th Celebrations CN','CN/JP booster pack'][e.k];
@@ -176,18 +189,11 @@ function closeWin(){
 }
 win.addEventListener('click',()=>{if(performance.now()-recentWin>175)closeWin()});
 $('undo').onclick=()=>undo();$('sound').onclick=()=>{settings.sound=!settings.sound;setPrefs();unlock();fx()};
-$('full').onclick=async()=>{
- try{
-  if(document.fullscreenElement)await document.exitFullscreen();
-  else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});
-  else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();
-  else toast('For full screen, use Add to Home Screen in Safari.',4100)
- }catch{toast('Full screen unavailable in this view. Open in a browser.',3500)}
+$('lcd').onclick=()=>{
+ settings.lcd=!settings.lcd;
+ setPrefs();displayMode();
+ $('announce').textContent=settings.lcd?'Black-and-white LCD on':'Color display on'
 };
-document.addEventListener('fullscreenchange',()=>{
- const on=!!document.fullscreenElement;
- $('full').innerHTML=icon(on?'small':'expand');$('full').title=on?'Exit full screen':'Enter full screen';$('full').setAttribute('aria-label',$('full').title)
-});
 $('log').onclick=()=>openBook('numbers',0);$('total').onclick=$('hits').onclick=()=>openBook('stats');$('menu').onclick=()=>openBook('menu');
 function exploring(on){
  if(!engine)return;
@@ -224,7 +230,7 @@ function renderBook(){
      body+='<div class="history"><span>'+cats[e.k].name+' #'+e.n+'<time>'+new Date(e.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})+'</time></span>'+action('replay-'+i,'Replay','flat')+action('fix-'+i,'Restore','flat')+'</div>';
    }
  }else if(tab==='menu'){
-   body='<div class="keyguide">'+positions.map((k,i)=>'<span><kbd>'+(i+1)+'</kbd>'+cats[k].label+'</span>').join('')+'<span><kbd>0</kbd>Undo</span></div><div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. Use 1–5 to claim from either view. Press 0 to undo, E to inspect, F to claim the highlighted prize, N to choose a spot, L for the logbook, and Esc to go back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
+   body='<div class="keyguide">'+positions.map((k,i)=>'<span><kbd>'+(i+1)+'</kbd>'+cats[k].label+'</span>').join('')+'<span><kbd>6</kbd>Undo</span></div><div class="rows">'+(engine?action('explore',icon('compass')+'Explore the village','control primary'):'')+action('preview','Preview a big hit')+action('auto',settings.auto?'Celebrations • Auto-close':'Celebrations • Tap to close')+action('export','Save progress to file')+action('import','Load progress from file')+action('reset','Reset set','control danger')+'</div><input type="file" accept=".json,application/json" hidden id="picker"><p class="small ratelegend">Tap an item in the main view to mark the next available number. Hold it to pick a number. Move with the stick or WASD. Aim at a prize or tap it to inspect. Use Claim to mark the spot. Badges show how many are left. Press 1–5 to claim in either view. Press 6 to undo, E to inspect, F to claim the highlighted prize, N to choose a spot, L for the logbook, and Esc to go back.</p><p class="small">'+(canSave?'Progress saves in this browser. Save a file to move to another device.':'Browser storage is unavailable. Save a file before closing.')+'</p>';
  }else if(tab==='reset'||tab==='restore'){
    body='<p>'+(tab==='restore'?'Replace your current progress with '+requested.length+' marked spots from this file?':'Clear '+h+' marked spots and start again with 420?')+'</p><div class="rows">'+action('confirm',tab==='reset'?'Clear all marks':'Load saved set','control danger')+action('cancel','Cancel')+'</div>';
  }else{
@@ -237,7 +243,7 @@ function renderBook(){
  if($('picker'))$('picker').onchange=async e=>{
   let file=e.target.files[0];if(!file)return;
   try{if(file.size>85000)throw Error();requested=readHistory(await file.text());openBook('restore')}
-  catch{book.close();toast('This file isn’t a valid Hit Island save.',3400)}
+  catch{book.close();toast('This file isn’t a valid Chill & Chase Island save.',3400)}
  }
 }
 book.addEventListener('click',e=>{
@@ -255,7 +261,7 @@ book.addEventListener('click',e=>{
  case 'preview':celebrate({k:0,n:nextNumber(history,0)||1},true);win.querySelector('.kicker').textContent='PREVIEW';break;
  case 'explore':exploring(true);break;
  case 'export':{
- const a=document.createElement('a');a.download='Hit-Island-'+history.length+'-marked.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(history)],{type:'application/json'}));document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);break}
+ const a=document.createElement('a');a.download='Chill-and-Chase-Island-'+history.length+'-marked.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(history)],{type:'application/json'}));document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);break}
  case 'import':$('picker').click();break;
  case 'confirm':history=tab==='reset'?[]:requested;persist();book.close();toast(history.length+' spots marked');break;
  case 'cancel':openBook('menu');break;
@@ -265,8 +271,8 @@ book.addEventListener('click',e=>{
 window.addEventListener('keydown',e=>{
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||book.open||e.isComposing)return;
  let code=e.key.toLowerCase();
- const digit=/^[0-5]$/.test(code)?Number(code):/^Numpad[0-5]$/.test(e.code)?Number(e.code.slice(-1)):-1;
- if(digit===0||code==='z'){
+ const digit=/^[0-6]$/.test(code)?Number(code):/^Numpad[0-6]$/.test(e.code)?Number(e.code.slice(-1)):-1;
+ if(digit===6||digit===0||code==='z'){
   e.preventDefault();
   if(!win.hidden){closeWin();if(replaying)return}
   undo();return
@@ -297,12 +303,12 @@ window.addEventListener('storage',e=>{
  if(e.key!==key)return;
  try{history=readHistory(e.newValue||'[]');refresh();closeWin();if(book.open)book.close();toast('Set updated in another tab')}catch{}
 });
-setPrefs();refresh();
+setPrefs();displayMode();refresh();
 try{
- engine=initEngine(buttons,focusPrize);engine.setCounts(stats.remaining)
+ engine=initEngine(buttons,focusPrize);engine.setCounts(stats.remaining);engine.setLCD(settings.lcd)
 }catch(err){
  console.error(err);win.classList.add('lite');$('game').classList.add('no3d');$('fallback').hidden=false;
- buttons.forEach((b,i)=>{b.dataset.icon=['💎','🛍️','🌈','30','🎴'][i]});
+ buttons.forEach((b,i)=>{b.dataset.mono=monoIcons[i];b.dataset.icon=['💎','🛍️','🌈','30','🎴'][i]});
 
  toast('3D graphics unavailable. Tracking is still active.',4200)
 }
