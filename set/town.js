@@ -44,6 +44,9 @@ function kit(T, name) {
     box(p,trim,x,y,.078,w+.105,h+.105,.06);
     box(p,glass,x,y,.115,w,h,.04);
     box(p,sky,x-.25*w,y+.23*h,.14,w*.39,h*.37,.014);
+    const unit=w*.079;
+    for(let i=0;i<3;i++)box(p,0x6cb8de,x+(.14+.079*i)*w,y-(.32-.095*i)*h,.14,unit,h*.095,.014);
+    box(p,0xfff8da,x-.328*w,y+.325*h,.154,w*.116,h*.064,.012);
     box(p,trim,x,y,.155,.055,h,.06);
     box(p,trim,x,y,.155,w,.058,.06);
     box(p,sand,x,y-h*.5-.09,.086,w+.24,.09,.26);
@@ -107,6 +110,10 @@ export function makeHouse(T,variant=0) {
       for(let q=0;q<6;q++) {
         const tz=(q-2.5+(j%2)*.44)*.68;
         box(roof,(q+j)%4===0?ridge:lip,course,ty+.066,tz,len/5-.033,.034,.046);
+        if(q<5&&(q+j)%3!==0){
+          box(roof,ridge,course-.16*s,ty+.074,tz+.23,.07,.016,.24);
+          if(j%2===0)box(roof,ridge,course-.09*s,ty+.074,tz+.083,.07,.016,.068);
+        }
       }
     }
     for(const end of [-1,1]) {

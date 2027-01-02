@@ -64,88 +64,171 @@ function diamond(T,root) {
   f.finish();
 }
 
-const gilt=[0x893442,0xbd5227,0xf88e18,0xffc123,0xffec55,0xfffeb2];
-function rope(T,b,pts,radius){
-  const rail=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
-  const g=new T.TubeGeometry(rail,Math.max(6,pts.length*3),radius,7,false);
-  const {position:p,normal:n}=g.attributes,m=g.index.array;
-  const xyz=i=>[p.getX(i),p.getY(i),p.getZ(i)];
-  const shade=i=>.68*n.getY(i)+.46*n.getZ(i)-.54*n.getX(i);
-  for(let i=0;i<m.length;i+=3) {
-    const a=m[i],c=m[i+1],d=m[i+2];
-    const l=(shade(a)+shade(c)+shade(d))/3;
-    b.tri(xyz(a),xyz(c),xyz(d),gilt[Math.min(5,Math.max(0,Math.floor(2.75+3*l)))]);
-  }
-  g.dispose();
-}
+// A heat-sealed holographic pouch, with its own reflective foil rather than a
+// light-dependent material. Working on a 64 x 80 grid keeps the seams crisp.
 function satchel(T,root) {
-  const b=batch(T,root), num=24;
-  // Cloth gathers toward the drawstring and flares into a fluted opening.
-  const profile=[
-    [-.916,.36,.015],[-.861,.625,.026],[-.664,.814,.028],[-.333,.91,.024],
-    [.005,.831,.028],[.27,.631,.066],[.44,.365,.057],[.57,.316,.046],
-    [.72,.456,.082],[.925,.578,.098]
-  ];
-  const fabric=(a,i,row)=>{
-    const [y,r,d]=profile[row],radius=r+(i%2?-1:1)*d+.018*sin(5*a+.2);
-    const t=a+row*.024;
-    return [sin(t)*radius,y+(row===9?.057*sin(5*a+.46)-.032*cos(a):.011*sin(3*a)),cos(t)*radius*.82];
+  const positions=[];
+  const layer=(inset,z,c=2,top=inset,bottom=inset)=> {
+    const x=32-inset,t=40-top,b=-40+bottom;
+    return [[-x+c,t,z],[-x,t-c,z],[-x,b+c,z],[-x+c,b,z],[x-c,b,z],[x,b+c,z],[x,t-c,z],[x-c,t,z]];
   };
-  const folds=profile.map((_,j)=>circle(num,(a,i)=>fabric(a,i,j)));
-  const colors=[0x741c58,0x98185d,0xb11968,0xd9196b,0xf32778,0xff4388,0xff68a4,0xff8eb6];
-  for(let i=0;i<num;i++){
-    const h=(i+1)%num, angle=(i+.5)*tau/num+.126;
-    b.tri([0,-.916,0],folds[0][h],folds[0][i],0x6e1a4e);
-    for(let j=1;j<folds.length;j++){
-      const l=cos(angle+.69)*1.69 + [0,1.1,1.9,2.8,4.0,4.7,3.6,2.1,3.1,4.3][j]
-        +(i%2?1:-1)*(j>4?1.41:.44);
-      const tone=o=>colors[Math.max(0,Math.min(7,Math.round(l+o)))];
-      const p=folds[j-1],q=folds[j];
-      b.tri(p[i],p[h],q[h],tone(-.31));
-      b.tri(p[i],q[h],q[i],tone(.25));
+  const layers=[layer(0,-.65),layer(0,.65),layer(2,1.4),layer(4,3.2,2,11,5),
+                layer(7,5,2,18,12),layer(8,5,2,19,13)];
+  for(let l=1;l<layers.length;l++) {
+    const before=layers[l-1],after=layers[l];
+    for(let i=0;i<8;i++){
+      const j=(i+1)%8;
+      positions.push(...before[i],...before[j],...after[i],...after[i],...before[j],...after[j]);
     }
-    const inside=v=>[v[0]*.82,v[1]-.022,v[2]*.82];
-    const v=folds[9][i],w=folds[9][h];
-    b.quad(v,w,inside(w),inside(v),i%2?0xff88a5:0xff567e);
-    b.tri(inside(v),inside(w),[0,.455,0],i%2?0x66113f:0x961248);
   }
-  b.finish(0x581548,1.025);
-  const trim=batch(T,root);
-  // Twisted golden drawstring.
-  for(let row=0;row<2;row++){
-    const ring=circle(12,(a)=>point(a,.375,.463+.089*row+.034*sin(a+row*.5),.319));
-    rope(T,trim,[ring[11],...ring,ring[0],ring[1]],.063);
-  }
-  rope(T,trim,[[.22,.535,.245],[.54,.665,.274],[.742,.594,.263],[.674,.462,.302],[.323,.494,.323]],.047);
-  rope(T,trim,[[.241,.521,.262],[.354,.796,.343],[.51,.822,.285],[.522,.691,.296],[.32,.526,.304]],.046);
-  rope(T,trim,[[.343,.494,.327],[.612,.39,.325],[.751,.203,.317],[.888,.106,.218]],.052);
-  rope(T,trim,[[.318,.506,.316],[.467,.293,.477],[.54,.121,.546],[.584,-.07,.627]],.045);
-  for(const [x,y,z,r] of [[.32,.515,.327,.113],[.889,.096,.218,.081],[.584,-.084,.627,.082]]){
-    const rows=[[-1,.45],[-.69,.93],[.57,.97],[1,.48]].map(([dy,d])=>circle(9,a=>[x+sin(a)*r*d,y+r*dy,z+cos(a)*r*d]));
-    for(let j=1;j<4;j++)for(let i=0;i<9;i++){
-      const h=(i+1)%9;
-      trim.quad(rows[j-1][i],rows[j-1][h],rows[j][h],rows[j][i],gilt[Math.min(5,Math.max(0,Math.round(j+cos(tau*i/9+.9)*2)))]);
-    }
-    for(let i=0;i<9;i++)trim.tri([x,y+r,z],rows[3][i],rows[3][(i+1)%9],0xffee74);
-  }
-  // Gold star clasp with a deep berry leather welt and separately cut bevel.
-  const star=(radius,z,dy=0)=>circle(10,(a,i)=>{
-    const r=radius*(i%2?.538:1);
-    const x=r*sin(a), y=r*cos(a);
-    return [x-.033,y-.225+dy,z-.385*(x*x+y*y)];
+  const back=layers[0];
+  for(let i=0;i<8;i++)positions.push(0,0,-.65,...back[(i+1)%8],...back[i]);
+  const shell=new T.BufferGeometry();
+  shell.setAttribute('position',new T.Float32BufferAttribute(positions.map(v=>v/40),3));
+  const foil=new T.ShaderMaterial({
+    side:T.DoubleSide,toneMapped:false,
+    vertexShader:`
+      varying vec3 bag;
+      varying float angle;
+      void main(){
+        bag=position*40.;
+        vec4 eye=modelViewMatrix*vec4(position,1.);
+        angle=dot(normalize(modelViewMatrix[0].xyz),normalize(-eye.xyz));
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec3 bag;
+      varying float angle;
+      void main(){
+        vec2 p=floor(bag.xy)+.5;
+        float x=abs(p.x),y=p.y;
+        float edge=min(32.-x,40.-abs(y));
+        float odd=mod(p.x+p.y,2.);
+        // Step both the spectrum and the reflected strip lights into LCD pixels.
+        float sweep=p.x-.54*p.y+angle*24.;
+        float band=sweep/48.+.045*odd+.09*step(28.,x);
+        vec3 color=.56+.43*cos(6.2831853*(floor(band*14.)/14.+vec3(.0,.33,.67)));
+        color=color*vec3(.91,.88,1.)+vec3(.055,.055,.21);
+        float strip=abs(mod(sweep+12.,27.)-13.5);
+        color*=.56+.44*step(4.,strip);
+        if(strip<2.8||strip>12.)color=mix(color,vec3(.9,1.,1.),.71);
+        if(strip<1.1)color=vec3(1.);
+        // Folded margins, bottom crimp and a pair of locking rails.
+        if(x>28.||y< -35.||y>37.)color*=.50+.5*odd;
+        if(x>27.&&x<28.||y< -34.&&y> -35.||y>36.&&y<37.)color=vec3(.95,1.,1.);
+        if(y>25.&&y<31.){
+          if(y>30.||y<26.)color=vec3(.037,.043,.18);
+          else if(y>29.||y<27.)color=vec3(.8,.96,1.);
+          else color*=.42+.58*step(1.4,mod(p.x,3.));
+        }
+        if(edge<1.15)color=vec3(.035,.025,.14);
+        if(edge>1.&&edge<2.)color=vec3(.79,.89,1.);
+        if(bag.z>4.94)color=vec3(.035,.05,.19);
+        gl_FragColor=vec4(clamp(color,0.,1.),1.);
+        #include <colorspace_fragment>
+      }`
   });
-  const layers=[star(.603,.765,-.03),star(.553,.805),star(.46,.847)];
-  for(let i=0;i<10;i++) {
-    const h=(i+1)%10;
-    trim.tri(layers[0][i],layers[0][h],[0,-.225,.764],0x871a42);
-    trim.quad(layers[0][i],layers[0][h],layers[1][h],layers[1][i],0x9d2645);
-    trim.quad(layers[1][i],layers[1][h],layers[2][h],layers[2][i],[0xfff89b,0xf28a10,0xffea64,0xd85814,0xff9803,0xf56d12,0xffbb22,0xfffee2,0xffe46b,0xffffcf][i]);
-    trim.tri(layers[2][i],layers[2][h],[-.033,-.225,.923],i%2?0xffef41:0xffc31c);
+  root.add(new T.Mesh(shell,foil));
+  const details=batch(T,root);
+  // All three inserts are separate cards sitting behind the clear front.
+  function rect(x,y,w,h,z,color,rot=0,cx=0,cy=0) {
+    const v=(u,v)=>[(cx+u*cos(rot)-v*sin(rot))/40,(cy+u*sin(rot)+v*cos(rot))/40,z/40];
+    details.quad(v(x,y),v(x+w,y),v(x+w,y+h),v(x,y+h),color);
   }
-  flash(trim,-.21,-.045,.902,.1);
-  flash(trim,-.24,.54,.413,.081);
-  trim.finish();
+  const ink=0x24194d,white=0xfffbe1;
+  function pixelStar(cx,cy,z,unit){
+    const lines=[1,1,2,2,7,6,5,4,4,5,5,3,1];
+    for(let y=0;y<lines.length;y++){
+      const u=lines[y],gap=y>10?(y-10)*2:0;
+      const half=y>10?5:u;
+      for(const side of [-1,1]) {
+        const x=side<0?-half:gap;
+        const tint=y<5?white:side<0?0xffee57:0xffab20;
+        rect(cx+x*unit,cy+(5-y)*unit,(half-gap)*unit,unit,z,tint);
+      }
+    }
+  }
+  for(const side of [-1,1,0]){
+    const z=side<0?.2:side>0?1.35:2.5;
+    const stamp=(x,y,w,h,d,c)=>rect(x,y,w,h,z+d,c,-side*.28,side*8.6,-2);
+    const theme=side===0?[0x5025a5,0xf375ee]:side<0?[0x0861a7,0x58ffe2]:[0xda2855,0xffc43b];
+    stamp(-14,-19,28,38,0,ink);
+    stamp(-13,-18,26,36,.1,0xffb231);
+    stamp(-12,-17,24,34,.2,0xfff49e);
+    stamp(-11,-16,22,32,.3,theme[0]);
+    stamp(-10,13,14,2,.4,white);
+    stamp(6,13,4,2,.4,theme[1]);
+    stamp(-10,-10,20,21,.4,theme[1]);
+    stamp(-9,-9,18,19,.5,ink);
+    stamp(-9,-13,13,1,.5,white);
+    stamp(-9,-15,9,1,.5,theme[1]);
+    for(let i=0;i<3;i++)stamp(5+i*2,-15,1,3,.5,0xffd647);
+  }
+  pixelStar(0,-1,3.3,1.12);
+  // Large star on the foil reverse stays legible when the pouch spins.
+  rect(-13,-17,26,26,-.86,ink);
+  pixelStar(0,-4,-1.02,1.58);
+  // Reinforced hanging slot, zipper pull and lower heat weld.
+  rect(-8,32,16,4,3.4,ink);rect(-7,32,14,1,3.5,white);
+  rect(12,23,8,8,4,ink);rect(13,24,6,6,4.1,0xffbe35);
+  rect(14,19,6,9,5,ink);rect(15,20,4,7,5.2,0xffcc49);
+  rect(15,22,1,5,5.3,white);rect(16,21,2,3,5.4,ink);
+  for(let i=0;i<3;i++){
+    const x=-10+i*10;
+    rect(x-3,-33,6,3,4.4,ink);rect(x-1,-34,2,5,4.5,white);
+    rect(x-2,-32,4,1,4.6,white);
+  }
+  details.finish();
+  // Specular slashes on the clear film move with the viewing angle.
+  const glass=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 v;
+      varying float angle;
+      void main(){
+        v=uv;
+        vec4 eye=modelViewMatrix*vec4(position,1.);
+        angle=dot(normalize(modelViewMatrix[0].xyz),normalize(-eye.xyz));
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      varying float angle;
+      void main(){
+        vec2 p=floor(v*48.)/48.;
+        float d=fract(p.x-.66*p.y+angle*.4+.25);
+        float shine=d<.10?.26:d>.14&&d<.17?.42:.045;
+        gl_FragColor=vec4(.78,.98,1.,shine);
+        #include <colorspace_fragment>
+      }`
+  });
+  const film=new T.Mesh(new T.PlaneGeometry(1.2,1.2),glass);
+  film.position.set(0,-.075,.126);root.add(film);
+  const stars=batch(T,root);
+  flash(stars,-.65,.5,.16,.17);flash(stars,.595,-.645,.15,.13);
+  flash(stars,.38,.76,.14,.092);stars.finish();
 }
+
+function anniversaryNumber(block) {
+  // Each digit has its own silhouette. Leave both ends of the bolt exposed.
+  const digits=[
+    ['1111110','1111111','0000011','0011110','0011110','0000011','0000011','1111111','1111110'],
+    ['0111110','1111111','1100011','1100011','1100011','1100011','1100011','1111111','0111110']
+  ];
+  const stamp=(size,dy,color)=>digits.forEach((rows,n)=>rows.forEach((row,y)=>{
+    for(let x=0;x<7;x++)if(row[x]==='1'){
+      const paint=color||['#fffeb8','#fffff7','#fffef7','#fffef7','#fff9c8','#ffec62','#ffe549','#ffd028','#ffb517'][y];
+      block(26+n*120+x*12-size,125+y*14-size+dy,12+size*2,14+size*2,paint);
+    }
+  }));
+  stamp(14,9,'#992246');
+  stamp(13,0,'#fff9b7');
+  stamp(10,5,'#241944');
+  stamp(10,0,'#241944');
+  stamp(3,3,'#c25019');
+  stamp(0,0);
+}
+
 function artwork(T,kind,variant) {
   const c=document.createElement('canvas');
   c.width=256;c.height=384;
@@ -239,10 +322,16 @@ function artwork(T,kind,variant) {
     path([[x,0],[x+w,0],[x+w-215,384],[x-215,384]],'#fff');
   }
   g.globalAlpha=1;
-  const t=new T.CanvasTexture(c);
+  if(kind===3)anniversaryNumber(block);
+  // Sample original pack illustrations onto a low-resolution cartridge grid.
+  const pixels=document.createElement('canvas');
+  pixels.width=64;pixels.height=96;
+  const ctx=pixels.getContext('2d');
+  ctx.drawImage(c,0,0,64,96);
+  const t=new T.CanvasTexture(pixels);
   t.colorSpace=T.SRGBColorSpace;
-  t.magFilter=T.LinearFilter;
-  t.anisotropy=2;
+  t.magFilter=T.NearestFilter;
+  t.minFilter=T.NearestMipmapLinearFilter;
   return t;
 }
 function packageModel(T,kind,idx,map,holder){

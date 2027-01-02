@@ -1,5 +1,5 @@
 export const categories=[
- {label:'Ultra Reveal',name:'Ultra Reveal',max:20,color:'#5be5ff',glow:'#00dfff',info:'Reveal at the end of the show'},
+ {label:'Ultra Hits',name:'Ultra Hit',max:20,color:'#5be5ff',glow:'#00dfff',info:'Reveal at the end of the show'},
  {label:'Banger Bag',name:'Banger Bag',max:30,color:'#ff91ba',glow:'#ff49a6',info:'Instant reveal • 2–3 AR/IR cards, 1 SAR/SIR, 1 CGC slab or 1 PSA slab'},
  {label:'Prismatic',name:'Prismatic Rip',max:3,color:'#c0a3ff',glow:'#bb73ff',info:'Rip 3 Prismatic Evolutions packs'},
  {label:'15 Pikachus',name:'15 Pikachus',max:5,color:'#ffe054',glow:'#ffc018',info:'15 Pikachu cards • 30th Celebrations CN'},

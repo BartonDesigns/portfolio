@@ -1,9 +1,9 @@
-import {makeTraveler} from './traveler.js';
-import {makeLab,makeShop} from './lab.js';
-import {makeSign,makeLamp,makePost,makeBike} from './street.js';
+import {makeTraveler} from './traveler.js?v=2';
+import {makeLab,makeShop} from './lab.js?v=2';
+import {makeSign,makeLamp,makePost,makeBike} from './street.js?v=2';
 import * as T from './vendor/three.module.min.js';
-import {makeHouse,makeLighthouse,makeMill} from './town.js';
-import {makePet} from './pet.js';
+import {makeHouse,makeLighthouse,makeMill} from './town.js?v=2';
+import {makePet} from './pet.js?v=2';
 const TAU = Math.PI*2;
 let seed=20277;
 const rand=()=> ((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -361,70 +361,108 @@ function terrain(g,shadows){
     mesh(g,geom,color,0,0,0);
   }
 
-  // Painterly patchwork below the modeled blades. Keep labels and hit pads clear.
-  const map=canvasMap(2048,(ctx,size)=>{
-    const K=size/44;
-    ctx.setTransform(K,0,0,K,22*K,16*K);
-    ctx.fillStyle='#77c845';
-    ctx.fillRect(-23,-17,46,46);
-    function oval(x,z,w,d,c,a=0,n=9){
+  // One 16×16 texel tile per metre. All stamps land on whole texels, including
+  // the clipped corners of the path and the scalloped edges of the grass.
+  const map=canvasMap(44*16,(ctx,size)=>{
+    const K=size/44,X=x=>Math.round((x+22)*K),Z=z=>Math.round((z+16)*K);
+    ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle='#75bf50';
+    ctx.fillRect(0,0,size,size);
+    function stamp(x,y,rows,colors,flip=false){
+      for(let j=0;j<rows.length;j++){
+        const row=rows[j];
+        for(let i=0;i<row.length;i++){
+          const c=colors[row[i]];
+          if(c){ctx.fillStyle=c;ctx.fillRect(x+(flip?row.length-i-1:i),y+j,1,1)}
+        }
+      }
+    }
+    // Step across horizontal bands in a low, faceted ellipse.
+    function patch(x,z,w,d,c,slant=0,step=2){
+      const cx=X(x),cy=Z(z),h=Math.max(1,Math.round(d*K/step)),r=w*K;
       ctx.fillStyle=c;
-      ctx.beginPath();
-      for(let j=0;j<n;j++){
-        const t=j*TAU/n;
-        const dx=Math.cos(t)*w,dz=Math.sin(t)*d;
-        ctx.lineTo(x+dx*Math.cos(a)-dz*Math.sin(a),z+dz*Math.cos(a)+dx*Math.sin(a));
+      for(let j=-h;j<h;j++){
+        const f=(j+.5)/h;
+        const a=Math.round(r*(1-.28*Math.abs(f)-.49*f*f)/step);
+        ctx.fillRect(cx+step*(Math.round(f*slant*h)-a),cy+j*step,2*a*step,step);
       }
-      ctx.closePath();ctx.fill();
     }
+    const field=['#4aaf543d','#aada4938','#acda5754','#4d984738','#37955532'];
     for(let k=0;k<620;k++){
-      const x=R(-19,19),z=R(-15.62,24);
-      oval(x,z,R(.623,2.55),R(.364,1.39),pick(['#579b3028','#a3db372d','#b4e95538','#508f2c2a','#44ad4029']),R(-.5,.5),7);
+      patch(R(-19,19),R(-15.62,24),R(.623,2.55),R(.364,1.39),pick(field),R(-.5,.5),3);
     }
-    // Sand and brick paths between homes, edged by hand-placed stone pavers.
-    const road=(x,z,w,h,c,r=.35)=>{
-      ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x-w*.5,z-h*.5,w,h,r);ctx.fill()
-    };
-    for(let k=0;k<3;k++){
-      let p=[.26,.135,0][k],c=['#9cd447','#deae69','#f6d795'][k];
-      for(let [x,z,w,h] of [[0,2,2.94,36],[0,-3.97,22,1.97],[0,1.2,21.4,3.47],[0,11.68,23,2.46],[-6.21,-2.11,1.95,9],[5.69,-2.18,1.95,9],[-10.65,6.55,1.97,11.29],[10.65,6.56,1.97,11.29],[-6.61,13.94,1.72,5.94],[7.62,13.94,1.72,5.94],[-12.76,4.78,4.9,1.94],[12.76,6.55,4.9,1.94]]){
-        road(x,z,w+2*p,h+2*p,c,.39)
+    const roads=[[0,2,2.94,36],[0,-3.97,22,1.97],[0,1.2,21.4,3.47],[0,11.68,23,2.46],
+      [-6.21,-2.11,1.95,9],[5.69,-2.18,1.95,9],[-10.65,6.55,1.97,11.29],[10.65,6.56,1.97,11.29],
+      [-6.61,13.94,1.72,5.94],[7.62,13.94,1.72,5.94],[-12.76,4.78,4.9,1.94],[12.76,6.55,4.9,1.94]];
+    function brick(x,y,w,h,color,cut=1){
+      ctx.fillStyle=color;
+      ctx.fillRect(x,y+cut,w,h-2*cut);
+      for(let i=0;i<cut;i++){
+        ctx.fillRect(x+cut-i,y+i,w-2*(cut-i),1);
+        ctx.fillRect(x+cut-i,y+h-i-1,w-2*(cut-i),1);
       }
     }
-    for(let side of [-1,1]){
+    for(const [p,color] of [[5,'#9bd24e'],[3,'#ad7647'],[2,'#deb16e'],[0,'#f5d698']]){
+      for(const [x,z,w,h] of roads){
+        const l=X(x-w/2)-p,t=Z(z-h/2)-p;
+        brick(l,t,X(x+w/2)+p-l,Z(z+h/2)+p-t,color,4+Math.round(p/2));
+      }
+    }
+    // Mark grass, sand and the curb before adding stones. No grass stamps on paths.
+    const ground=ctx.getImageData(0,0,size,size).data;
+    const sample=(x,y)=>ground[4*(y*size+x)];
+    for(const sign of [-1,1]){
       for(let j=0;j<54;j++){
-        let z=-15+j*.6;
+        const x=X(1.45*sign)-2,y=Z(-15+j*.6)-4,z=-15+j*.6;
         if(Math.abs(z+4)<1.3||Math.abs(z-1.2)<2.03||Math.abs(z-11.68)<1.43)continue;
-        road(1.45*side,z,.23,.565,'#ca9959',.054);road(1.45*side,z-.031,.21,.51,'#fff0be',.048)
+        brick(x,y,5,9,'#b98250');
+        brick(x,y,4,8,j%3?'#ffeaba':'#efd19b');
+        ctx.fillStyle='#fff5ce';ctx.fillRect(x+1,y,2,1);
       }
-      for(let j=0;j<12;j++) {
-        const x=side*(3.81+j*.391);
-        road(x,.82,.372,2.72,j%2?'#e6bd7b':'#e6c185',.026)
+      for(let j=0;j<12;j++){
+        const x=X(sign*(3.81+j*.391))-3;
+        brick(x,Z(-.54),6,44,j%2?'#e5bb7d':'#eac185');
+        for(let k=0;k<3;k++)brick(x,Z(-.54)+k*15,5,13,'#f1cc91');
       }
-      for(let [x,z] of [[-6.23,-8.59],[5.82,-8.33],[12.08,-3.89],[-13.05,-3.45],[-13.79,5.3],[14.3,6.6]])oval(x+.67,z-.39,3.55,2.59,'#2932292b',.06,18)
     }
+    const blades=['...2..','1..1.2','.2011.','..00..'],sprout=['..2..','1.1.2','.010.'];
+    const lawn=[['#3d9748','#4da941','#afdc54'],['#54a54a','#68b345','#b7da4d']];
+    const blossom=['..33..','.3443.','..33..','1.01.2','.1001.'];
+    const petals=['#398644','#4eac41','#c0db5c','#fff6bb','#efa235'];
+    const stone=['.111.','12221','.000.'];
+    const earth=['#dab06a','#fedf97','#ffe9b0'];
+    const glints=['#a9da51','#5ca645','#90ce4d','#a3d452'];
+    const sands=['#e9c183','#fadd9a','#fee5a2','#e4b87b'];
     for(let j=0;j<19600;j++){
-      const x=R(-20,20),z=R(-15.8,19),s=R(.026,.124);
-      if(onTrail(x,z)){
-        const color=pick(['#ffdc9285','#f8d58f','#c48e504e','#b9894344','#ffe5ab77']);
-        oval(x,z,s*1.51,s*.619,color,R(-.27,.27),6);
-        if(j%9===0)oval(x+.143,z+.06,s*.454,s*.398,color,0,5);
-      }else{
-        const color=pick(['#98cf37','#aad944','#4d9f427e','#b7e748aa','#599d2e9c','#539a2f93']);
-        oval(x,z,s*1.439,s*.51,color,R(-.36,.36),5);
-        if(j%4===0)oval(x+.127,z-.064,s*.684,s*.409,color,.1,5);
+      const x=X(R(-20,20)),y=Z(R(-15.8,19)),k=R(0,1),tone=Math.floor(R(0,4)),flip=rand()<.5;
+      const v=sample(x,y);
+      if(v===245){
+        if(k<.15){ctx.fillStyle=sands[tone];ctx.fillRect(x,y,k<.055?3:2,1)}
+        if(k>.982&&sample(x+4,y+2)===245)stamp(x,y,stone,earth);
+      }else if(v<150){
+        if(k<.21){ctx.fillStyle=glints[tone];ctx.fillRect(x,y,k<.082?2:1,1)}
+        if(k>.905&&sample(x+6,y+5)<150){
+          if(k>.995)stamp(x,y,blossom,petals,flip);
+          else stamp(x,y,k>.952?blades:sprout,lawn[tone%2],flip);
+        }
       }
     }
     for(let k=0;k<210;k++){
       const x=R(-10,10),z=R(-13,15);
-      if(onTrail(x,z))oval(x,z,.14,.067,'#ffefc8',R(-.2,.2),7)
+      if(onTrail(x,z)){
+        const y=Z(z),u=X(x),flip=rand()<.5;
+        if(sample(u-2,y)===245&&sample(u+3,y+2)===245)stamp(u-2,y,stone,earth,flip);
+      }
     }
-    for(const [x,z,w,d,a] of stains) {
-      oval(x,z,w*1.07,d*1.067,'rgba(28,83,43,'+(a*.373)+')',0,12);
-      oval(x,z,w,d,'rgba(28,76,39,'+a+')',0,12);
+    for(const [x,z] of [[-6.23,-8.59],[5.82,-8.33],[12.08,-3.89],[-13.05,-3.45],[-13.79,5.3],[14.3,6.6]])
+      patch(x+.67,z-.39,3.55,2.59,'#29322947',.06);
+    for(const [x,z,w,d,a] of stains){
+      patch(x,z,w*1.07,d*1.067,'rgba(28,83,43,'+(a*.373)+')');
+      patch(x,z,w,d,'rgba(28,76,39,'+a+')');
     }
   });
-  map.anisotropy=4;
+  map.magFilter=T.NearestFilter;
+  map.minFilter=T.NearestMipmapNearestFilter;
   map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
   const groundMat=new T.MeshLambertMaterial({map});
   function disk(x,z,y,rx,rz){

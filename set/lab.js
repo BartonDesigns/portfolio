@@ -79,8 +79,29 @@ function townKit(T, name){
     box(p,trim,x,y+h*.5+.058,.125,w+.187,.112,.188);
     for(let j=0;j<=n;j++)box(p,trim,x+w*(j/n-.5),y,.18,.068,h+.02,.084);
     const a=x-w/2+w/n*.39;
-    box(p,paleGlass,a,y+.096,.175,.078,h*.427,.018,-.44);
-    box(p,paleGlass,a+.168,y+.163,.175,.038,h*.31,.018,-.44);
+    const unit=Math.min(w/n*.123,h*.05);
+    for(let i=0;i<4;i++){
+      box(p,paleGlass,a+(i-1)*unit,y+(i-1)*unit*2,.175,unit*1.4,unit*2,.018);
+      if(i>0)box(p,paleGlass,a+(i+1.5)*unit,y+(i-1)*unit*2,.175,unit*.77,unit*2,.018);
+    }
+  }
+  // Short stepped enamel highlights and offset joints on the sloped courses.
+  function shingles(y,z,slope,dy,length,shade,shine){
+    const step=.49;
+    for(const sign of [-1,1]){
+      const pitch=group(root,0,y,sign*z,sign<0?Math.PI:0);
+      pitch.rotation.x=-Math.atan(slope);
+      const line=dy*Math.hypot(1,slope);
+      for(let i=0;i<3;i++){
+        for(let j=-6;j<=6;j++){
+          const x=step*(j+(i%2)*.5);
+          if(Math.abs(x)+.23>length-i*.15)continue;
+          box(pitch,shade,x-.215,(i+.37)*line,.012,.053,line*.82,.021);
+          if((i+j)%3!==1)box(pitch,shine,x-.071,(i+.69)*line,.014,.2,.045,.021);
+          if((i-j)%4===0)box(pitch,shine,x+.058,(i+.69)*line-.045,.014,.059,.045,.021);
+        }
+      }
+    }
   }
   function planter(p,x,z,w,flower){
     box(p,oak,x,.267,z,w,.421,.53);
@@ -103,11 +124,11 @@ function townKit(T, name){
     box(p,white,x,y+.336,z,w+.094,.091,d+.077);
     for(let j=-1;j<=1;j++)box(p,0x8299ab,x,y+.163+j*.075,z+d/2,w*.846,.037,.053);
   }
-  return {root,attach,group,box,drum,disc,pop,loft,slab,panes,planter,steps,vent};
+  return {root,attach,group,box,drum,disc,pop,loft,slab,panes,shingles,planter,steps,vent};
 }
 
 export function makeLab(T){
-  const {root,group,box,drum,disc,pop,loft,slab,panes,planter,steps,vent}=townKit(T,'Harbor research center');
+  const {root,group,box,drum,disc,pop,loft,slab,panes,shingles,planter,steps,vent}=townKit(T,'Harbor research center');
   // Wrapper around long, glazed wings with a raised entrance crown.
   slab(root,wallShade,0,0,0,7.68,4.31,.365,.63);
   slab(root,light,0,0,.297,7.71,4.34,.182,.66);
@@ -120,6 +141,7 @@ export function makeLab(T){
     [4.101,6.31,2.76,.532],[4.149,6.018,2.434,.488]
   ]);
   slab(root,sunset,0,0,3.138,8.127,4.749,.105,.77);
+  shingles(3.355,2.284,1,.166,3.17,0xcd3824,0xff8d45);
   // Raised tile lips define the sunny slopes even at a distant camera angle.
   for(let i=0;i<3;i++){
     const u=i*.166;
@@ -170,10 +192,14 @@ export function makeLab(T){
   disc(front,yellow,0,3.739,.398,.978,.127,32);
   disc(front,white,0,3.739,.473,.882,.114,32);
   const mark=group(front,0,3.721,.569);
-  box(mark,0xe32b45,0,-.058,0,.812,.812,.131,Math.PI*.25);
-  for(const s of [-1,1])disc(mark,0xe32b45,s*.287,.229,-.006,.29,.134,14);
-  box(mark,white,0,.05,.092,.582,.18,.073);
-  box(mark,white,0,.05,.098,.18,.568,.073);
+  const pixel=.099;
+  const crest=['.rrr....rrr.','rhrrrrrrrrrr','rhrrrwwrrrrr','rrrrrwwrrrrr','rrwwwwwwwwrr','rrwwwwwwwwrd','.rrrrwwrrrd.','..rrrwwrrd..','...rrrrrd...','....rrrd....','.....dd.....'];
+  crest.forEach((row,i)=>{
+    for(const run of row.matchAll(/r+|d+|w+|h+/g)){
+      const n=run[0].length,c={r:0xe32b45,d:0xb41e3c,w:white,h:0xff9486}[run[0][0]];
+      box(mark,c,(run.index+n/2-6)*pixel,(5-i)*pixel,0,pixel*n,pixel,.131);
+    }
+  });
   // Rooftop weather station and glazed collector panel.
   vent(root,2.108,-.519,4.11,1.019,.705);
   const sensor=group(root,-2.32,4.116,-.413);
@@ -193,7 +219,7 @@ export function makeLab(T){
 }
 
 export function makeShop(T){
-  const {root,group,box,drum,disc,pop,loft,slab,panes,planter,steps,vent}=townKit(T,'Seaside supplies');
+  const {root,group,box,drum,disc,pop,loft,slab,panes,shingles,planter,steps,vent}=townKit(T,'Seaside supplies');
   slab(root,wallShade,0,0,0,5.46,3.984,.333,.284);
   slab(root,cream,0,0,.277,5.545,4.036,.139,.317);
   slab(root,white,0,0,.389,5.34,3.873,2.688,.248);
@@ -204,6 +230,7 @@ export function makeShop(T){
     [4.061,4.963,2.615,.304],[4.337,4.527,1.868,.244],
     [4.432,4.124,1.383,.212]
   ]);
+  shingles(3.287,2.2,1.153,.225,2.52,0x1557a6,0x50caff);
   slab(root,azure,0,0,3.151,5.992,4.516,.108,.392);
   for(let j=0;j<3;j++){
     const step=.225*j;
